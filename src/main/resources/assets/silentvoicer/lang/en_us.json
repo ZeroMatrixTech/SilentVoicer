@@ -8,13 +8,12 @@
   "screen.silentvoicer.context.world": "World target",
   "screen.silentvoicer.context.inventory": "Own inventory",
   "screen.silentvoicer.cancel": "Cancel",
-  "screen.silentvoicer.all_phrases": "All (%s)",
+  "screen.silentvoicer.all_phrases": "All phrases (%s)",
   "screen.silentvoicer.back": "Back",
   "screen.silentvoicer.scroll_hint": "Scroll for more phrases",
   "screen.silentvoicer.too_long": "This phrase has %s characters; vanilla chat allows %s. Shorten it in the config.",
   "screen.silentvoicer.cancel_on_damage": "Cancel wheel on damage",
   "screen.silentvoicer.settings_hint": "Phrases: config/silentvoicer.json (restart after editing)",
-  "screen.silentvoicer.all_phrases_short": "All phrases",
   "screen.silentvoicer.screen_backdrop_opacity": "Screen backdrop opacity: %s%%",
   "screen.silentvoicer.wheel_surface_opacity": "Wheel background opacity: %s%%"
 }

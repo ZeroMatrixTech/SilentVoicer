@@ -273,7 +273,7 @@ public final class WheelScreen extends Screen {
                         new ItemStack(Items.BARRIER), sector == hovered);
             } else if (this.hasAllSlot() && sector == ALL_PHRASES_SLOT) {
                 this.drawSectorLabel(graphics, sector,
-                        Component.translatable("screen.silentvoicer.all_phrases_short").getString(),
+                        Component.translatable("screen.silentvoicer.all_phrases", this.phrases.size()).getString(),
                         new ItemStack(Items.BOOK), sector == hovered);
             } else {
                 int phraseIndex = this.phraseIndexForSector(sector);
@@ -289,10 +289,17 @@ public final class WheelScreen extends Screen {
     private void drawSectorFills(GuiGraphicsExtractor graphics, int hovered, int radius) {
         int cx = this.width / 2;
         int cy = this.height / 2;
+        int centerRadius = this.centerRadius();
         for (int dy = -radius; dy <= radius; dy++) {
             int half = (int) Math.sqrt((double) radius * radius - (double) dy * dy);
             int left = cx - half;
             int right = cx + half;
+            int centerHalf = -1;
+            double centerOffsetY = dy + 0.5;
+            double centerReach = (double) centerRadius * centerRadius - centerOffsetY * centerOffsetY;
+            if (centerReach >= 0.0) {
+                centerHalf = (int) Math.sqrt(centerReach);
+            }
             double[] cuts = {
                     left, right, cx, cx + dy, cx - dy
             };
@@ -319,7 +326,19 @@ public final class WheelScreen extends Screen {
                 } else {
                     color = this.surfaceColor((index & 1) == 0 ? SECTOR_BG_A_RGB : SECTOR_BG_B_RGB);
                 }
-                graphics.fill(x0, cy + dy, x1, cy + dy + 1, color);
+                if (centerHalf < 0) {
+                    graphics.fill(x0, cy + dy, x1, cy + dy + 1, color);
+                } else {
+                    // The selectable sector excludes the center hub, so its highlight must too.
+                    int innerLeft = cx - centerHalf;
+                    int innerRight = cx + centerHalf + 1;
+                    if (x0 < innerLeft) {
+                        graphics.fill(x0, cy + dy, Math.min(x1, innerLeft), cy + dy + 1, color);
+                    }
+                    if (x1 > innerRight) {
+                        graphics.fill(Math.max(x0, innerRight), cy + dy, x1, cy + dy + 1, color);
+                    }
+                }
             }
         }
     }
