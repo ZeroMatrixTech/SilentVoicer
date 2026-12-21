@@ -6,7 +6,6 @@ import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -40,7 +39,7 @@ public abstract class AbstractContainerScreenMixin {
             cir.setReturnValue(true);
             return;
         }
-        if (!((Object) this instanceof InventoryScreen)) {
+        if (!WheelController.isSupportedInventoryScreen((Screen) (Object) this)) {
             return;
         }
         if (event.button() != 1) {

@@ -9,6 +9,9 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,5 +64,22 @@ public final class SilentVoicerClient implements ClientModInitializer {
             return InputConstants.isKeyDown(boundKey.getValue());
         }
         return openWheelKey.isDown();
+    }
+
+    /**
+     * Opens the settings screen from a player inventory screen (survival or
+     * creative). The inventory is passed as the parent so closing settings
+     * returns to it. While an edit box (e.g. creative search) has focus, the
+     * keystroke belongs to text input and must not trigger this shortcut.
+     */
+    public static boolean tryOpenSettingsFromInventory(Screen currentScreen, KeyEvent event) {
+        if (openSettingsKey == null || !openSettingsKey.matches(event)) {
+            return false;
+        }
+        if (currentScreen.getFocused() instanceof EditBox editBox && editBox.canConsumeInput()) {
+            return false;
+        }
+        Minecraft.getInstance().gui.setScreen(new SettingsScreen(currentScreen));
+        return true;
     }
 }

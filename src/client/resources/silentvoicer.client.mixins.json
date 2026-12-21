@@ -5,6 +5,7 @@
   "client": [
     "AbstractContainerScreenMixin",
     "AbstractRecipeBookScreenMixin",
+    "CreativeModeInventoryScreenMixin",
     "MinecraftMixin",
     "MouseHandlerMixin",
     "ScreenMixin"

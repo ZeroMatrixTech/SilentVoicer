@@ -1,5 +1,6 @@
 package com.silentvoicer.mixin;
 
+import com.silentvoicer.SilentVoicerClient;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -25,9 +26,14 @@ public abstract class AbstractRecipeBookScreenMixin {
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$interceptOverlayKeyPress(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        WheelScreen overlay = WheelController.getInventoryOverlay((Screen) (Object) this);
+        Screen screen = (Screen) (Object) this;
+        WheelScreen overlay = WheelController.getInventoryOverlay(screen);
         if (overlay != null) {
             overlay.keyPressed(event);
+            cir.setReturnValue(true);
+            return;
+        }
+        if (SilentVoicerClient.tryOpenSettingsFromInventory(screen, event)) {
             cir.setReturnValue(true);
         }
     }

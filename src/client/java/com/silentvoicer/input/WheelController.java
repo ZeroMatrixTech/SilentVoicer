@@ -7,6 +7,7 @@ import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -43,7 +44,7 @@ public final class WheelController {
         if (client.player == null || client.level == null || inventoryOverlay != null) {
             return false;
         }
-        if (!(parentScreen instanceof InventoryScreen)) {
+        if (!isSupportedInventoryScreen(parentScreen)) {
             return false;
         }
         List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(WheelContext.INVENTORY));
@@ -52,6 +53,11 @@ public final class WheelController {
         inventoryOverlay = overlay;
         inventoryOverlayOwner = parentScreen;
         return true;
+    }
+
+    /** Both the survival inventory and the creative item picker can host the wheel overlay. */
+    public static boolean isSupportedInventoryScreen(Screen screen) {
+        return screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen;
     }
 
     /** Returns the overlay only for its owning screen while that screen is active. */
