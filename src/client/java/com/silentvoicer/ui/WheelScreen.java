@@ -207,8 +207,9 @@ public final class WheelScreen extends Screen {
         }
         if (this.overlayMode) {
             WheelController.clearInventoryOverlay(this);
+        } else {
+            this.minecraft.gui.setScreen(null);
         }
-        this.minecraft.gui.setScreen(null);
         player.connection.sendChat(text);
     }
 
