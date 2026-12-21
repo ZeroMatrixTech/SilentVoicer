@@ -36,12 +36,6 @@ public final class WheelScreen extends Screen {
     private static final int SECTOR_BG_A = 0xD01B2028;
     private static final int SECTOR_BG_B = 0xD0212730;
     private static final int SECTOR_EMPTY = 0xC0131418;
-    private static final double[] SECTOR_BOUNDARY_TANGENTS = {
-            Math.tan(Math.toRadians(22.5)),
-            Math.tan(Math.toRadians(67.5)),
-            Math.tan(Math.toRadians(112.5)),
-            Math.tan(Math.toRadians(157.5))
-    };
 
     private final Screen parentScreen;
     private final WheelContext context;
@@ -300,11 +294,7 @@ public final class WheelScreen extends Screen {
             int left = cx - half;
             int right = cx + half;
             double[] cuts = {
-                    left, right,
-                    cx + dy / SECTOR_BOUNDARY_TANGENTS[0],
-                    cx + dy / SECTOR_BOUNDARY_TANGENTS[1],
-                    cx + dy / SECTOR_BOUNDARY_TANGENTS[2],
-                    cx + dy / SECTOR_BOUNDARY_TANGENTS[3]
+                    left, right, cx, cx + dy, cx - dy
             };
             Arrays.sort(cuts);
             for (int k = 0; k < cuts.length - 1; k++) {
@@ -335,7 +325,7 @@ public final class WheelScreen extends Screen {
     private void drawSectorLines(GuiGraphicsExtractor graphics, int radius) {
         int cx = this.width / 2;
         int cy = this.height / 2;
-        for (double degrees : new double[] {22.5, 67.5, 112.5, 157.5}) {
+        for (double degrees : new double[] {0.0, 45.0, 90.0, 135.0}) {
             double angle = Math.toRadians(degrees);
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
@@ -348,50 +338,57 @@ public final class WheelScreen extends Screen {
     }
 
     private void drawSectorLabel(GuiGraphicsExtractor graphics, int index, String label, ItemStack icon, boolean hovered) {
-        double angle = Math.toRadians(-90.0 + index * 45.0);
+        double angle = Math.toRadians(-67.5 + index * 45.0);
         int cx = this.width / 2;
         int cy = this.height / 2;
         int radius = this.wheelRadius();
-        int textRadius = this.sectorTextRadius(index, radius);
+        int textRadius = Math.round(radius * 0.72F);
         int textX = cx + (int) Math.round(Math.cos(angle) * textRadius);
         int textY = cy + (int) Math.round(Math.sin(angle) * textRadius) - this.font.lineHeight / 2;
-        int iconX;
-        int iconY;
-        if (index == 2 || index == 6) {
-            iconX = textX - 8;
-            iconY = textY - 17;
-        } else {
-            int iconRadius = Math.round(radius * ((index & 1) == 1 ? 0.56F : 0.65F));
-            iconX = cx + (int) Math.round(Math.cos(angle) * iconRadius) - 8;
-            iconY = cy + (int) Math.round(Math.sin(angle) * iconRadius) - 8;
-        }
-        graphics.item(icon, iconX, iconY);
-        int maxWidth = this.sectorLabelMaxWidth(index, radius, textRadius);
+        graphics.item(icon, textX - 8, textY - 17);
+        int maxWidth = this.sectorLabelMaxWidth(angle, textRadius, radius);
         graphics.centeredText(this.font, this.shorten(label, maxWidth), textX, textY, hovered ? TEXT_WHITE : 0xFFE4E8ED);
     }
 
-    private int sectorTextRadius(int index, int radius) {
-        if (index == 2 || index == 6) {
-            return Math.round(radius * 0.70F);
+    /** Largest axis-aligned text width whose corners all remain inside the wedge and circle. */
+    private int sectorLabelMaxWidth(double angle, int textRadius, int radius) {
+        double centerX = Math.cos(angle) * textRadius;
+        double centerY = Math.sin(angle) * textRadius;
+        int low = 0;
+        int high = 2 * radius;
+        while (low < high) {
+            int mid = low + (high - low + 1) / 2;
+            if (this.labelFits(centerX, centerY, mid, angle, radius)) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
         }
-        return Math.round(radius * ((index & 1) == 1 ? 0.76F : 0.835F));
+        return low;
     }
 
-    /** Maximum text width that keeps the label inside its wedge and circle. */
-    private int sectorLabelMaxWidth(int index, int radius, int textRadius) {
-        double halfLineHeight = this.font.lineHeight / 2.0;
-        double maximum;
-        if (index == 2 || index == 6) {
-            maximum = 2.0 * (radius - 2.0 - textRadius);
-        } else if ((index & 1) == 1) {
-            double diagonal = textRadius / Math.sqrt(2.0);
-            double reach = radius - halfLineHeight;
-            double inner = reach * reach - (diagonal + halfLineHeight) * (diagonal + halfLineHeight);
-            maximum = inner <= 0.0 ? 0.0 : 2.0 * (Math.sqrt(inner) - diagonal) - 1.0;
-        } else {
-            maximum = 2.0 * (textRadius - halfLineHeight) * Math.tan(Math.toRadians(22.5)) * 0.95;
+    private boolean labelFits(double centerX, double centerY, int width, double angle, int radius) {
+        double halfWidth = width / 2.0;
+        double halfHeight = this.font.lineHeight / 2.0;
+        double outer = radius - 1.0;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                double x = centerX + sx * halfWidth;
+                double y = centerY + sy * halfHeight;
+                if (x * x + y * y > outer * outer) {
+                    return false;
+                }
+                double delta = Math.toDegrees(Math.atan2(y, x) - angle);
+                delta = ((delta % 360.0) + 360.0) % 360.0;
+                if (delta > 180.0) {
+                    delta -= 360.0;
+                }
+                if (Math.abs(delta) > 22.0) {
+                    return false;
+                }
+            }
         }
-        return Math.max(20, (int) Math.floor(maximum));
+        return true;
     }
 
     private void drawAllPhrases(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -507,7 +504,7 @@ public final class WheelScreen extends Screen {
         if (dx == 0.0 && dy == 0.0) {
             return -1;
         }
-        double shifted = (Math.toDegrees(Math.atan2(dy, dx)) + 90.0 + 22.5) % 360.0;
+        double shifted = (Math.toDegrees(Math.atan2(dy, dx)) + 90.0) % 360.0;
         if (shifted < 0.0) {
             shifted += 360.0;
         }
