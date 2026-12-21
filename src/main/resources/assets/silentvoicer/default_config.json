@@ -87,5 +87,6 @@
         "template": "准备好了。"
       }
     ]
-  }
+  },
+  "wheelSurfaceOpacity": 65
 }

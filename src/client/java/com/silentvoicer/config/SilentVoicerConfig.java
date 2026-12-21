@@ -7,6 +7,7 @@ public final class SilentVoicerConfig {
     public int schemaVersion = 1;
     public boolean cancelOnDamage = true;
     public int wheelBackgroundOpacity = 30;
+    public int wheelSurfaceOpacity = 65;
     public Wheels wheels = new Wheels();
 
     public List<Phrase> phrases(WheelContext context) {

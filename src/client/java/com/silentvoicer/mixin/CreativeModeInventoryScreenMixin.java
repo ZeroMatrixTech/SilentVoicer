@@ -1,6 +1,5 @@
 package com.silentvoicer.mixin;
 
-import com.silentvoicer.SilentVoicerClient;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -56,14 +55,9 @@ public abstract class CreativeModeInventoryScreenMixin {
 
     @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        Screen screen = (Screen) (Object) this;
         WheelScreen overlay = this.silentvoicer$overlay();
         if (overlay != null) {
             overlay.keyPressed(event);
-            cir.setReturnValue(true);
-            return;
-        }
-        if (SilentVoicerClient.tryOpenSettingsFromInventory(screen, event)) {
             cir.setReturnValue(true);
         }
     }

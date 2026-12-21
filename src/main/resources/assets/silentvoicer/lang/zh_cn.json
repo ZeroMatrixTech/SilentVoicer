@@ -4,7 +4,7 @@
   "key.silentvoicer.open_settings": "打开 Silent Voicer 设置",
   "screen.silentvoicer.wheel": "Silent Voicer 轮盘",
   "screen.silentvoicer.settings": "Silent Voicer 设置",
-  "screen.silentvoicer.current_context": "当前上下文",
+  "screen.silentvoicer.current_context": "当前选中",
   "screen.silentvoicer.context.world": "世界目标",
   "screen.silentvoicer.context.inventory": "自己的背包",
   "screen.silentvoicer.cancel": "取消",
@@ -14,6 +14,7 @@
   "screen.silentvoicer.too_long": "这条短语有 %s 个字符，超过原版聊天上限 %s；请到配置里改短。",
   "screen.silentvoicer.cancel_on_damage": "受伤时取消轮盘",
   "screen.silentvoicer.settings_hint": "短语配置：config/silentvoicer.json（改后重启生效）",
-  "screen.silentvoicer.all_phrases_short": "全部（%s）",
-  "screen.silentvoicer.wheel_background_opacity": "轮盘背景不透明度：%s%%"
+  "screen.silentvoicer.all_phrases_short": "全部短语",
+  "screen.silentvoicer.screen_backdrop_opacity": "界面背景不透明度：%s%%",
+  "screen.silentvoicer.wheel_surface_opacity": "轮盘背景不透明度：%s%%"
 }

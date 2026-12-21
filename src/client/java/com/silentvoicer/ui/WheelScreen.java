@@ -29,12 +29,16 @@ public final class WheelScreen extends Screen {
     private static final int PLATE_BORDER = 0xFF4A4A4A;
     private static final int PLATE_NORMAL = 0xB31C1C1C;
     private static final int PLATE_HOVER = 0xC0355A82;
-    private static final int SECTOR_BG_A = 0xA61B2028;
-    private static final int SECTOR_BG_B = 0xA6212730;
-    private static final int SECTOR_EMPTY = 0x70131418;
-    private static final int CENTER_FILL = 0xE0181818;
+    private static final int SECTOR_BG_A_RGB = 0x1B2028;
+    private static final int SECTOR_BG_B_RGB = 0x212730;
+    private static final int SECTOR_EMPTY_RGB = 0x131418;
+    private static final int CENTER_FILL_RGB = 0x181818;
     private static final int CENTER_BORDER = 0xFF565656;
     private static final int SECTOR_LINE = 0xFF9DA6B2;
+    private static final int CANCEL_SLOT = 4; // bottom-left, next to the downward divider
+    private static final int ALL_PHRASES_SLOT = 3; // bottom-right, next to the downward divider
+    private static final int[] PHRASE_SLOTS_NO_ALL = {0, 1, 2, 3, 5, 6, 7};
+    private static final int[] PHRASE_SLOTS_WITH_ALL = {0, 1, 2, 5, 6, 7};
 
     private final Screen parentScreen;
     private final WheelContext context;
@@ -165,20 +169,19 @@ public final class WheelScreen extends Screen {
             }
             return true;
         }
-        if (this.cancelRect().contains(event.x(), event.y())) {
+        int slot = this.slotAt(event.x(), event.y());
+        if (slot == CANCEL_SLOT) {
             this.closeToParent();
             return true;
         }
-        int slot = this.slotAt(event.x(), event.y());
-        if (slot >= 0) {
-            if (this.hasAllSlot() && slot == 7) {
-                this.showingAll = true;
-                this.scrollOffset = 0;
-                return true;
-            }
-            if (slot < this.directPhraseCount()) {
-                this.usePhrase(this.phrases.get(slot));
-            }
+        if (slot == ALL_PHRASES_SLOT && this.hasAllSlot()) {
+            this.showingAll = true;
+            this.scrollOffset = 0;
+            return true;
+        }
+        int phraseIndex = this.phraseIndexForSector(slot);
+        if (phraseIndex >= 0) {
+            this.usePhrase(this.phrases.get(phraseIndex));
         }
         return true;
     }
@@ -253,31 +256,32 @@ public final class WheelScreen extends Screen {
         this.drawSectorFills(graphics, hovered, radius);
         this.drawSectorLines(graphics, radius);
 
-        this.drawDisc(graphics, cx, cy, cr + 2, CENTER_BORDER);
-        this.drawDisc(graphics, cx, cy, cr, CENTER_FILL);
+        this.drawRing(graphics, cx, cy, cr + 2, cr, CENTER_BORDER);
+        this.drawDisc(graphics, cx, cy, cr, this.surfaceColor(CENTER_FILL_RGB));
 
         graphics.centeredText(this.font,
                 Component.translatable("screen.silentvoicer.current_context").getString(),
-                cx, cy - 30, TEXT_DIM);
+                cx, cy - 11, TEXT_DIM);
         graphics.centeredText(this.font,
                 this.shorten(Component.translatable(this.context.translationKey()).getString(), cr * 2 - 8),
-                cx, cy - 17, TEXT_WHITE);
+                cx, cy + 1, TEXT_WHITE);
 
-        Rect cancel = this.cancelRect();
-        this.drawPlate(graphics, cancel, cancel.contains(mouseX, mouseY));
-        graphics.centeredText(this.font,
-                Component.translatable("screen.silentvoicer.cancel").getString(),
-                cx, cancel.y() + (cancel.h() - this.font.lineHeight) / 2, TEXT_WHITE);
-
-        int direct = this.directPhraseCount();
-        boolean hasAll = this.hasAllSlot();
-        for (int i = 0; i < 8; i++) {
-            if (i < direct) {
-                Phrase phrase = this.phrases.get(i);
-                this.drawSectorLabel(graphics, i, phrase.displayName(), this.resolveIcon(phrase.icon()), i == hovered);
-            } else if (hasAll && i == 7) {
-                String label = Component.translatable("screen.silentvoicer.all_phrases_short", this.phrases.size()).getString();
-                this.drawSectorLabel(graphics, i, label, new ItemStack(Items.BOOK), i == hovered);
+        for (int sector = 0; sector < 8; sector++) {
+            if (sector == CANCEL_SLOT) {
+                this.drawSectorLabel(graphics, sector,
+                        Component.translatable("screen.silentvoicer.cancel").getString(),
+                        new ItemStack(Items.BARRIER), sector == hovered);
+            } else if (this.hasAllSlot() && sector == ALL_PHRASES_SLOT) {
+                this.drawSectorLabel(graphics, sector,
+                        Component.translatable("screen.silentvoicer.all_phrases_short").getString(),
+                        new ItemStack(Items.BOOK), sector == hovered);
+            } else {
+                int phraseIndex = this.phraseIndexForSector(sector);
+                if (phraseIndex >= 0) {
+                    Phrase phrase = this.phrases.get(phraseIndex);
+                    this.drawSectorLabel(graphics, sector, phrase.displayName(),
+                            this.resolveIcon(phrase.icon()), sector == hovered);
+                }
             }
         }
     }
@@ -285,8 +289,6 @@ public final class WheelScreen extends Screen {
     private void drawSectorFills(GuiGraphicsExtractor graphics, int hovered, int radius) {
         int cx = this.width / 2;
         int cy = this.height / 2;
-        int direct = this.directPhraseCount();
-        boolean hasAll = this.hasAllSlot();
         for (int dy = -radius; dy <= radius; dy++) {
             int half = (int) Math.sqrt((double) radius * radius - (double) dy * dy);
             int left = cx - half;
@@ -306,14 +308,16 @@ public final class WheelScreen extends Screen {
                 if (index < 0) {
                     continue;
                 }
-                boolean active = index < direct || (hasAll && index == 7);
+                boolean active = index == CANCEL_SLOT
+                        || (this.hasAllSlot() && index == ALL_PHRASES_SLOT)
+                        || this.phraseIndexForSector(index) >= 0;
                 int color;
                 if (!active) {
-                    color = SECTOR_EMPTY;
+                    color = this.surfaceColor(SECTOR_EMPTY_RGB);
                 } else if (index == hovered) {
                     color = PLATE_HOVER;
                 } else {
-                    color = (index & 1) == 0 ? SECTOR_BG_A : SECTOR_BG_B;
+                    color = this.surfaceColor((index & 1) == 0 ? SECTOR_BG_A_RGB : SECTOR_BG_B_RGB);
                 }
                 graphics.fill(x0, cy + dy, x1, cy + dy + 1, color);
             }
@@ -459,6 +463,19 @@ public final class WheelScreen extends Screen {
         graphics.fill(rect.x(), rect.y(), rect.x() + rect.w(), rect.y() + rect.h(), fill);
     }
 
+    private void drawRing(GuiGraphicsExtractor graphics, int cx, int cy, int outer, int inner, int color) {
+        for (int dy = -outer; dy <= outer; dy++) {
+            int outerHalf = (int) Math.sqrt((double) outer * outer - (double) dy * dy);
+            if (Math.abs(dy) >= inner) {
+                graphics.fill(cx - outerHalf, cy + dy, cx + outerHalf + 1, cy + dy + 1, color);
+            } else {
+                int innerHalf = (int) Math.sqrt((double) inner * inner - (double) dy * dy);
+                graphics.fill(cx - outerHalf, cy + dy, cx - innerHalf, cy + dy + 1, color);
+                graphics.fill(cx + innerHalf + 1, cy + dy, cx + outerHalf + 1, cy + dy + 1, color);
+            }
+        }
+    }
+
     private void drawDisc(GuiGraphicsExtractor graphics, int cx, int cy, int radius, int color) {
         int radiusSquared = radius * radius;
         for (int dy = -radius; dy <= radius; dy++) {
@@ -503,6 +520,15 @@ public final class WheelScreen extends Screen {
         return Math.round(opacity * 255.0F / 100.0F) << 24;
     }
 
+    private int surfaceAlpha() {
+        int opacity = Math.max(0, Math.min(100, ConfigManager.get().wheelSurfaceOpacity));
+        return Math.round(opacity * 255.0F / 100.0F);
+    }
+
+    private int surfaceColor(int rgb) {
+        return (this.surfaceAlpha() << 24) | (rgb & 0xFFFFFF);
+    }
+
     private int sectorIndex(double dx, double dy) {
         if (dx == 0.0 && dy == 0.0) {
             return -1;
@@ -514,23 +540,28 @@ public final class WheelScreen extends Screen {
         return (int) (shifted / 45.0) % 8;
     }
 
-    private Rect cancelRect() {
-        String label = Component.translatable("screen.silentvoicer.cancel").getString();
-        int w = Math.max(40, this.font.width(label) + 12);
-        return new Rect(this.width / 2 - w / 2, this.height / 2 + 2, w, 16);
-    }
-
     private Rect backRect() {
         String label = Component.translatable("screen.silentvoicer.back").getString();
         return new Rect(12, 12, this.font.width(label) + 16, 18);
     }
 
     private boolean hasAllSlot() {
-        return this.phrases.size() > 8;
+        return this.phrases.size() >= 8;
     }
 
     private int directPhraseCount() {
-        return this.hasAllSlot() ? 7 : Math.min(this.phrases.size(), 8);
+        return this.hasAllSlot() ? 6 : this.phrases.size();
+    }
+
+    /** Phrase index for a sector in clockwise order, skipping the fixed cancel and all-phrases slots. */
+    private int phraseIndexForSector(int sector) {
+        int[] order = this.hasAllSlot() ? PHRASE_SLOTS_WITH_ALL : PHRASE_SLOTS_NO_ALL;
+        for (int index = 0; index < order.length; index++) {
+            if (order[index] == sector) {
+                return index < this.directPhraseCount() ? index : -1;
+            }
+        }
+        return -1;
     }
 
     private int slotAt(double mouseX, double mouseY) {
@@ -546,7 +577,8 @@ public final class WheelScreen extends Screen {
         if (index < 0) {
             return -1;
         }
-        if (index < this.directPhraseCount() || (this.hasAllSlot() && index == 7)) {
+        if (index == CANCEL_SLOT || (this.hasAllSlot() && index == ALL_PHRASES_SLOT)
+                || this.phraseIndexForSector(index) >= 0) {
             return index;
         }
         return -1;

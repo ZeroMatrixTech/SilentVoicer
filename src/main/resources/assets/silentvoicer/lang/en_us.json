@@ -4,7 +4,7 @@
   "key.silentvoicer.open_settings": "Open Silent Voicer settings",
   "screen.silentvoicer.wheel": "Silent Voicer wheel",
   "screen.silentvoicer.settings": "Silent Voicer Settings",
-  "screen.silentvoicer.current_context": "Context",
+  "screen.silentvoicer.current_context": "Selected",
   "screen.silentvoicer.context.world": "World target",
   "screen.silentvoicer.context.inventory": "Own inventory",
   "screen.silentvoicer.cancel": "Cancel",
@@ -14,6 +14,7 @@
   "screen.silentvoicer.too_long": "This phrase has %s characters; vanilla chat allows %s. Shorten it in the config.",
   "screen.silentvoicer.cancel_on_damage": "Cancel wheel on damage",
   "screen.silentvoicer.settings_hint": "Phrases: config/silentvoicer.json (restart after editing)",
-  "screen.silentvoicer.all_phrases_short": "All (%s)",
-  "screen.silentvoicer.wheel_background_opacity": "Wheel background opacity: %s%%"
+  "screen.silentvoicer.all_phrases_short": "All phrases",
+  "screen.silentvoicer.screen_backdrop_opacity": "Screen backdrop opacity: %s%%",
+  "screen.silentvoicer.wheel_surface_opacity": "Wheel background opacity: %s%%"
 }

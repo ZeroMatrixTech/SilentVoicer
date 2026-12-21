@@ -7,9 +7,11 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.util.function.IntConsumer;
+
 public final class SettingsScreen extends Screen {
     private final Screen parentScreen;
-    private boolean opacityDirty;
+    private boolean slidersDirty;
 
     public SettingsScreen(Screen parentScreen) {
         super(Component.translatable("screen.silentvoicer.settings"));
@@ -20,13 +22,19 @@ public final class SettingsScreen extends Screen {
     protected void init() {
         int buttonWidth = 220;
         int x = this.width / 2 - buttonWidth / 2;
-        this.addRenderableWidget(new OpacitySlider(x, this.height / 2 - 48, buttonWidth, 20));
+        int top = this.height / 2 - 52;
+        this.addRenderableWidget(new PercentSlider(x, top, buttonWidth, 20,
+                "screen.silentvoicer.screen_backdrop_opacity",
+                ConfigManager.get().wheelBackgroundOpacity, ConfigManager::setWheelBackgroundOpacity));
+        this.addRenderableWidget(new PercentSlider(x, top + 24, buttonWidth, 20,
+                "screen.silentvoicer.wheel_surface_opacity",
+                ConfigManager.get().wheelSurfaceOpacity, ConfigManager::setWheelSurfaceOpacity));
         this.addRenderableWidget(Button.builder(this.cancelOnDamageLabel(), button -> {
             ConfigManager.setCancelOnDamage(!ConfigManager.get().cancelOnDamage);
             button.setMessage(this.cancelOnDamageLabel());
-        }).bounds(x, this.height / 2 - 12, buttonWidth, 20).build());
+        }).bounds(x, top + 52, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x, this.height / 2 + 16, buttonWidth, 20).build());
+                .bounds(x, top + 80, buttonWidth, 20).build());
     }
 
     private Component cancelOnDamageLabel() {
@@ -50,32 +58,41 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (this.opacityDirty) {
+        if (this.slidersDirty) {
             ConfigManager.save();
-            this.opacityDirty = false;
+            this.slidersDirty = false;
         }
         this.minecraft.gui.setScreen(this.parentScreen);
     }
 
-    private final class OpacitySlider extends AbstractSliderButton {
-        private OpacitySlider(int x, int y, int width, int height) {
-            super(x, y, width, height, Component.empty(), ConfigManager.get().wheelBackgroundOpacity / 100.0);
+    private final class PercentSlider extends AbstractSliderButton {
+        private final String translationKey;
+        private final IntConsumer setter;
+
+        private PercentSlider(int x, int y, int width, int height, String translationKey,
+                              int initialValue, IntConsumer setter) {
+            super(x, y, width, height, Component.empty(), initialValue / 100.0);
+            this.translationKey = translationKey;
+            this.setter = setter;
             this.updateMessage();
         }
 
         @Override
         protected void updateMessage() {
+            if (this.translationKey == null) {
+                return;
+            }
             int percent = (int) Math.round(this.value * 100.0);
-            this.setMessage(Component.translatable("screen.silentvoicer.wheel_background_opacity", percent));
+            this.setMessage(Component.translatable(this.translationKey, percent));
         }
 
         @Override
         protected void applyValue() {
-            int percent = (int) Math.round(this.value * 100.0);
-            if (percent != ConfigManager.get().wheelBackgroundOpacity) {
-                ConfigManager.setWheelBackgroundOpacity(percent);
-                SettingsScreen.this.opacityDirty = true;
+            if (this.setter == null) {
+                return;
             }
+            this.setter.accept((int) Math.round(this.value * 100.0));
+            SettingsScreen.this.slidersDirty = true;
         }
     }
 }
