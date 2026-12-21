@@ -6,9 +6,16 @@
 
 ![World 轮盘：8 条默认短语](docs/screenshots/step1-wheel-8.png)
 
-*截图时游戏语言是英文，所以按钮是英文；默认短语内容是中文。9 条短语时的溢出样式见 [第 2 张](docs/screenshots/step1-wheel-9-overflow.png)，全部短语页见 [第 3 张](docs/screenshots/step1-all-phrases-9.png)，背包轮盘覆盖层见 [第 4 张](docs/screenshots/step1-inventory-wheel.png)。*
+*截图都是中文界面。9 条短语时的溢出样式见 [第 2 张](docs/screenshots/step1-wheel-9-overflow.png)，背包轮盘覆盖层见 [第 3 张](docs/screenshots/step1-inventory-wheel.png)。*
 
 ## 第 1 步能做什么
+
+### 轮盘样式
+
+- 一个圆形轮盘被**四条穿过圆心的直线**切成 8 个等角度扇区。
+- 分割线位于相邻短语中间（整体相对正十字旋转 22.5°），所以第 1 条正对上方，然后顺时针排列。
+- 名称在扇区靠外侧、物品图标在靠内侧；指针悬停的扇区高亮。
+- 中心保留一个圆形 hub：显示当前上下文和“取消”。四条分割线延伸到 hub 边缘。
 
 ### 快捷键（可在 选项 → 控制 → 按键绑定 → Silent Voicer 修改）
 
@@ -80,7 +87,7 @@
 4. 再打开轮盘，点中心的 Cancel：不应发消息，并回到游戏。再开一次，按 Esc：应同样取消。
 5. 进入自己的背包，鼠标悬停一个非空物品格，按住左 Alt 左键点击：应出现背包轮盘，**背包格子仍能在半透明层下看到**，物品不应被拿起。按 Esc 或点 Cancel 只收走轮盘，背包仍打开；点短语发送时也只收走轮盘，聊天出现短语，背包仍保持打开。
 6. 按 K：应出现设置页；切换“Cancel wheel on damage”，再关闭。检查 [run/config/silentvoicer.json](run/config/silentvoicer.json) 的 `cancelOnDamage` 是否变化。
-7. 在配置里向 `wheels.world` 追加第 9 条，重启客户端并打开世界轮盘：应看到前 7 条 + 第 8 格“全部短语（9）”；进入列表应能滚动看到 9 条，按 Esc 逐层返回。
+7. 在配置里向 `wheels.world` 追加第 9 条，重启客户端并打开世界轮盘：应看到前 7 条 + 第 8 格“全部（9）”；进入列表页标题为“全部短语（9）”，应能滚动看到 9 条，按 Esc 逐层返回。
 8. 可选：把某条 `template` 改成一段超过 256 字符的文字，触发后应提示超长且不发送；把 `cancelOnDamage` 设为 true 后，在轮盘开着时受到伤害应自动取消，窗口失焦则不应取消。
 
 ### 实测与修复记录（2026-12-22）
@@ -94,7 +101,9 @@
 - 修复（本轮）：背包轮盘改为 **InventoryScreen 之上的 overlay**，不再切换 Screen。输入由 `AbstractRecipeBookScreen` / `AbstractContainerScreen` Mixin 转发给 overlay；轮盘在 Screen 整屏渲染（含 tooltip）的最后绘制，所以背包界面保留在下面；取消只清掉 overlay，背包保持打开；选中短语发送后也只清掉 overlay，背包继续保持打开（世界轮盘发送后仍回游戏）。
 - 本轮自动化复测：打开背包并按住左 Alt → overlay 截图里可以看到背包格子仍在半透明层后面；按 Esc → 只收走轮盘、背包仍打开；再按 E 才关闭背包。用合成的“我有这个”扇区左键点击 → 聊天出现 `<Player667> 我有这个。`，日志显示 `overlayActive=false, screen=InventoryScreen...`，**发送后背包仍然开着**。 截图：[step1-after-send-stays-inventory.png](docs/screenshots/step1-after-send-stays-inventory.png)。
 - **你第三次要求：发送短语后也继续留在背包。** 已把 `usePhrase` 的背包 overlay 分支改为只清 `WheelController` overlay、不执行 `setScreen(null)`；世界轮盘发送后仍回游戏。最新复测见上一条。
-- 请再用真实鼠标确认第 5 步：轮盘打开时背景应是原背包界面，按 Esc 或发送短语后背包都仍开着（发送后聊天应出现短语）。
+- **你第四次要求：轮盘样式改为四条穿过圆心的线切割成八等分。** 已把矩形标签换成饼形扇区：第 1 条仍在正上方、顺时针排列，名称在扇区外侧、图标靠内；左右扇区的图标上移避免和文字重叠，斜向标签按几何计算最大宽度（超长才省略）。悬停与点击改为按角度判断。
+- 饼形版自动化复测：8 条世界轮盘和 9 条“全部（9）”轮盘截图通过；在背包 overlay 用合成点击顶部扇区，日志 `pie sector click result=true overlayActive=false screen=InventoryScreen@...`，聊天出现 `<Player465> 我有这个。`，背包保持打开。
+- 请再用真实鼠标确认第 5 步：饼形扇区的悬停/点击应正常，轮盘打开时背景是原背包界面，按 Esc 或发送短语后背包都仍开着（发送后聊天应出现短语）。
 
 ## 路线图
 

@@ -17,10 +17,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.lwjgl.sdl.SDLMouse;
 
+import java.util.Arrays;
 import java.util.List;
 
 public final class WheelScreen extends Screen {
-    private static final int LABEL_HEIGHT = 24;
     private static final int ROW_HEIGHT = 24;
     private static final int ROW_CONTENT_HEIGHT = 22;
     private static final int TEXT_WHITE = 0xFFFFFFFF;
@@ -31,6 +31,17 @@ public final class WheelScreen extends Screen {
     private static final int PLATE_HOVER = 0xD0355A82;
     private static final int CENTER_FILL = 0xE0181818;
     private static final int CENTER_BORDER = 0xFF565656;
+    private static final int SECTOR_BORDER = 0xFF5E6874;
+    private static final int SECTOR_LINE = 0xFF9DA6B2;
+    private static final int SECTOR_BG_A = 0xD01B2028;
+    private static final int SECTOR_BG_B = 0xD0212730;
+    private static final int SECTOR_EMPTY = 0xC0131418;
+    private static final double[] SECTOR_BOUNDARY_TANGENTS = {
+            Math.tan(Math.toRadians(22.5)),
+            Math.tan(Math.toRadians(67.5)),
+            Math.tan(Math.toRadians(112.5)),
+            Math.tan(Math.toRadians(157.5))
+    };
 
     private final Screen parentScreen;
     private final WheelContext context;
@@ -243,6 +254,13 @@ public final class WheelScreen extends Screen {
         int cx = this.width / 2;
         int cy = this.height / 2;
         int cr = this.centerRadius();
+        int radius = this.wheelRadius();
+        int hovered = this.slotAt(mouseX, mouseY);
+
+        this.drawDisc(graphics, cx, cy, radius, SECTOR_BORDER);
+        this.drawSectorFills(graphics, hovered, radius - 2);
+        this.drawSectorLines(graphics, radius);
+
         this.drawDisc(graphics, cx, cy, cr + 2, CENTER_BORDER);
         this.drawDisc(graphics, cx, cy, cr, CENTER_FILL);
 
@@ -262,20 +280,118 @@ public final class WheelScreen extends Screen {
         int direct = this.directPhraseCount();
         boolean hasAll = this.hasAllSlot();
         for (int i = 0; i < 8; i++) {
-            Rect rect = this.slotRect(i);
             if (i < direct) {
                 Phrase phrase = this.phrases.get(i);
-                this.drawPhrasePlate(graphics, rect, phrase.displayName(), phrase.icon(), rect.contains(mouseX, mouseY));
+                this.drawSectorLabel(graphics, i, phrase.displayName(), this.resolveIcon(phrase.icon()), i == hovered);
             } else if (hasAll && i == 7) {
-                this.drawPlate(graphics, rect, rect.contains(mouseX, mouseY));
-                graphics.item(new ItemStack(Items.BOOK), rect.x() + 4, rect.y() + (rect.h() - 16) / 2);
-                String label = Component.translatable("screen.silentvoicer.all_phrases", this.phrases.size()).getString();
-                graphics.text(this.font, this.shorten(label, rect.w() - 28), rect.x() + 24,
-                        rect.y() + (rect.h() - this.font.lineHeight) / 2, TEXT_WHITE);
-            } else {
-                graphics.fill(rect.x(), rect.y(), rect.x() + rect.w(), rect.y() + rect.h(), 0x26000000);
+                String label = Component.translatable("screen.silentvoicer.all_phrases_short", this.phrases.size()).getString();
+                this.drawSectorLabel(graphics, i, label, new ItemStack(Items.BOOK), i == hovered);
             }
         }
+    }
+
+    private void drawSectorFills(GuiGraphicsExtractor graphics, int hovered, int radius) {
+        int cx = this.width / 2;
+        int cy = this.height / 2;
+        int direct = this.directPhraseCount();
+        boolean hasAll = this.hasAllSlot();
+        for (int dy = -radius; dy <= radius; dy++) {
+            int half = (int) Math.sqrt((double) radius * radius - (double) dy * dy);
+            int left = cx - half;
+            int right = cx + half;
+            double[] cuts = {
+                    left, right,
+                    cx + dy / SECTOR_BOUNDARY_TANGENTS[0],
+                    cx + dy / SECTOR_BOUNDARY_TANGENTS[1],
+                    cx + dy / SECTOR_BOUNDARY_TANGENTS[2],
+                    cx + dy / SECTOR_BOUNDARY_TANGENTS[3]
+            };
+            Arrays.sort(cuts);
+            for (int k = 0; k < cuts.length - 1; k++) {
+                int x0 = Math.max(left, (int) Math.ceil(cuts[k]));
+                int x1 = Math.min(right + 1, (int) Math.ceil(cuts[k + 1]));
+                if (x1 <= x0) {
+                    continue;
+                }
+                double midX = (x0 + x1 - 1) / 2.0 - cx;
+                int index = this.sectorIndex(midX, dy);
+                if (index < 0) {
+                    continue;
+                }
+                boolean active = index < direct || (hasAll && index == 7);
+                int color;
+                if (!active) {
+                    color = SECTOR_EMPTY;
+                } else if (index == hovered) {
+                    color = PLATE_HOVER;
+                } else {
+                    color = (index & 1) == 0 ? SECTOR_BG_A : SECTOR_BG_B;
+                }
+                graphics.fill(x0, cy + dy, x1, cy + dy + 1, color);
+            }
+        }
+    }
+
+    private void drawSectorLines(GuiGraphicsExtractor graphics, int radius) {
+        int cx = this.width / 2;
+        int cy = this.height / 2;
+        for (double degrees : new double[] {22.5, 67.5, 112.5, 157.5}) {
+            double angle = Math.toRadians(degrees);
+            double cos = Math.cos(angle);
+            double sin = Math.sin(angle);
+            for (int d = -radius; d <= radius; d++) {
+                int x = cx + (int) Math.round(cos * d);
+                int y = cy + (int) Math.round(sin * d);
+                graphics.fill(x, y, x + 1, y + 1, SECTOR_LINE);
+            }
+        }
+    }
+
+    private void drawSectorLabel(GuiGraphicsExtractor graphics, int index, String label, ItemStack icon, boolean hovered) {
+        double angle = Math.toRadians(-90.0 + index * 45.0);
+        int cx = this.width / 2;
+        int cy = this.height / 2;
+        int radius = this.wheelRadius();
+        int textRadius = this.sectorTextRadius(index, radius);
+        int textX = cx + (int) Math.round(Math.cos(angle) * textRadius);
+        int textY = cy + (int) Math.round(Math.sin(angle) * textRadius) - this.font.lineHeight / 2;
+        int iconX;
+        int iconY;
+        if (index == 2 || index == 6) {
+            iconX = textX - 8;
+            iconY = textY - 17;
+        } else {
+            int iconRadius = Math.round(radius * ((index & 1) == 1 ? 0.56F : 0.65F));
+            iconX = cx + (int) Math.round(Math.cos(angle) * iconRadius) - 8;
+            iconY = cy + (int) Math.round(Math.sin(angle) * iconRadius) - 8;
+        }
+        graphics.item(icon, iconX, iconY);
+        int maxWidth = this.sectorLabelMaxWidth(index, radius, textRadius);
+        graphics.centeredText(this.font, this.shorten(label, maxWidth), textX, textY, hovered ? TEXT_WHITE : 0xFFE4E8ED);
+    }
+
+    private int sectorTextRadius(int index, int radius) {
+        if (index == 2 || index == 6) {
+            return Math.round(radius * 0.70F);
+        }
+        return Math.round(radius * ((index & 1) == 1 ? 0.76F : 0.835F));
+    }
+
+    /** Maximum text width that keeps the label inside its wedge and circle. */
+    private int sectorLabelMaxWidth(int index, int radius, int textRadius) {
+        double halfLineHeight = this.font.lineHeight / 2.0;
+        double maximum;
+        if (index == 2 || index == 6) {
+            maximum = 2.0 * (radius - 2.0 - textRadius);
+        } else if ((index & 1) == 1) {
+            double diagonal = textRadius / Math.sqrt(2.0);
+            double reach = radius - halfLineHeight;
+            double inner = reach * reach - (diagonal + halfLineHeight) * (diagonal + halfLineHeight);
+            maximum = inner <= 0.0 ? 0.0 : 2.0 * (Math.sqrt(inner) - diagonal) - 1.0;
+        } else {
+            maximum = 2.0 * (textRadius - halfLineHeight) * Math.tan(Math.toRadians(22.5)) * 0.95;
+        }
+        return Math.max(20, (int) Math.floor(maximum));
     }
 
     private void drawAllPhrases(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -383,20 +499,19 @@ public final class WheelScreen extends Screen {
         return Math.max(34, Math.min(48, Math.round(Math.min(this.width, this.height) * 0.17F)));
     }
 
-    private int radius() {
-        return Math.round(Math.min(this.width, this.height) * 0.35F);
+    private int wheelRadius() {
+        return Math.round(Math.min(this.width, this.height) * 0.42F);
     }
 
-    private int labelWidth() {
-        return Math.min(150, Math.max(76, Math.round(this.radius() * 1.12F)));
-    }
-
-    private Rect slotRect(int index) {
-        double angle = Math.toRadians(-90.0 + index * 45.0);
-        int cx = this.width / 2 + (int) Math.round(Math.cos(angle) * this.radius());
-        int cy = this.height / 2 + (int) Math.round(Math.sin(angle) * this.radius());
-        int w = this.labelWidth();
-        return new Rect(cx - w / 2, cy - LABEL_HEIGHT / 2, w, LABEL_HEIGHT);
+    private int sectorIndex(double dx, double dy) {
+        if (dx == 0.0 && dy == 0.0) {
+            return -1;
+        }
+        double shifted = (Math.toDegrees(Math.atan2(dy, dx)) + 90.0 + 22.5) % 360.0;
+        if (shifted < 0.0) {
+            shifted += 360.0;
+        }
+        return (int) (shifted / 45.0) % 8;
     }
 
     private Rect cancelRect() {
@@ -419,11 +534,20 @@ public final class WheelScreen extends Screen {
     }
 
     private int slotAt(double mouseX, double mouseY) {
-        for (int i = 0; i < 8; i++) {
-            if ((i < this.directPhraseCount() || (this.hasAllSlot() && i == 7))
-                    && this.slotRect(i).contains(mouseX, mouseY)) {
-                return i;
-            }
+        double dx = mouseX - this.width / 2.0;
+        double dy = mouseY - this.height / 2.0;
+        double distanceSquared = dx * dx + dy * dy;
+        double outer = this.wheelRadius();
+        double inner = this.centerRadius();
+        if (distanceSquared > outer * outer || distanceSquared < inner * inner) {
+            return -1;
+        }
+        int index = this.sectorIndex(dx, dy);
+        if (index < 0) {
+            return -1;
+        }
+        if (index < this.directPhraseCount() || (this.hasAllSlot() && index == 7)) {
+            return index;
         }
         return -1;
     }
