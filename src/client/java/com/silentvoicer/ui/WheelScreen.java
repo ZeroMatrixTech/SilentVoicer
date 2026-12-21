@@ -27,15 +27,14 @@ public final class WheelScreen extends Screen {
     private static final int TEXT_DIM = 0xFFB0B0B0;
     private static final int TEXT_ERROR = 0xFFFF5555;
     private static final int PLATE_BORDER = 0xFF4A4A4A;
-    private static final int PLATE_NORMAL = 0xD01C1C1C;
-    private static final int PLATE_HOVER = 0xD0355A82;
+    private static final int PLATE_NORMAL = 0xB31C1C1C;
+    private static final int PLATE_HOVER = 0xC0355A82;
+    private static final int SECTOR_BG_A = 0xA61B2028;
+    private static final int SECTOR_BG_B = 0xA6212730;
+    private static final int SECTOR_EMPTY = 0x70131418;
     private static final int CENTER_FILL = 0xE0181818;
     private static final int CENTER_BORDER = 0xFF565656;
-    private static final int SECTOR_BORDER = 0xFF5E6874;
     private static final int SECTOR_LINE = 0xFF9DA6B2;
-    private static final int SECTOR_BG_A = 0xD01B2028;
-    private static final int SECTOR_BG_B = 0xD0212730;
-    private static final int SECTOR_EMPTY = 0xC0131418;
 
     private final Screen parentScreen;
     private final WheelContext context;
@@ -220,7 +219,7 @@ public final class WheelScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+        graphics.fill(0, 0, this.width, this.height, this.backgroundTint());
     }
 
     @Override
@@ -231,7 +230,7 @@ public final class WheelScreen extends Screen {
 
     /** Renders this wheel on top of the still-active parent Screen. */
     public void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+        graphics.fill(0, 0, this.width, this.height, this.backgroundTint());
         this.drawOverlayContents(graphics, mouseX, mouseY);
     }
 
@@ -251,8 +250,7 @@ public final class WheelScreen extends Screen {
         int radius = this.wheelRadius();
         int hovered = this.slotAt(mouseX, mouseY);
 
-        this.drawDisc(graphics, cx, cy, radius, SECTOR_BORDER);
-        this.drawSectorFills(graphics, hovered, radius - 2);
+        this.drawSectorFills(graphics, hovered, radius);
         this.drawSectorLines(graphics, radius);
 
         this.drawDisc(graphics, cx, cy, cr + 2, CENTER_BORDER);
@@ -493,11 +491,16 @@ public final class WheelScreen extends Screen {
     }
 
     private int centerRadius() {
-        return Math.max(34, Math.min(48, Math.round(Math.min(this.width, this.height) * 0.17F)));
+        return Math.max(30, Math.min(38, Math.round(Math.min(this.width, this.height) * 0.155F)));
     }
 
     private int wheelRadius() {
-        return Math.round(Math.min(this.width, this.height) * 0.42F);
+        return Math.round(Math.min(this.width, this.height) * 0.34F);
+    }
+
+    private int backgroundTint() {
+        int opacity = Math.max(0, Math.min(100, ConfigManager.get().wheelBackgroundOpacity));
+        return Math.round(opacity * 255.0F / 100.0F) << 24;
     }
 
     private int sectorIndex(double dx, double dy) {

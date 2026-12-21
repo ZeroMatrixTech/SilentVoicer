@@ -2,12 +2,14 @@ package com.silentvoicer.ui;
 
 import com.silentvoicer.config.ConfigManager;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class SettingsScreen extends Screen {
     private final Screen parentScreen;
+    private boolean opacityDirty;
 
     public SettingsScreen(Screen parentScreen) {
         super(Component.translatable("screen.silentvoicer.settings"));
@@ -18,6 +20,7 @@ public final class SettingsScreen extends Screen {
     protected void init() {
         int buttonWidth = 220;
         int x = this.width / 2 - buttonWidth / 2;
+        this.addRenderableWidget(new OpacitySlider(x, this.height / 2 - 48, buttonWidth, 20));
         this.addRenderableWidget(Button.builder(this.cancelOnDamageLabel(), button -> {
             ConfigManager.setCancelOnDamage(!ConfigManager.get().cancelOnDamage);
             button.setMessage(this.cancelOnDamageLabel());
@@ -47,6 +50,32 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (this.opacityDirty) {
+            ConfigManager.save();
+            this.opacityDirty = false;
+        }
         this.minecraft.gui.setScreen(this.parentScreen);
+    }
+
+    private final class OpacitySlider extends AbstractSliderButton {
+        private OpacitySlider(int x, int y, int width, int height) {
+            super(x, y, width, height, Component.empty(), ConfigManager.get().wheelBackgroundOpacity / 100.0);
+            this.updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            int percent = (int) Math.round(this.value * 100.0);
+            this.setMessage(Component.translatable("screen.silentvoicer.wheel_background_opacity", percent));
+        }
+
+        @Override
+        protected void applyValue() {
+            int percent = (int) Math.round(this.value * 100.0);
+            if (percent != ConfigManager.get().wheelBackgroundOpacity) {
+                ConfigManager.setWheelBackgroundOpacity(percent);
+                SettingsScreen.this.opacityDirty = true;
+            }
+        }
     }
 }

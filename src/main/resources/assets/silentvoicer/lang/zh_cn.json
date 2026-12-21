@@ -14,5 +14,6 @@
   "screen.silentvoicer.too_long": "这条短语有 %s 个字符，超过原版聊天上限 %s；请到配置里改短。",
   "screen.silentvoicer.cancel_on_damage": "受伤时取消轮盘",
   "screen.silentvoicer.settings_hint": "短语配置：config/silentvoicer.json（改后重启生效）",
-  "screen.silentvoicer.all_phrases_short": "全部（%s）"
+  "screen.silentvoicer.all_phrases_short": "全部（%s）",
+  "screen.silentvoicer.wheel_background_opacity": "轮盘背景不透明度：%s%%"
 }

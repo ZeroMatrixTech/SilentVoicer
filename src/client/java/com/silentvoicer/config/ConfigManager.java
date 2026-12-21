@@ -54,6 +54,10 @@ public final class ConfigManager {
         save();
     }
 
+    public static void setWheelBackgroundOpacity(int value) {
+        config.wheelBackgroundOpacity = Math.max(0, Math.min(100, value));
+    }
+
     public static void save() {
         try {
             Files.createDirectories(configPath.getParent());
@@ -108,6 +112,7 @@ public final class ConfigManager {
         if (candidate.wheels == null) {
             throw new IOException("Missing 'wheels'.");
         }
+        candidate.wheelBackgroundOpacity = Math.max(0, Math.min(100, candidate.wheelBackgroundOpacity));
         validatePhrases(candidate.wheels.world, "wheels.world");
         validatePhrases(candidate.wheels.inventory, "wheels.inventory");
     }

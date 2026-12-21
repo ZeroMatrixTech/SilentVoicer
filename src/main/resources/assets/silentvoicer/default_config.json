@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "cancelOnDamage": true,
+  "wheelBackgroundOpacity": 30,
   "wheels": {
     "world": [
       {
