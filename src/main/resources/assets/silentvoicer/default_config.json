@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "cancelOnDamage": true,
+  "wheels": {
+    "world": [
+      {
+        "displayName": "我在这里",
+        "icon": "minecraft:compass",
+        "template": "我在这里。"
+      },
+      {
+        "displayName": "需要帮助",
+        "icon": "minecraft:bell",
+        "template": "需要帮助！"
+      },
+      {
+        "displayName": "等一下",
+        "icon": "minecraft:clock",
+        "template": "等一下。"
+      },
+      {
+        "displayName": "马上来",
+        "icon": "minecraft:feather",
+        "template": "马上来。"
+      },
+      {
+        "displayName": "跟我来",
+        "icon": "minecraft:lead",
+        "template": "跟我来。"
+      },
+      {
+        "displayName": "小心",
+        "icon": "minecraft:shield",
+        "template": "小心！"
+      },
+      {
+        "displayName": "集合",
+        "icon": "minecraft:spyglass",
+        "template": "到我这里集合。"
+      },
+      {
+        "displayName": "谢谢",
+        "icon": "minecraft:emerald",
+        "template": "谢谢！"
+      }
+    ],
+    "inventory": [
+      {
+        "displayName": "我有这个",
+        "icon": "minecraft:chest",
+        "template": "我有这个。"
+      },
+      {
+        "displayName": "需要更多",
+        "icon": "minecraft:hopper",
+        "template": "我需要更多。"
+      },
+      {
+        "displayName": "这些够吗",
+        "icon": "minecraft:oak_sign",
+        "template": "这些够吗？"
+      },
+      {
+        "displayName": "这些给你",
+        "icon": "minecraft:emerald",
+        "template": "这些给你。"
+      },
+      {
+        "displayName": "背包满了",
+        "icon": "minecraft:shulker_box",
+        "template": "背包满了。"
+      },
+      {
+        "displayName": "我拿走了",
+        "icon": "minecraft:shears",
+        "template": "我拿走了。"
+      },
+      {
+        "displayName": "我放这里",
+        "icon": "minecraft:barrel",
+        "template": "我放这里。"
+      },
+      {
+        "displayName": "准备好了",
+        "icon": "minecraft:clock",
+        "template": "准备好了。"
+      }
+    ]
+  }
+}

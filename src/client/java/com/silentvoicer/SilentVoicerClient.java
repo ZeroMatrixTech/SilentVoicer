@@ -1,16 +1,44 @@
 package com.silentvoicer;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.silentvoicer.config.ConfigManager;
+import com.silentvoicer.ui.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** Client-only entry point for Silent Voicer. */
 public final class SilentVoicerClient implements ClientModInitializer {
-	public static final String MOD_ID = "silentvoicer";
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static final String MOD_ID = "silentvoicer";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+    public static KeyMapping openWheelKey;
+    public static KeyMapping openSettingsKey;
 
-	@Override
-	public void onInitializeClient() {
-		LOGGER.info("Silent Voicer client initialized.");
-	}
+    @Override
+    public void onInitializeClient() {
+        ConfigManager.initialize();
+
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(MOD_ID, "controls"));
+        openWheelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.silentvoicer.open_wheel", InputConstants.KEY_LALT, category));
+        openSettingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.silentvoicer.open_settings", InputConstants.KEY_K, category));
+
+        ClientTickEvents.END_CLIENT_TICK.register(SilentVoicerClient::onEndTick);
+        LOGGER.info("Silent Voicer client initialized.");
+    }
+
+    private static void onEndTick(Minecraft client) {
+        while (openSettingsKey.consumeClick()) {
+            if (client.gui.screen() == null && client.player != null) {
+                client.gui.setScreen(new SettingsScreen(null));
+            }
+        }
+    }
 }

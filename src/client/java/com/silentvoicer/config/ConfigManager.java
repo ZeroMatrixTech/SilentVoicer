@@ -1,0 +1,135 @@
+package com.silentvoicer.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.silentvoicer.SilentVoicerClient;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+public final class ConfigManager {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final String FILE_NAME = "silentvoicer.json";
+    private static final String DEFAULT_RESOURCE = "/assets/silentvoicer/default_config.json";
+
+    private static SilentVoicerConfig config = new SilentVoicerConfig();
+    private static Path configPath;
+
+    private ConfigManager() {
+    }
+
+    public static void initialize() {
+        configPath = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+        try {
+            if (Files.notExists(configPath)) {
+                Files.createDirectories(configPath.getParent());
+                copyDefaultFile();
+                SilentVoicerClient.LOGGER.info("Created default config at {}", configPath);
+            }
+            config = readAndValidate(configPath);
+            SilentVoicerClient.LOGGER.info("Loaded config from {}", configPath);
+        } catch (Exception e) {
+            SilentVoicerClient.LOGGER.error("Could not load {}; using built-in defaults for this session.", configPath, e);
+            config = loadBuiltInDefaults();
+        }
+    }
+
+    public static SilentVoicerConfig get() {
+        return config;
+    }
+
+    public static Path path() {
+        return configPath;
+    }
+
+    public static void setCancelOnDamage(boolean value) {
+        config.cancelOnDamage = value;
+        save();
+    }
+
+    public static void save() {
+        try {
+            Files.createDirectories(configPath.getParent());
+            Files.writeString(configPath, GSON.toJson(config), StandardCharsets.UTF_8);
+            SilentVoicerClient.LOGGER.info("Saved config to {}", configPath);
+        } catch (IOException e) {
+            SilentVoicerClient.LOGGER.error("Failed to save config to {}", configPath, e);
+        }
+    }
+
+    private static void copyDefaultFile() throws IOException {
+        try (InputStream in = ConfigManager.class.getResourceAsStream(DEFAULT_RESOURCE)) {
+            if (in == null) {
+                throw new IOException("Missing default config resource: " + DEFAULT_RESOURCE);
+            }
+            Files.copy(in, configPath);
+        }
+    }
+
+    private static SilentVoicerConfig readAndValidate(Path path) throws IOException {
+        String json = Files.readString(path, StandardCharsets.UTF_8);
+        SilentVoicerConfig parsed = GSON.fromJson(json, SilentVoicerConfig.class);
+        validate(parsed);
+        return parsed;
+    }
+
+    private static SilentVoicerConfig loadBuiltInDefaults() {
+        try (InputStream in = ConfigManager.class.getResourceAsStream(DEFAULT_RESOURCE)) {
+            if (in == null) {
+                throw new IOException("Missing default config resource: " + DEFAULT_RESOURCE);
+            }
+            try (Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                SilentVoicerConfig parsed = GSON.fromJson(reader, SilentVoicerConfig.class);
+                validate(parsed);
+                return parsed;
+            }
+        } catch (Exception e) {
+            SilentVoicerClient.LOGGER.error("Could not load built-in defaults; starting with empty phrase lists.", e);
+            SilentVoicerConfig fallback = new SilentVoicerConfig();
+            fallback.cancelOnDamage = true;
+            return fallback;
+        }
+    }
+
+    private static void validate(SilentVoicerConfig candidate) throws IOException {
+        if (candidate == null) {
+            throw new IOException("Config is empty.");
+        }
+        if (candidate.schemaVersion != 1) {
+            throw new IOException("Unsupported schemaVersion: " + candidate.schemaVersion);
+        }
+        if (candidate.wheels == null) {
+            throw new IOException("Missing 'wheels'.");
+        }
+        validatePhrases(candidate.wheels.world, "wheels.world");
+        validatePhrases(candidate.wheels.inventory, "wheels.inventory");
+    }
+
+    private static void validatePhrases(List<Phrase> phrases, String name) throws IOException {
+        if (phrases == null) {
+            throw new IOException("Missing " + name + ".");
+        }
+        for (int i = 0; i < phrases.size(); i++) {
+            Phrase phrase = phrases.get(i);
+            if (phrase == null) {
+                throw new IOException(name + "[" + i + "] is null.");
+            }
+            if (phrase.displayName() == null || phrase.displayName().isBlank()) {
+                throw new IOException(name + "[" + i + "].displayName is empty.");
+            }
+            if (phrase.icon() == null || phrase.icon().isBlank()) {
+                throw new IOException(name + "[" + i + "].icon is empty.");
+            }
+            if (phrase.template() == null || phrase.template().isBlank()) {
+                throw new IOException(name + "[" + i + "].template is empty.");
+            }
+        }
+    }
+}

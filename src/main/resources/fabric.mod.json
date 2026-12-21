@@ -1,18 +1,30 @@
 {
-	"schemaVersion": 1,
-	"id": "silentvoicer",
-	"version": "${version}",
-	"name": "Silent Voicer",
-	"description": "给能听但没法或不想开麦的玩家使用的上下文感知快捷短语，纯客户端。",
-	"authors": ["Ankarnassia"],
-	"license": "CC0-1.0",
-	"icon": "assets/silentvoicer/icon.png",
-	"environment": "client",
-	"entrypoints": { "client": ["com.silentvoicer.SilentVoicerClient"] },
-	"depends": {
-		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.3",
-		"java": ">=25",
-		"fabric-api": "*"
-	}
+  "schemaVersion": 1,
+  "id": "silentvoicer",
+  "version": "${version}",
+  "name": "Silent Voicer",
+  "description": "给能听但没法或不想开麦的玩家使用的上下文感知快捷短语，纯客户端。",
+  "authors": [
+    "Ankarnassia"
+  ],
+  "license": "CC0-1.0",
+  "icon": "assets/silentvoicer/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.silentvoicer.SilentVoicerClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "silentvoicer.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
 }
