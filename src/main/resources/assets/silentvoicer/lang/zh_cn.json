@@ -17,5 +17,8 @@
   "screen.silentvoicer.world_backdrop_opacity": "游戏内 · 界面背景不透明度：%s%%",
   "screen.silentvoicer.world_surface_opacity": "游戏内 · 轮盘背景不透明度：%s%%",
   "screen.silentvoicer.inventory_backdrop_opacity": "背包界面 · 界面背景不透明度：%s%%",
-  "screen.silentvoicer.inventory_surface_opacity": "背包界面 · 轮盘背景不透明度：%s%%"
+  "screen.silentvoicer.inventory_surface_opacity": "背包界面 · 轮盘背景不透明度：%s%%",
+  "screen.silentvoicer.target_kind.block": "方块",
+  "screen.silentvoicer.target_kind.entity": "实体",
+  "screen.silentvoicer.empty_after_variables": "这条短语替换变量后为空，未发送。"
 }

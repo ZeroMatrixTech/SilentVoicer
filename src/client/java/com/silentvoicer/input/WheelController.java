@@ -3,6 +3,7 @@ package com.silentvoicer.input;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.WheelContext;
+import com.silentvoicer.template.TemplateVariables;
 import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -27,11 +28,15 @@ public final class WheelController {
             return false;
         }
         HitResult target = client.hitResult;
+        if (target == null || target.getType() == HitResult.Type.MISS) {
+            return false;
+        }
         if (!(target instanceof BlockHitResult) && !(target instanceof EntityHitResult)) {
             return false;
         }
+        TemplateVariables variables = TemplateVariables.capture(client.player, target);
         List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(WheelContext.WORLD));
-        client.gui.setScreen(new WheelScreen(null, WheelContext.WORLD, phrases));
+        client.gui.setScreen(new WheelScreen(null, WheelContext.WORLD, phrases, variables));
         return true;
     }
 
@@ -47,8 +52,9 @@ public final class WheelController {
         if (!isSupportedInventoryScreen(parentScreen)) {
             return false;
         }
+        TemplateVariables variables = TemplateVariables.capture(client.player, null);
         List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(WheelContext.INVENTORY));
-        WheelScreen overlay = new WheelScreen(null, WheelContext.INVENTORY, phrases, true);
+        WheelScreen overlay = new WheelScreen(null, WheelContext.INVENTORY, phrases, variables, true);
         overlay.startOverlay(parentScreen.width, parentScreen.height);
         inventoryOverlay = overlay;
         inventoryOverlayOwner = parentScreen;

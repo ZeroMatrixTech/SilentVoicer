@@ -17,5 +17,8 @@
   "screen.silentvoicer.world_backdrop_opacity": "In-game backdrop opacity: %s%%",
   "screen.silentvoicer.world_surface_opacity": "In-game wheel opacity: %s%%",
   "screen.silentvoicer.inventory_backdrop_opacity": "Inventory backdrop opacity: %s%%",
-  "screen.silentvoicer.inventory_surface_opacity": "Inventory wheel opacity: %s%%"
+  "screen.silentvoicer.inventory_surface_opacity": "Inventory wheel opacity: %s%%",
+  "screen.silentvoicer.target_kind.block": "block",
+  "screen.silentvoicer.target_kind.entity": "entity",
+  "screen.silentvoicer.empty_after_variables": "This phrase is empty after substituting variables and was not sent."
 }

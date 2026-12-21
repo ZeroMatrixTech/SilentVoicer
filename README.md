@@ -2,15 +2,15 @@
 
 给能听但没法或不想开麦的玩家用的 Minecraft Java 版 Fabric **纯客户端**模组：用上下文感知的快捷短语，通过原版玩家聊天发送文字。不做语音合成，不依赖 Simple Voice Chat。
 
-> 当前进度：**第 1 步已完成**——固定短语的轮盘、配置、最短设置页和点击拦截。还没有变量替换、配方缺口计算、服务端伴侣或图形化编辑器。
+> 当前进度：**第 2 步已完成**——在世界轮盘上加入了准星实体/方块与坐标变量。还没有背包物品变量、配方缺口计算、服务端伴侣或图形化编辑器。
 >
-> 完整的设计路线图（范围、变量约定、每步验收和待确认决策）见 [ROADMAP.md](ROADMAP.md)，当前为待评审草案。
+> 完整的设计路线图（范围、变量约定、每步验收和待确认决策）见 [ROADMAP.md](ROADMAP.md)：第 1–2 步已实现，第 3–6 步继续按稿评审。
 
 ![World 轮盘：8 条默认短语](docs/screenshots/step1-wheel-8.png)
 
 *截图都是中文界面。四滑块设置页见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，轮盘背景不透明度设为 0% 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。游戏内/背包界面分别设成 0/10 与 60/80 的透明度对比见 [第 7 张](docs/screenshots/step1-context-opacity-world.png) 和 [第 8 张](docs/screenshots/step1-context-opacity-inventory.png)。*
 
-## 第 1 步能做什么
+## 现在能做什么（第 1–2 步）
 
 ### 轮盘样式
 
@@ -35,7 +35,25 @@
 - 中心显示“当前选中”和当前目标（第 1 步只有“世界目标” / “自己的背包”两种）。取消在轮盘正下靠左的“取消”扇区；点它或按 Esc 会取消并回到打开前的游戏。从背包打开时，取消只收走轮盘，原来的背包仍然打开。选中短语发送后也只收走轮盘，背包继续保持打开。
 - 用指针悬停扇区、左键单击选择。取消、返回不会发送消息。
 - 选中普通短语后直接通过原版聊天发送，不经过聊天输入框，不需要按 Enter。
-- 最终文字超过游戏的 256 字符上限时：不发送、不截断，在屏幕底部提示长度。
+- 最终文字（包括变量替换后）超过游戏的 256 字符上限时：不发送、不截断，在屏幕底部提示长度；替换后为空也不发送并提示。
+
+### 模板变量（第 2 步）
+
+世界轮盘的 `template` 支持 `{...}` 占位符；`displayName` 不解析变量。变量值在**打开轮盘那一刻**捕获成快照（之后实体移动也不变），名称按发送方客户端语言显示。
+
+| 变量 | 值 |
+| --- | --- |
+| `{player.x}` / `{player.y}` / `{player.z}` | 玩家脚下方块坐标（整数） |
+| `{target.name}` | 准星目标名：方块名；实体优先自定义名，没有则用类型名 |
+| `{target.id}` | 注册表 ID，如 `minecraft:grass_block`、`minecraft:armor_stand` |
+| `{target.x}` / `{target.y}` / `{target.z}` | 目标所在方块坐标（实体用其所在方块） |
+| `{target.kind}` | `方块` / `实体`（英文界面为 `block` / `entity`） |
+
+例：`我在 {player.x},{player.y},{player.z}，看到 {target.name}（{target.id}）。` → `我在 -6,65,-8，看到 草方块（minecraft:grass_block）。`
+
+- 未知的 `{...}` 原样保留；已知变量没有值时（例如背包轮盘里的 `{target.name}`）替换为空字符串。
+- 变量值不会再次展开占位符；其中的换行、控制字符和 `§` 会变成空格。
+- 背包轮盘没有准星目标，所以 `{target.*}` 为空，`{player.*}` 仍可用。背包悬停物品变量尚未实现（第 3 步）。
 
 ### 选项数量与“全部短语”
 
@@ -48,7 +66,7 @@
 
 - 开发客户端：`run/config/silentvoicer.json`；正式安装：`.minecraft/config/silentvoicer.json`。
 - 第一次启动若文件不存在，会从内置默认配置写出（世界、背包各 8 条中文固定短语）。
-- 改完 JSON 后，第 1 步需要重启客户端才生效；图形化编辑和热重载还没有做。
+- 改完 JSON 后需要重启客户端才生效；图形化编辑和热重载还没有做。
 
 ```json
 {
@@ -60,7 +78,7 @@
   "inventorySurfaceOpacity": 65,
   "wheels": {
     "world": [
-      { "displayName": "我在这里", "icon": "minecraft:compass", "template": "我在这里。" }
+      { "displayName": "我在这里", "icon": "minecraft:compass", "template": "我在 {player.x}, {player.y}, {player.z}，看到 {target.name}。" }
     ],
     "inventory": [
       { "displayName": "我有这个", "icon": "minecraft:chest", "template": "我有这个。" }
@@ -70,8 +88,8 @@
 ```
 
 - `wheels.world` / `wheels.inventory` 的顺序就是轮盘顺序；两个列表各自决定是否出现“全部短语”。7 条以内全部直接显示；8 条起只在轮盘直接显示前 6 条，右下变成“全部短语（N）”（显示总数）。
-- `displayName`：轮盘上显示的名字。`icon`：原版物品 ID（例如 `minecraft:compass`），无效图标会退回纸图标。`template`：发送的文字。
-- **第 1 步的 `template` 是纯文本，不解析 `{...}` 占位符**；变量到第 2、3 步再实现。
+- `displayName`：轮盘上显示的名字，不解析变量。`icon`：原版物品 ID（例如 `minecraft:compass`），无效图标会退回纸图标。`template`：发送的文字，支持上面的第 2 步变量。
+- 未知 `{...}` 原样保留；已知变量没有值时为空字符串；变量值不递归展开。替换后才检查 256 字符；替换后为空也会提示并且不发送。
 - `worldBackdropOpacity` / `inventoryBackdropOpacity`：0–100 的整数，默认都是 30。分别控制**游戏内** / **背包界面**轮盘背后整屏暗幕的不透明度；0 完全透明，100 全黑。
 - `worldSurfaceOpacity` / `inventorySurfaceOpacity`：0–100 的整数，默认都是 65。分别控制**游戏内** / **背包界面**轮盘扇区与中心圆的底色不透明度；0 时只剩分割线、圆环、文字和图标。
 - 旧版配置里的两个全局字段 `wheelBackgroundOpacity` / `wheelSurfaceOpacity` 仍可用于迁移：第一次加载时，如果对应的新字段缺失，旧值会应用到游戏内和背包两套设置。再保存一次（例如关闭 K 设置页）就会写回四个新字段，旧字段不再写出。
@@ -100,6 +118,15 @@
 7. 把 `wheels.world` 改成 7 条并重启：应看到 7 条短语全部显示（除左下“取消”外没有空扇区，也没有“全部短语”）。改成 8 条或更多时：正下靠右扇区变为“全部短语（N）”（N 是总条数），其余 6 个短语扇区显示前 6 条；点开列表页标题为“全部短语（N）”，能看到全部 N 条，按 Esc/返回逐层关闭。
 8. 可选：把某条 `template` 改成一段超过 256 字符的文字，触发后应提示超长且不发送；把 `cancelOnDamage` 设为 true 后，在轮盘开着时受到伤害应自动取消，窗口失焦则不应取消。
 
+### 变量（第 2 步）怎么验证
+
+1. 把 `wheels.world[0].template` 填成 `玩家({player.x},{player.y},{player.z}) 目标[{target.kind}] {target.name} id={target.id} 坐标({target.x},{target.y},{target.z})。`，重启后用准星对着一个方块（如草方块）再按 Alt+右键并选第 1 条：聊天应出现对应的坐标、`草方块`、`minecraft:grass_block`、`方块`。
+2. 对着普通实体和改过自定义名的实体各测一次：`{target.name}` 优先自定义名（没有则类型名），`{target.id}` 是实体 ID，`{target.kind}` 是“实体”，坐标是实体所在方块。
+3. 在背包轮盘里用只含 `{target.name}` 的模板：替换为空字符串，应显示“这条短语替换变量后为空，未发送。”，没有聊天消息。`{player.*}` 在背包里仍有值。
+4. 未知占位符（如 `{foo}`）保持原样；`displayName` 里的花括号不替换；替换后超过 256 字符会提示超长且不发送。
+
+第 2 步变量实测截图：[实体目标轮盘](docs/screenshots/step2-entity-variable-wheel.png)（准星对自定义名盔甲架）、[替换后为空错误](docs/screenshots/step2-empty-variable-error.png)。
+
 ### 实测与修复记录（2026-12-22）
 
 - 本机已实机看到：`runClient` 到标题并进入测试世界；按 K 打开设置页并把受伤取消开关 ON→OFF→ON 写入配置；轮盘 8 条布局、9 条的 7 条加“全部（9）”布局、“全部短语（9）”页和 Esc 关闭都能显示（以上为当时的旧阈值规则）。
@@ -125,6 +152,10 @@
 - **你随后说：分割线外端也缩短，中心圆缩小 1px 并去掉上下左右的 1px 毛刺。** 已让 8 条线段外端停在 `radius - 4`；`centerRadius()` 整体减 1（范围 29–37）；`drawDisc`/`drawRing` 的半宽改用像素中心 `dy + 0.5` 计算，消除了四向单像素尖点。0% 放大实测：外端与轮盘边缘有间隙，圆环平头无尖刺；默认 65% 同样正常，`gradlew build` 通过。
 - **你随后反馈：悬停高亮是整块扇形而命中范围是环形扇形；≥8 时“全部短语”没有显示总数。** 已让 `drawSectorFills` 每行扣掉与 `drawDisc` 相同的中心圆区间（悬停色和底色都只画环形扇区，中心透明时也一致），并把右下标签改为带总数的 `全部短语（N）`（英文 `All phrases (N)`，与列表页标题同源）。0% 实测：右上扇区悬停蓝色只覆盖圆环外，中心保持透明；右下显示“全部短语（8）”。`gradlew build` 通过。
 - **你随后要求：游戏中和背包界面的不透明度分开调节。** 两个透明度维度都已按上下文拆开：配置增加 `worldBackdropOpacity`、`inventoryBackdropOpacity`、`worldSurfaceOpacity`、`inventorySurfaceOpacity`，`WheelScreen` 按 `WheelContext` 取对应值；`SettingsScreen` 改成四个滑块（游戏内 / 背包界面共两套，默认各为 30 / 65）。旧的两个全局字段会自动迁移，新字段缺失时把旧值应用到两套上下文。实测：载入旧 `30/65` 配置后四个滑块显示 `30/65/30/65`；用 Space 调第四项 65→64 保存后只写入 `inventorySurfaceOpacity: 64`；设成游戏内 `0/10`、背包 `60/80` 后，世界轮盘几乎透明，背包 overlay 明显更暗（截图见上）。恢复默认 `30/30/65/65`，`gradlew build` 通过。
+- **第 2 步实现（2026-12-22）**：`Phrase.template` 现在先经 `TemplateRenderer` 渲染再检查/发送。新增 `TemplateVariables` 快照：`WheelController.openFromWorld` / `openFromInventory` 在打开轮盘时捕获 `{player.x/y/z}`、`{target.name/id/x/y/z/kind}`；`displayName` 不解析。未知占位符原样保留，已知变量无值（背包没有准星目标）时为空字符串；变量值清理换行/控制字符/`§`，且不递归展开。替换后为空显示新提示 `screen.silentvoicer.empty_after_variables` 且不发送，超长则仍由既有 256 保护拒绝发送。
+- 第 2 步验证：新增 6 个 `TemplateRendererTest` JUnit 用例全通过（替换、已知空值、未知/残缺占位符、不递归、清理控制字符、美元符号和反斜杠的安全替换）；`gradlew test build` 通过。最大窗口实机：准星对草方块得到 `玩家(-6,65,-8) 目标[方块] 草方块 id=minecraft:grass_block 坐标(-6,64,-7)`；在高空玻璃平台上对自定义名盔甲架得到 `玩家(-6,106,-9) 目标[实体] "Step2 Target" id=minecraft:armor_stand 坐标(-6,107,-6)`；创造背包 overlay 中只含 `{target.name}` 的模板显示“这条短语替换变量后为空，未发送。”且没有聊天记录。
+- 第 2 步实机中还发现并修复了既有 bug：`WheelController.openFromWorld` 原来只检查 `instanceof BlockHitResult`，会接受 `HitResult.Type.MISS` 的 BlockHitResult（没指到东西也开轮盘，目标名读到 `minecraft:air`）。现在先拒绝 `MISS`，再接受真正的 BLOCK / ENTITY 结果。调试钩子已删除，用户测试前配置（0/100/0/100）原样恢复。
+
 - 请再用真实鼠标确认：标准方向扇区的悬停/点击；中心“当前选中”与目标；左下“取消”和右下“全部短语（N）”；四个透明度滑块分别生效；创造背包的 Alt+左键；以及背包内 K 无反应、无界面时 K 才打开设置。
 
 ## 路线图
@@ -132,7 +163,7 @@
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。
 
 - [x] 第 1 步：轮盘、配置短语、按键、设置页、256 保护
-- [ ] 第 2 步：准星实体/方块与坐标变量
+- [x] 第 2 步：准星实体/方块与坐标变量（2026-12-22 完成）
 - [ ] 第 3 步：背包悬停物品、数量与数据组件变量
 - [ ] 第 4 步：原版工作台单配方的直接原料缺口
 - [ ] 第 5 步：服务端伴侣（握手、自定义通道、系统消息、预设、有限编辑、上限）

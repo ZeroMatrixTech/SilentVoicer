@@ -4,6 +4,8 @@ import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.input.WheelController;
+import com.silentvoicer.template.TemplateRenderer;
+import com.silentvoicer.template.TemplateVariables;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -43,6 +45,7 @@ public final class WheelScreen extends Screen {
     private final Screen parentScreen;
     private final WheelContext context;
     private final List<Phrase> phrases;
+    private final TemplateVariables variables;
     private final float initialHealth;
     private final boolean overlayMode;
 
@@ -50,15 +53,17 @@ public final class WheelScreen extends Screen {
     private int scrollOffset;
     private String errorMessage;
 
-    public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases) {
-        this(parentScreen, context, phrases, false);
+    public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases, TemplateVariables variables) {
+        this(parentScreen, context, phrases, variables, false);
     }
 
-    public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases, boolean overlayMode) {
+    public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases,
+                       TemplateVariables variables, boolean overlayMode) {
         super(Component.translatable("screen.silentvoicer.wheel"));
         this.parentScreen = parentScreen;
         this.context = context;
         this.phrases = phrases;
+        this.variables = variables;
         LocalPlayer player = this.minecraft.player;
         this.initialHealth = player != null ? player.getHealth() : 0.0F;
         this.overlayMode = overlayMode;
@@ -202,7 +207,11 @@ public final class WheelScreen extends Screen {
     }
 
     private void usePhrase(Phrase phrase) {
-        String text = phrase.template();
+        String text = TemplateRenderer.render(phrase.template(), this.variables.asMap());
+        if (text.isBlank()) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.empty_after_variables").getString();
+            return;
+        }
         if (text.length() > SharedConstants.MAX_CHAT_LENGTH) {
             this.errorMessage = Component.translatable(
                     "screen.silentvoicer.too_long", text.length(), SharedConstants.MAX_CHAT_LENGTH).getString();
