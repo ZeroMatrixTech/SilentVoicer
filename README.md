@@ -6,7 +6,7 @@
 
 ![World 轮盘：8 条默认短语](docs/screenshots/step1-wheel-8.png)
 
-*截图时游戏语言是英文，所以按钮是英文；默认短语内容是中文。9 条短语时的溢出样式见 [第 2 张](docs/screenshots/step1-wheel-9-overflow.png)，全部短语页见 [第 3 张](docs/screenshots/step1-all-phrases-9.png)。*
+*截图时游戏语言是英文，所以按钮是英文；默认短语内容是中文。9 条短语时的溢出样式见 [第 2 张](docs/screenshots/step1-wheel-9-overflow.png)，全部短语页见 [第 3 张](docs/screenshots/step1-all-phrases-9.png)，背包轮盘覆盖层见 [第 4 张](docs/screenshots/step1-inventory-wheel.png)。*
 
 ## 第 1 步能做什么
 
@@ -18,10 +18,10 @@
 ### 打开轮盘
 
 - 在游戏世界中：**按住左 Alt + 对实体或方块右键**。准星没有指向实体或方块时不开轮盘，原版行为照旧。
-- 在自己的背包界面：**按住左 Alt + 左键点击非空物品格**。光标上正拿着物品时不开轮盘，以免和原版拿放逻辑混淆。
+- 在自己的背包界面：**按住左 Alt + 左键点击非空物品格**。光标上正拿着物品时不开轮盘，以免和原版拿放逻辑混淆。轮盘会**叠在背包界面之上**，不会关闭或替换背包。
 - 打开时这次点击被消耗；轮盘显示鼠标指针并放到中心。松开左 Alt 不会关闭轮盘。
 - 轮盘打开期间世界继续运行；窗口失焦不会关闭轮盘，也不会被原版的“失焦自动暂停”替换。
-- 中心显示“当前上下文”（第 1 步只有 `World target` / 自己的背包两种），下面是 **Cancel** 按钮。点 Cancel 或按 Esc 会取消并回到打开前的游戏/背包。
+- 中心显示“当前上下文”（第 1 步只有 `World target` / 自己的背包两种），下面是 **Cancel** 按钮。点 Cancel 或按 Esc 会取消并回到打开前的游戏；从背包打开时，取消只收走轮盘，原来的背包仍然打开。
 - 用指针悬停扇区、左键单击选择。取消、返回不会发送消息。
 - 选中普通短语后直接通过原版聊天发送，不经过聊天输入框，不需要按 Enter。
 - 最终文字超过游戏的 256 字符上限时：不发送、不截断，在屏幕底部提示长度。
@@ -78,7 +78,7 @@
 2. 准星对着方块或实体，**按住左 Alt 再按一下右键**：应出现轮盘；方块不应被放置、实体不应被交互。松开 Alt 轮盘应还在。
 3. 左键点一条短语（例如“我在这里”）：聊天里应直接出现 `我在这里。`，没有聊天输入框，也不用按 Enter。
 4. 再打开轮盘，点中心的 Cancel：不应发消息，并回到游戏。再开一次，按 Esc：应同样取消。
-5. 进入自己的背包，鼠标悬停一个非空物品格，按住左 Alt 左键点击：应出现背包轮盘，物品不应被拿起。取消后应回到背包。
+5. 进入自己的背包，鼠标悬停一个非空物品格，按住左 Alt 左键点击：应出现背包轮盘，**背包格子仍能在半透明层下看到**，物品不应被拿起。按 Esc 或点 Cancel 只收走轮盘，背包仍打开；若点短语发送，则应关闭背包回到游戏。
 6. 按 K：应出现设置页；切换“Cancel wheel on damage”，再关闭。检查 [run/config/silentvoicer.json](run/config/silentvoicer.json) 的 `cancelOnDamage` 是否变化。
 7. 在配置里向 `wheels.world` 追加第 9 条，重启客户端并打开世界轮盘：应看到前 7 条 + 第 8 格“全部短语（9）”；进入列表应能滚动看到 9 条，按 Esc 逐层返回。
 8. 可选：把某条 `template` 改成一段超过 256 字符的文字，触发后应提示超长且不发送；把 `cancelOnDamage` 设为 true 后，在轮盘开着时受到伤害应自动取消，窗口失焦则不应取消。
@@ -90,7 +90,10 @@
 - 根因（26.3 源码）：`Gui.setScreen` 会调用 `KeyMapping.releaseAll()`，而 `KeyboardHandler.keyPress` 只在 `screen() == null`（`handlesGameInput`）时用 `KeyMapping.set(...)` 记录按键。因此 Screen 打开后 `openWheelKey.isDown()` 永远是 false，背包 Mixin 提前返回，原版继续拿起了物品。
 - 修复：新增 `SilentVoicerClient.isWheelHotkeyHeld()`，对键盘绑定改用 `InputConstants.isKeyDown(绑定键码)` 读取 SDL 键盘状态（Screen 打开时也有效）；背包 Mixin 改用它。默认左 Alt 和其它键盘重绑定都走这条路。
 - 修复后自动化复测：打开背包并按住左 Alt，合成左键点击非空槽位后 `mouseClicked` 返回 true，进入 **Own inventory** 轮盘；按 Esc 返回背包，橡木原木仍在原槽位、没有跟着光标。测试日志同时看到 `sdlAlt=true` 和 `isDown=false`，正好印证根因。截图：[step1-inventory-wheel.png](docs/screenshots/step1-inventory-wheel.png)。
-- 仍需要你用真实鼠标按第 5 步再做一次最终确认。我这边无法把鼠标点击送进 SDL，所以上一轮之后的复测用的是合成的槽位左键事件；真实鼠标下的其它触发/发送/取消等以你上一轮实测为准。
+- **你第二次实测指出：背包轮盘打开时把背包界面替换掉了。** 原来用的是 `setScreen(new WheelScreen(...))`，这会移除当前 InventoryScreen 并让背包界面消失。
+- 修复（本轮）：背包轮盘改为 **InventoryScreen 之上的 overlay**，不再切换 Screen。输入由 `AbstractRecipeBookScreen` / `AbstractContainerScreen` Mixin 转发给 overlay；轮盘在 Screen 整屏渲染（含 tooltip）的最后绘制，所以背包界面保留在下面；取消只清掉 overlay，背包保持打开；选中短语发送后仍按原约定关闭背包回游戏。
+- 本轮自动化复测：打开背包并按住左 Alt → overlay 截图里可以看到背包格子仍在半透明层后面；按 Esc → 只收走轮盘、背包仍打开；再按 E 才关闭背包。用合成的“我有这个”扇区左键点击 → 聊天出现 `<Player254> 我有这个。`，日志显示 `overlayActive=false, screen=null`，即发送后回游戏。
+- 请再用真实鼠标确认第 5 步：轮盘打开时背景应是原背包界面，按 Esc 后背包仍开着。
 
 ## 路线图
 

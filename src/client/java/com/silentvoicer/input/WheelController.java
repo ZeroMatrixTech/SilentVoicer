@@ -5,7 +5,9 @@ import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -13,6 +15,9 @@ import net.minecraft.world.phys.HitResult;
 import java.util.List;
 
 public final class WheelController {
+    private static WheelScreen inventoryOverlay;
+    private static Screen inventoryOverlayOwner;
+
     private WheelController() {
     }
 
@@ -24,19 +29,72 @@ public final class WheelController {
         if (!(target instanceof BlockHitResult) && !(target instanceof EntityHitResult)) {
             return false;
         }
-        return open(client, null, WheelContext.WORLD);
+        List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(WheelContext.WORLD));
+        client.gui.setScreen(new WheelScreen(null, WheelContext.WORLD, phrases));
+        return true;
     }
 
+    /**
+     * Opens the inventory wheel as an overlay instead of replacing InventoryScreen.
+     * Keeping the inventory screen active prevents its container from being closed
+     * and leaves the inventory visibly behind the wheel.
+     */
     public static boolean openFromInventory(Minecraft client, Screen parentScreen) {
-        if (client.player == null || client.level == null) {
+        if (client.player == null || client.level == null || inventoryOverlay != null) {
             return false;
         }
-        return open(client, parentScreen, WheelContext.INVENTORY);
+        if (!(parentScreen instanceof InventoryScreen)) {
+            return false;
+        }
+        List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(WheelContext.INVENTORY));
+        WheelScreen overlay = new WheelScreen(null, WheelContext.INVENTORY, phrases, true);
+        overlay.startOverlay(parentScreen.width, parentScreen.height);
+        inventoryOverlay = overlay;
+        inventoryOverlayOwner = parentScreen;
+        return true;
     }
 
-    private static boolean open(Minecraft client, Screen parentScreen, WheelContext context) {
-        List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(context));
-        client.gui.setScreen(new WheelScreen(parentScreen, context, phrases));
-        return true;
+    /** Returns the overlay only for its owning screen while that screen is active. */
+    public static WheelScreen getInventoryOverlay(Screen screen) {
+        if (inventoryOverlay == null) {
+            return null;
+        }
+        if (screen != inventoryOverlayOwner || Minecraft.getInstance().gui.screen() != inventoryOverlayOwner) {
+            inventoryOverlay = null;
+            inventoryOverlayOwner = null;
+            return null;
+        }
+        inventoryOverlay.updateOverlaySize(screen.width, screen.height);
+        return inventoryOverlay;
+    }
+
+    public static boolean hasActiveInventoryOverlay() {
+        return inventoryOverlay != null && Minecraft.getInstance().gui.screen() == inventoryOverlayOwner;
+    }
+
+    public static void clearInventoryOverlay(WheelScreen overlay) {
+        if (inventoryOverlay == overlay) {
+            inventoryOverlay = null;
+            inventoryOverlayOwner = null;
+        }
+    }
+
+    public static void tickInventoryOverlay(Minecraft client) {
+        if (inventoryOverlay == null) {
+            return;
+        }
+        if (client.gui.screen() != inventoryOverlayOwner) {
+            inventoryOverlay = null;
+            inventoryOverlayOwner = null;
+            return;
+        }
+        inventoryOverlay.tickOverlay();
+    }
+
+    public static void renderInventoryOverlay(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        WheelScreen overlay = getInventoryOverlay(screen);
+        if (overlay != null) {
+            overlay.renderOverlay(graphics, mouseX, mouseY);
+        }
     }
 }

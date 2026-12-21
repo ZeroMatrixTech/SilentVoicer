@@ -3,6 +3,7 @@ package com.silentvoicer.ui;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.WheelContext;
+import com.silentvoicer.input.WheelController;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -35,25 +36,47 @@ public final class WheelScreen extends Screen {
     private final WheelContext context;
     private final List<Phrase> phrases;
     private final float initialHealth;
+    private final boolean overlayMode;
 
     private boolean showingAll;
     private int scrollOffset;
     private String errorMessage;
 
     public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases) {
+        this(parentScreen, context, phrases, false);
+    }
+
+    public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases, boolean overlayMode) {
         super(Component.translatable("screen.silentvoicer.wheel"));
         this.parentScreen = parentScreen;
         this.context = context;
         this.phrases = phrases;
         LocalPlayer player = this.minecraft.player;
         this.initialHealth = player != null ? player.getHealth() : 0.0F;
+        this.overlayMode = overlayMode;
     }
 
     @Override
     protected void init() {
         super.init();
+        this.warpPointerToCenter();
+    }
+
+    private void warpPointerToCenter() {
         var window = this.minecraft.getWindow();
         SDLMouse.SDL_WarpMouseInWindow(window.handle(), window.getWidth() / 2.0F, window.getHeight() / 2.0F);
+    }
+
+    /** Sets up overlay mode on an already-active Screen without replacing it. */
+    public void startOverlay(int width, int height) {
+        this.width = width;
+        this.height = height;
+        this.warpPointerToCenter();
+    }
+
+    public void updateOverlaySize(int width, int height) {
+        this.width = width;
+        this.height = height;
     }
 
     @Override
@@ -74,10 +97,22 @@ public final class WheelScreen extends Screen {
             this.minecraft.gui.setScreen(null);
             return;
         }
-        if (player.getHealth() <= 0.0F
-                || (ConfigManager.get().cancelOnDamage && player.getHealth() < this.initialHealth)) {
+        if (this.shouldCancelForDamage(player)) {
             this.closeToParent();
         }
+    }
+
+    /** Called every client tick while this wheel is an overlay on the inventory screen. */
+    public void tickOverlay() {
+        LocalPlayer player = this.minecraft.player;
+        if (player == null || this.shouldCancelForDamage(player)) {
+            WheelController.clearInventoryOverlay(this);
+        }
+    }
+
+    private boolean shouldCancelForDamage(LocalPlayer player) {
+        return player.getHealth() <= 0.0F
+                || (ConfigManager.get().cancelOnDamage && player.getHealth() < this.initialHealth);
     }
 
     @Override
@@ -86,7 +121,11 @@ public final class WheelScreen extends Screen {
     }
 
     private void closeToParent() {
-        this.minecraft.gui.setScreen(this.parentScreen);
+        if (this.overlayMode) {
+            WheelController.clearInventoryOverlay(this);
+        } else {
+            this.minecraft.gui.setScreen(this.parentScreen);
+        }
     }
 
     @Override
@@ -166,6 +205,9 @@ public final class WheelScreen extends Screen {
         if (player == null) {
             return;
         }
+        if (this.overlayMode) {
+            WheelController.clearInventoryOverlay(this);
+        }
         this.minecraft.gui.setScreen(null);
         player.connection.sendChat(text);
     }
@@ -178,6 +220,16 @@ public final class WheelScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.drawOverlayContents(graphics, mouseX, mouseY);
+    }
+
+    /** Renders this wheel on top of the still-active parent Screen. */
+    public void renderOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+        this.drawOverlayContents(graphics, mouseX, mouseY);
+    }
+
+    private void drawOverlayContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (this.showingAll) {
             this.drawAllPhrases(graphics, mouseX, mouseY);
         } else {

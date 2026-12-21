@@ -2,6 +2,7 @@ package com.silentvoicer;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.silentvoicer.config.ConfigManager;
+import com.silentvoicer.input.WheelController;
 import com.silentvoicer.ui.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -40,6 +41,7 @@ public final class SilentVoicerClient implements ClientModInitializer {
                 client.gui.setScreen(new SettingsScreen(null));
             }
         }
+        WheelController.tickInventoryOverlay(client);
     }
 
     /**

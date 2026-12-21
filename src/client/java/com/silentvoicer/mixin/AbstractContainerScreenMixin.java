@@ -2,10 +2,12 @@ package com.silentvoicer.mixin;
 
 import com.silentvoicer.SilentVoicerClient;
 import com.silentvoicer.input.WheelController;
+import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -26,8 +28,18 @@ public abstract class AbstractContainerScreenMixin {
     @Invoker("getHoveredSlot")
     protected abstract Slot silentvoicer$getHoveredSlot(double x, double y);
 
+    private WheelScreen silentvoicer$overlay() {
+        return WheelController.getInventoryOverlay((Screen) (Object) this);
+    }
+
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void silentvoicer$openWheelFromInventory(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+    private void silentvoicer$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        WheelScreen overlay = this.silentvoicer$overlay();
+        if (overlay != null) {
+            overlay.mouseClicked(event, doubleClick);
+            cir.setReturnValue(true);
+            return;
+        }
         if (!((Object) this instanceof InventoryScreen)) {
             return;
         }
@@ -46,6 +58,38 @@ public abstract class AbstractContainerScreenMixin {
         }
         Minecraft client = Minecraft.getInstance();
         if (WheelController.openFromInventory(client, (Screen) (Object) this)) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
+    private void silentvoicer$mouseReleased(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (this.silentvoicer$overlay() != null) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
+    private void silentvoicer$mouseDragged(MouseButtonEvent event, double dragX, double dragY, CallbackInfoReturnable<Boolean> cir) {
+        if (this.silentvoicer$overlay() != null) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)
+    private void silentvoicer$mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY, CallbackInfoReturnable<Boolean> cir) {
+        WheelScreen overlay = this.silentvoicer$overlay();
+        if (overlay != null) {
+            overlay.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void silentvoicer$keyPressed(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
+        WheelScreen overlay = this.silentvoicer$overlay();
+        if (overlay != null) {
+            overlay.keyPressed(event);
             cir.setReturnValue(true);
         }
     }
