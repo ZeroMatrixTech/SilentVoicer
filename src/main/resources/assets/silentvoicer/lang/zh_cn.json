@@ -4,7 +4,6 @@
   "key.silentvoicer.open_settings": "打开 Silent Voicer 设置",
   "screen.silentvoicer.wheel": "Silent Voicer 轮盘",
   "screen.silentvoicer.settings": "Silent Voicer 设置",
-  "screen.silentvoicer.current_context": "当前选中",
   "screen.silentvoicer.context.world": "世界目标",
   "screen.silentvoicer.context.inventory": "自己的背包",
   "screen.silentvoicer.cancel": "取消",
@@ -20,5 +19,9 @@
   "screen.silentvoicer.inventory_surface_opacity": "背包界面 · 轮盘背景不透明度：%s%%",
   "screen.silentvoicer.target_kind.block": "方块",
   "screen.silentvoicer.target_kind.entity": "实体",
-  "screen.silentvoicer.empty_after_variables": "这条短语替换变量后为空，未发送。"
+  "screen.silentvoicer.empty_after_variables": "这条短语替换变量后为空，未发送。",
+  "screen.silentvoicer.no_target": "无准星目标",
+  "screen.silentvoicer.target_tooltip.kind": "类型：%s",
+  "screen.silentvoicer.target_tooltip.id": "ID：%s",
+  "screen.silentvoicer.target_tooltip.coords": "坐标：%s"
 }

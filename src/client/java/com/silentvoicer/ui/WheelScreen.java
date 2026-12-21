@@ -268,12 +268,7 @@ public final class WheelScreen extends Screen {
         this.drawRing(graphics, cx, cy, cr + 2, cr, WHEEL_LINE);
         this.drawDisc(graphics, cx, cy, cr, this.surfaceColor(CENTER_FILL_RGB));
 
-        graphics.centeredText(this.font,
-                Component.translatable("screen.silentvoicer.current_context").getString(),
-                cx, cy - 11, TEXT_DIM);
-        graphics.centeredText(this.font,
-                this.shorten(Component.translatable(this.context.translationKey()).getString(), cr * 2 - 8),
-                cx, cy + 1, TEXT_WHITE);
+        this.drawCenterTargetInfo(graphics, mouseX, mouseY, cx, cy, cr);
 
         for (int sector = 0; sector < 8; sector++) {
             if (sector == CANCEL_SLOT) {
@@ -292,6 +287,37 @@ public final class WheelScreen extends Screen {
                             this.resolveIcon(phrase.icon()), sector == hovered);
                 }
             }
+        }
+    }
+
+    /** Shows only the aimed target's name in the hub; hovering the name opens a details tooltip. */
+    private void drawCenterTargetInfo(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int cx, int cy, int cr) {
+        var variables = this.variables.asMap();
+        String name = variables.getOrDefault("target.name", "");
+        if (name.isEmpty()) {
+            graphics.centeredText(this.font,
+                    Component.translatable("screen.silentvoicer.no_target").getString(),
+                    cx, cy - this.font.lineHeight / 2, TEXT_DIM);
+            return;
+        }
+        String shownName = this.shorten(name, cr * 2 - 8);
+        int nameWidth = this.font.width(shownName);
+        // Sit one pixel above the opening cursor position so the wheel does not start with a tooltip open.
+        int nameTop = cy - this.font.lineHeight - 1;
+        graphics.centeredText(this.font, shownName, cx, nameTop, TEXT_WHITE);
+        Rect nameRect = new Rect(cx - nameWidth / 2, nameTop, nameWidth, this.font.lineHeight);
+        if (nameRect.contains(mouseX, mouseY)) {
+            String coords = variables.getOrDefault("target.x", "") + ", "
+                    + variables.getOrDefault("target.y", "") + ", "
+                    + variables.getOrDefault("target.z", "");
+            graphics.setComponentTooltipForNextFrame(this.font, List.of(
+                    Component.literal(name),
+                    Component.translatable("screen.silentvoicer.target_tooltip.kind",
+                            variables.getOrDefault("target.kind", "")),
+                    Component.translatable("screen.silentvoicer.target_tooltip.id",
+                            variables.getOrDefault("target.id", "")),
+                    Component.translatable("screen.silentvoicer.target_tooltip.coords", coords)
+            ), mouseX, mouseY);
         }
     }
 

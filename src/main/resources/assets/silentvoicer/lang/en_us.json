@@ -4,7 +4,6 @@
   "key.silentvoicer.open_settings": "Open Silent Voicer settings",
   "screen.silentvoicer.wheel": "Silent Voicer wheel",
   "screen.silentvoicer.settings": "Silent Voicer Settings",
-  "screen.silentvoicer.current_context": "Selected",
   "screen.silentvoicer.context.world": "World target",
   "screen.silentvoicer.context.inventory": "Own inventory",
   "screen.silentvoicer.cancel": "Cancel",
@@ -20,5 +19,9 @@
   "screen.silentvoicer.inventory_surface_opacity": "Inventory wheel opacity: %s%%",
   "screen.silentvoicer.target_kind.block": "block",
   "screen.silentvoicer.target_kind.entity": "entity",
-  "screen.silentvoicer.empty_after_variables": "This phrase is empty after substituting variables and was not sent."
+  "screen.silentvoicer.empty_after_variables": "This phrase is empty after substituting variables and was not sent.",
+  "screen.silentvoicer.no_target": "No aimed target",
+  "screen.silentvoicer.target_tooltip.kind": "Type: %s",
+  "screen.silentvoicer.target_tooltip.id": "ID: %s",
+  "screen.silentvoicer.target_tooltip.coords": "Coordinates: %s"
 }
