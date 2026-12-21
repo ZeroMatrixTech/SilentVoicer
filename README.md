@@ -6,7 +6,7 @@
 
 ![World 轮盘：8 条默认短语](docs/screenshots/step1-wheel-8.png)
 
-*截图都是中文界面。双滑块设置页见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，`wheelSurfaceOpacity=0` 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。*
+*截图都是中文界面。四滑块设置页见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，轮盘背景不透明度设为 0% 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。游戏内/背包界面分别设成 0/10 与 60/80 的透明度对比见 [第 7 张](docs/screenshots/step1-context-opacity-world.png) 和 [第 8 张](docs/screenshots/step1-context-opacity-inventory.png)。*
 
 ## 第 1 步能做什么
 
@@ -16,13 +16,13 @@
 - 八条分割线是各自独立的径向线段，沿**水平、垂直和两条 45° 对角线**方向；线的内端与中心圆环、外端与轮盘外缘都留出 4px 间隙（两端都不贴边）；圆环和分割线使用同一种颜色。短语从**右上扇区**开始顺时针摆放，但会跳过被固定占用的扇区：正下靠左是“取消”，正下靠右在 8 条及以上时变成“全部短语（N）”（N 为短语总数）。
 - 每个扇区里图标在名称上方；标签的位置会按扇区几何计算，只有确实放不下时才显示省略号。指针悬停的扇区高亮；高亮会按中心圆半径挖空，与可点击的环形扇区范围一致，不会覆盖中心圆。
 - 轮盘半径为屏幕短边的 34%；不绘制最外圈描边。
-- 两个独立透明度滑块（设置页）：**界面背景不透明度**控制全屏暗幕（0–100，默认 30）；**轮盘背景不透明度**控制扇区与中心圆的底色（0–100，默认 65；0 时只剩分割线、圆环、文字和图标）。
+- 四个透明度滑块，按上下文分开（设置页）：**游戏内 · 界面背景不透明度**（默认 30）和**背包界面 · 界面背景不透明度**（默认 30）分别控制两种轮盘背后的全屏暗幕；**游戏内 · 轮盘背景不透明度**（默认 65）和**背包界面 · 轮盘背景不透明度**（默认 65）分别控制两种轮盘扇区与中心圆的底色（0–100；0 时只剩分割线、圆环、文字和图标）。
 - 中心圆形 hub 显示“当前选中”和当前目标（“世界目标” / “自己的背包”）。圆环比上一版再缩小 1px，并改用像素中心绘制，去掉了上下左右各 1px 的毛刺；圆环与八条分割线之间仍留有小间隙。
 
 ### 快捷键（可在 选项 → 控制 → 按键绑定 → Silent Voicer 修改）
 
 - **左 Alt**：打开轮盘（默认）。
-- **K**：**仅在游戏世界里、没有打开任何界面时**打开 Silent Voicer 设置页（默认）；在生存背包或创造背包里按 K 不会打开设置菜单。设置页中“Cancel wheel on damage / 受伤时取消轮盘”默认 **ON**；还有“界面背景不透明度”和“轮盘背景不透明度”两个滑块（0–100；改动在离开设置页时保存）。
+- **K**：**仅在游戏世界里、没有打开任何界面时**打开 Silent Voicer 设置页（默认）；在生存背包或创造背包里按 K 不会打开设置菜单。设置页中“Cancel wheel on damage / 受伤时取消轮盘”默认 **ON**；还有四个滑块（游戏内 / 背包界面 × 界面背景 / 轮盘背景，0–100；改动在离开设置页时保存）。
 
 ### 打开轮盘
 
@@ -52,8 +52,10 @@
 {
   "schemaVersion": 1,
   "cancelOnDamage": true,
-  "wheelBackgroundOpacity": 30,
-  "wheelSurfaceOpacity": 65,
+  "worldBackdropOpacity": 30,
+  "inventoryBackdropOpacity": 30,
+  "worldSurfaceOpacity": 65,
+  "inventorySurfaceOpacity": 65,
   "wheels": {
     "world": [
       { "displayName": "我在这里", "icon": "minecraft:compass", "template": "我在这里。" }
@@ -68,8 +70,9 @@
 - `wheels.world` / `wheels.inventory` 的顺序就是轮盘顺序；两个列表各自决定是否出现“全部短语”。7 条以内全部直接显示；8 条起只在轮盘直接显示前 6 条，右下变成“全部短语（N）”（显示总数）。
 - `displayName`：轮盘上显示的名字。`icon`：原版物品 ID（例如 `minecraft:compass`），无效图标会退回纸图标。`template`：发送的文字。
 - **第 1 步的 `template` 是纯文本，不解析 `{...}` 占位符**；变量到第 2、3 步再实现。
-- `wheelBackgroundOpacity`：0–100 的整数，默认 30。它控制轮盘背后整屏暗幕（界面背景）的不透明度；0 完全透明，100 全黑。可直接改配置（需重启）或用 K 设置页滑块。
-- `wheelSurfaceOpacity`：0–100 的整数，默认 65。它控制轮盘扇区与中心圆的底色不透明度；0 时只剩分割线、圆环、文字和图标。它和上面的界面背景暗幕是相互独立的两个滑块。
+- `worldBackdropOpacity` / `inventoryBackdropOpacity`：0–100 的整数，默认都是 30。分别控制**游戏内** / **背包界面**轮盘背后整屏暗幕的不透明度；0 完全透明，100 全黑。
+- `worldSurfaceOpacity` / `inventorySurfaceOpacity`：0–100 的整数，默认都是 65。分别控制**游戏内** / **背包界面**轮盘扇区与中心圆的底色不透明度；0 时只剩分割线、圆环、文字和图标。
+- 旧版配置里的两个全局字段 `wheelBackgroundOpacity` / `wheelSurfaceOpacity` 仍可用于迁移：第一次加载时，如果对应的新字段缺失，旧值会应用到游戏内和背包两套设置。再保存一次（例如关闭 K 设置页）就会写回四个新字段，旧字段不再写出。
 - `schemaVersion` 目前必须是 1。读取/校验失败时日志会报错，本次会话改用内置默认短语，不直接覆盖你的文件。
 - 如果轮盘里一条短语也没有，仍然能打开轮盘并看到中心与“取消”扇区，其余扇区为空。
 
@@ -91,7 +94,7 @@
 3. 左键点一条短语（例如“我在这里”）：聊天里应直接出现 `我在这里。`，没有聊天输入框，也不用按 Enter。
 4. 再打开轮盘，点正下靠左的“取消”扇区：不应发消息，并回到游戏。再开一次，按 Esc：应同样取消。
 5. 进入自己的背包（生存背包和创造模式的分类背包都试一下），鼠标悬停一个非空物品格，按住左 Alt 左键点击：应出现背包轮盘，**背包格子仍能在半透明层下看到**，物品不应被拿起。按 Esc 或点“取消”扇区只收走轮盘，背包仍打开；点短语发送时也只收走轮盘，聊天出现短语，背包仍保持打开。两种背包里按 K 应无反应（设置菜单只能在游戏里呼出）。
-6. 在没有打开界面的游戏里按 K：应出现设置页，顶部是两个滑块“界面背景不透明度”（默认 30）和“轮盘背景不透明度”（默认 65），下面是“Cancel wheel on damage”开关。试着拖滑块或聚焦后用左右键调整；关闭后检查 [run/config/silentvoicer.json](run/config/silentvoicer.json) 的 `wheelBackgroundOpacity` / `wheelSurfaceOpacity` 是否变化。切换开关并检查 `cancelOnDamage`。在背包里按 K 不应打开设置页。
+6. 在没有打开界面的游戏里按 K：应出现设置页，顶部四个滑块依次是“游戏内 · 界面背景不透明度”（默认 30）、“游戏内 · 轮盘背景不透明度”（默认 65）、“背包界面 · 界面背景不透明度”（默认 30）、“背包界面 · 轮盘背景不透明度”（默认 65），下面是“Cancel wheel on damage”开关。试着拖动滑块，或聚焦后按 Space 进入调值再用左右键调整；关闭后检查 [run/config/silentvoicer.json](run/config/silentvoicer.json) 的 `worldBackdropOpacity` / `worldSurfaceOpacity` / `inventoryBackdropOpacity` / `inventorySurfaceOpacity` 是否只改了你调的那一项。切换开关并检查 `cancelOnDamage`。在背包里按 K 不应打开设置页。
 7. 把 `wheels.world` 改成 7 条并重启：应看到 7 条短语全部显示（除左下“取消”外没有空扇区，也没有“全部短语”）。改成 8 条或更多时：正下靠右扇区变为“全部短语（N）”（N 是总条数），其余 6 个短语扇区显示前 6 条；点开列表页标题为“全部短语（N）”，能看到全部 N 条，按 Esc/返回逐层关闭。
 8. 可选：把某条 `template` 改成一段超过 256 字符的文字，触发后应提示超长且不发送；把 `cancelOnDamage` 设为 true 后，在轮盘开着时受到伤害应自动取消，窗口失焦则不应取消。
 
@@ -119,7 +122,8 @@
 - **你随后要求：把四条贯穿圆心的直线改为八条独立分割线，内端与中间圆环留小间隙，圆环和分割线保持同色。** `drawSectorLines` 现在按 0° / 45° / … / 315° 画 8 条径向线段，内端从 `centerRadius() + 2 + DIVIDER_GAP`（间隙 4）开始；圆环与分割线统一用 `WHEEL_LINE`，默认 65% 和 0% 都实机截图确认。
 - **你随后说：分割线外端也缩短，中心圆缩小 1px 并去掉上下左右的 1px 毛刺。** 已让 8 条线段外端停在 `radius - 4`；`centerRadius()` 整体减 1（范围 29–37）；`drawDisc`/`drawRing` 的半宽改用像素中心 `dy + 0.5` 计算，消除了四向单像素尖点。0% 放大实测：外端与轮盘边缘有间隙，圆环平头无尖刺；默认 65% 同样正常，`gradlew build` 通过。
 - **你随后反馈：悬停高亮是整块扇形而命中范围是环形扇形；≥8 时“全部短语”没有显示总数。** 已让 `drawSectorFills` 每行扣掉与 `drawDisc` 相同的中心圆区间（悬停色和底色都只画环形扇区，中心透明时也一致），并把右下标签改为带总数的 `全部短语（N）`（英文 `All phrases (N)`，与列表页标题同源）。0% 实测：右上扇区悬停蓝色只覆盖圆环外，中心保持透明；右下显示“全部短语（8）”。`gradlew build` 通过。
-- 请再用真实鼠标确认：标准方向扇区的悬停/点击；中心“当前选中”与目标；左下“取消”和右下“全部短语（N）”；两个滑块；创造背包的 Alt+左键；以及背包内 K 无反应、无界面时 K 才打开设置。
+- **你随后要求：游戏中和背包界面的不透明度分开调节。** 两个透明度维度都已按上下文拆开：配置增加 `worldBackdropOpacity`、`inventoryBackdropOpacity`、`worldSurfaceOpacity`、`inventorySurfaceOpacity`，`WheelScreen` 按 `WheelContext` 取对应值；`SettingsScreen` 改成四个滑块（游戏内 / 背包界面共两套，默认各为 30 / 65）。旧的两个全局字段会自动迁移，新字段缺失时把旧值应用到两套上下文。实测：载入旧 `30/65` 配置后四个滑块显示 `30/65/30/65`；用 Space 调第四项 65→64 保存后只写入 `inventorySurfaceOpacity: 64`；设成游戏内 `0/10`、背包 `60/80` 后，世界轮盘几乎透明，背包 overlay 明显更暗（截图见上）。恢复默认 `30/30/65/65`，`gradlew build` 通过。
+- 请再用真实鼠标确认：标准方向扇区的悬停/点击；中心“当前选中”与目标；左下“取消”和右下“全部短语（N）”；四个透明度滑块分别生效；创造背包的 Alt+左键；以及背包内 K 无反应、无界面时 K 才打开设置。
 
 ## 路线图
 

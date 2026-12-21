@@ -14,6 +14,8 @@
   "screen.silentvoicer.too_long": "This phrase has %s characters; vanilla chat allows %s. Shorten it in the config.",
   "screen.silentvoicer.cancel_on_damage": "Cancel wheel on damage",
   "screen.silentvoicer.settings_hint": "Phrases: config/silentvoicer.json (restart after editing)",
-  "screen.silentvoicer.screen_backdrop_opacity": "Screen backdrop opacity: %s%%",
-  "screen.silentvoicer.wheel_surface_opacity": "Wheel background opacity: %s%%"
+  "screen.silentvoicer.world_backdrop_opacity": "In-game backdrop opacity: %s%%",
+  "screen.silentvoicer.world_surface_opacity": "In-game wheel opacity: %s%%",
+  "screen.silentvoicer.inventory_backdrop_opacity": "Inventory backdrop opacity: %s%%",
+  "screen.silentvoicer.inventory_surface_opacity": "Inventory wheel opacity: %s%%"
 }

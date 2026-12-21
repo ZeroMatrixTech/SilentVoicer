@@ -1,7 +1,10 @@
 {
   "schemaVersion": 1,
   "cancelOnDamage": true,
-  "wheelBackgroundOpacity": 30,
+  "worldBackdropOpacity": 30,
+  "inventoryBackdropOpacity": 30,
+  "worldSurfaceOpacity": 65,
+  "inventorySurfaceOpacity": 65,
   "wheels": {
     "world": [
       {
@@ -87,6 +90,5 @@
         "template": "准备好了。"
       }
     ]
-  },
-  "wheelSurfaceOpacity": 65
+  }
 }

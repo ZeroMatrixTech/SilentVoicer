@@ -2,6 +2,9 @@ package com.silentvoicer.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.silentvoicer.SilentVoicerClient;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -54,12 +57,24 @@ public final class ConfigManager {
         save();
     }
 
-    public static void setWheelBackgroundOpacity(int value) {
-        config.wheelBackgroundOpacity = Math.max(0, Math.min(100, value));
+    public static void setWorldBackdropOpacity(int value) {
+        config.worldBackdropOpacity = clampOpacity(value);
     }
 
-    public static void setWheelSurfaceOpacity(int value) {
-        config.wheelSurfaceOpacity = Math.max(0, Math.min(100, value));
+    public static void setInventoryBackdropOpacity(int value) {
+        config.inventoryBackdropOpacity = clampOpacity(value);
+    }
+
+    public static void setWorldSurfaceOpacity(int value) {
+        config.worldSurfaceOpacity = clampOpacity(value);
+    }
+
+    public static void setInventorySurfaceOpacity(int value) {
+        config.inventorySurfaceOpacity = clampOpacity(value);
+    }
+
+    private static int clampOpacity(int value) {
+        return Math.max(0, Math.min(100, value));
     }
 
     public static void save() {
@@ -84,8 +99,36 @@ public final class ConfigManager {
     private static SilentVoicerConfig readAndValidate(Path path) throws IOException {
         String json = Files.readString(path, StandardCharsets.UTF_8);
         SilentVoicerConfig parsed = GSON.fromJson(json, SilentVoicerConfig.class);
+        if (parsed != null) {
+            JsonElement element = JsonParser.parseString(json);
+            if (element.isJsonObject()) {
+                migrateGlobalOpacity(element.getAsJsonObject(), parsed);
+            }
+        }
         validate(parsed);
         return parsed;
+    }
+
+    /** Old configs had two global opacity values; use them for both contexts when new fields are absent. */
+    private static void migrateGlobalOpacity(JsonObject root, SilentVoicerConfig target) {
+        if (root.has("wheelBackgroundOpacity")) {
+            int legacy = root.get("wheelBackgroundOpacity").getAsInt();
+            if (!root.has("worldBackdropOpacity")) {
+                target.worldBackdropOpacity = legacy;
+            }
+            if (!root.has("inventoryBackdropOpacity")) {
+                target.inventoryBackdropOpacity = legacy;
+            }
+        }
+        if (root.has("wheelSurfaceOpacity")) {
+            int legacy = root.get("wheelSurfaceOpacity").getAsInt();
+            if (!root.has("worldSurfaceOpacity")) {
+                target.worldSurfaceOpacity = legacy;
+            }
+            if (!root.has("inventorySurfaceOpacity")) {
+                target.inventorySurfaceOpacity = legacy;
+            }
+        }
     }
 
     private static SilentVoicerConfig loadBuiltInDefaults() {
@@ -116,8 +159,10 @@ public final class ConfigManager {
         if (candidate.wheels == null) {
             throw new IOException("Missing 'wheels'.");
         }
-        candidate.wheelBackgroundOpacity = Math.max(0, Math.min(100, candidate.wheelBackgroundOpacity));
-        candidate.wheelSurfaceOpacity = Math.max(0, Math.min(100, candidate.wheelSurfaceOpacity));
+        candidate.worldBackdropOpacity = clampOpacity(candidate.worldBackdropOpacity);
+        candidate.inventoryBackdropOpacity = clampOpacity(candidate.inventoryBackdropOpacity);
+        candidate.worldSurfaceOpacity = clampOpacity(candidate.worldSurfaceOpacity);
+        candidate.inventorySurfaceOpacity = clampOpacity(candidate.inventorySurfaceOpacity);
         validatePhrases(candidate.wheels.world, "wheels.world");
         validatePhrases(candidate.wheels.inventory, "wheels.inventory");
     }

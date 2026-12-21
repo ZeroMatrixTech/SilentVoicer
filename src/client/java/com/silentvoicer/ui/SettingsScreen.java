@@ -22,19 +22,25 @@ public final class SettingsScreen extends Screen {
     protected void init() {
         int buttonWidth = 220;
         int x = this.width / 2 - buttonWidth / 2;
-        int top = this.height / 2 - 52;
+        int top = this.height / 2 - 96;
         this.addRenderableWidget(new PercentSlider(x, top, buttonWidth, 20,
-                "screen.silentvoicer.screen_backdrop_opacity",
-                ConfigManager.get().wheelBackgroundOpacity, ConfigManager::setWheelBackgroundOpacity));
+                "screen.silentvoicer.world_backdrop_opacity",
+                ConfigManager.get().worldBackdropOpacity, ConfigManager::setWorldBackdropOpacity));
         this.addRenderableWidget(new PercentSlider(x, top + 24, buttonWidth, 20,
-                "screen.silentvoicer.wheel_surface_opacity",
-                ConfigManager.get().wheelSurfaceOpacity, ConfigManager::setWheelSurfaceOpacity));
+                "screen.silentvoicer.world_surface_opacity",
+                ConfigManager.get().worldSurfaceOpacity, ConfigManager::setWorldSurfaceOpacity));
+        this.addRenderableWidget(new PercentSlider(x, top + 48, buttonWidth, 20,
+                "screen.silentvoicer.inventory_backdrop_opacity",
+                ConfigManager.get().inventoryBackdropOpacity, ConfigManager::setInventoryBackdropOpacity));
+        this.addRenderableWidget(new PercentSlider(x, top + 72, buttonWidth, 20,
+                "screen.silentvoicer.inventory_surface_opacity",
+                ConfigManager.get().inventorySurfaceOpacity, ConfigManager::setInventorySurfaceOpacity));
         this.addRenderableWidget(Button.builder(this.cancelOnDamageLabel(), button -> {
             ConfigManager.setCancelOnDamage(!ConfigManager.get().cancelOnDamage);
             button.setMessage(this.cancelOnDamageLabel());
-        }).bounds(x, top + 52, buttonWidth, 20).build());
+        }).bounds(x, top + 100, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x, top + 80, buttonWidth, 20).build());
+                .bounds(x, top + 128, buttonWidth, 20).build());
     }
 
     private Component cancelOnDamageLabel() {

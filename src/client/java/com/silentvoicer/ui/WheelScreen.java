@@ -540,12 +540,20 @@ public final class WheelScreen extends Screen {
     }
 
     private int backgroundTint() {
-        int opacity = Math.max(0, Math.min(100, ConfigManager.get().wheelBackgroundOpacity));
+        int opacity = switch (this.context) {
+            case WORLD -> ConfigManager.get().worldBackdropOpacity;
+            case INVENTORY -> ConfigManager.get().inventoryBackdropOpacity;
+        };
+        opacity = Math.max(0, Math.min(100, opacity));
         return Math.round(opacity * 255.0F / 100.0F) << 24;
     }
 
     private int surfaceAlpha() {
-        int opacity = Math.max(0, Math.min(100, ConfigManager.get().wheelSurfaceOpacity));
+        int opacity = switch (this.context) {
+            case WORLD -> ConfigManager.get().worldSurfaceOpacity;
+            case INVENTORY -> ConfigManager.get().inventorySurfaceOpacity;
+        };
+        opacity = Math.max(0, Math.min(100, opacity));
         return Math.round(opacity * 255.0F / 100.0F);
     }
 
