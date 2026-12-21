@@ -328,11 +328,12 @@ public final class WheelScreen extends Screen {
         int cx = this.width / 2;
         int cy = this.height / 2;
         int inner = this.centerRadius() + 2 + DIVIDER_GAP;
+        int outer = radius - DIVIDER_GAP;
         for (int i = 0; i < 8; i++) {
             double angle = Math.toRadians(i * 45.0);
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
-            for (int d = inner; d <= radius; d++) {
+            for (int d = inner; d <= outer; d++) {
                 int x = cx + (int) Math.round(cos * d);
                 int y = cy + (int) Math.round(sin * d);
                 graphics.fill(x, y, x + 1, y + 1, WHEEL_LINE);
@@ -465,12 +466,14 @@ public final class WheelScreen extends Screen {
     }
 
     private void drawRing(GuiGraphicsExtractor graphics, int cx, int cy, int outer, int inner, int color) {
-        for (int dy = -outer; dy <= outer; dy++) {
-            int outerHalf = (int) Math.sqrt((double) outer * outer - (double) dy * dy);
-            if (Math.abs(dy) >= inner) {
+        for (int dy = -outer; dy < outer; dy++) {
+            double offsetY = dy + 0.5;
+            int outerHalf = (int) Math.sqrt((double) outer * outer - offsetY * offsetY);
+            double innerReach = (double) inner * inner - offsetY * offsetY;
+            if (innerReach <= 0.0) {
                 graphics.fill(cx - outerHalf, cy + dy, cx + outerHalf + 1, cy + dy + 1, color);
             } else {
-                int innerHalf = (int) Math.sqrt((double) inner * inner - (double) dy * dy);
+                int innerHalf = (int) Math.sqrt(innerReach);
                 graphics.fill(cx - outerHalf, cy + dy, cx - innerHalf, cy + dy + 1, color);
                 graphics.fill(cx + innerHalf + 1, cy + dy, cx + outerHalf + 1, cy + dy + 1, color);
             }
@@ -479,8 +482,9 @@ public final class WheelScreen extends Screen {
 
     private void drawDisc(GuiGraphicsExtractor graphics, int cx, int cy, int radius, int color) {
         int radiusSquared = radius * radius;
-        for (int dy = -radius; dy <= radius; dy++) {
-            int dx = (int) Math.sqrt((double) (radiusSquared - dy * dy));
+        for (int dy = -radius; dy < radius; dy++) {
+            double offsetY = dy + 0.5;
+            int dx = (int) Math.sqrt((double) radiusSquared - offsetY * offsetY);
             graphics.fill(cx - dx, cy + dy, cx + dx + 1, cy + dy + 1, color);
         }
     }
@@ -509,7 +513,7 @@ public final class WheelScreen extends Screen {
     }
 
     private int centerRadius() {
-        return Math.max(30, Math.min(38, Math.round(Math.min(this.width, this.height) * 0.155F)));
+        return Math.max(29, Math.min(37, Math.round(Math.min(this.width, this.height) * 0.155F) - 1));
     }
 
     private int wheelRadius() {
