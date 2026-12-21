@@ -33,8 +33,8 @@ public final class WheelScreen extends Screen {
     private static final int SECTOR_BG_B_RGB = 0x212730;
     private static final int SECTOR_EMPTY_RGB = 0x131418;
     private static final int CENTER_FILL_RGB = 0x181818;
-    private static final int CENTER_BORDER = 0xFF565656;
-    private static final int SECTOR_LINE = 0xFF9DA6B2;
+    private static final int WHEEL_LINE = 0xFF9DA6B2;
+    private static final int DIVIDER_GAP = 4;
     private static final int CANCEL_SLOT = 4; // bottom-left, next to the downward divider
     private static final int ALL_PHRASES_SLOT = 3; // bottom-right, next to the downward divider
     private static final int[] PHRASE_SLOTS_NO_ALL = {0, 1, 2, 3, 5, 6, 7};
@@ -256,7 +256,7 @@ public final class WheelScreen extends Screen {
         this.drawSectorFills(graphics, hovered, radius);
         this.drawSectorLines(graphics, radius);
 
-        this.drawRing(graphics, cx, cy, cr + 2, cr, CENTER_BORDER);
+        this.drawRing(graphics, cx, cy, cr + 2, cr, WHEEL_LINE);
         this.drawDisc(graphics, cx, cy, cr, this.surfaceColor(CENTER_FILL_RGB));
 
         graphics.centeredText(this.font,
@@ -327,14 +327,15 @@ public final class WheelScreen extends Screen {
     private void drawSectorLines(GuiGraphicsExtractor graphics, int radius) {
         int cx = this.width / 2;
         int cy = this.height / 2;
-        for (double degrees : new double[] {0.0, 45.0, 90.0, 135.0}) {
-            double angle = Math.toRadians(degrees);
+        int inner = this.centerRadius() + 2 + DIVIDER_GAP;
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.toRadians(i * 45.0);
             double cos = Math.cos(angle);
             double sin = Math.sin(angle);
-            for (int d = -radius; d <= radius; d++) {
+            for (int d = inner; d <= radius; d++) {
                 int x = cx + (int) Math.round(cos * d);
                 int y = cy + (int) Math.round(sin * d);
-                graphics.fill(x, y, x + 1, y + 1, SECTOR_LINE);
+                graphics.fill(x, y, x + 1, y + 1, WHEEL_LINE);
             }
         }
     }
