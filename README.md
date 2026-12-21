@@ -83,10 +83,14 @@
 7. 在配置里向 `wheels.world` 追加第 9 条，重启客户端并打开世界轮盘：应看到前 7 条 + 第 8 格“全部短语（9）”；进入列表应能滚动看到 9 条，按 Esc 逐层返回。
 8. 可选：把某条 `template` 改成一段超过 256 字符的文字，触发后应提示超长且不发送；把 `cancelOnDamage` 设为 true 后，在轮盘开着时受到伤害应自动取消，窗口失焦则不应取消。
 
-### 本机自动化验证到了哪里
+### 实测与修复记录（2026-12-22）
 
-- 已实机看到：`runClient` 到标题并进入测试世界；按 K 打开设置页并把受伤取消开关 ON→OFF→ON 写入配置；轮盘 8 条布局、9 条的 7+全部布局、“全部短语（9）”页和 Esc 关闭都能显示。
-- 我在自动化桌面里无法把鼠标点击事件送进 26.3 的 SDL 窗口（键盘 Tab/K 能送进），所以**真实鼠标触发的按住 Alt + 右键/背包左键、中心 Cancel 点击、直接发送、失焦和受伤取消的行为还没有完成端到端验证**。上面第 2–4、6–8 步需要你在真实鼠标键盘下试一下，有问题把现象/日志发我。
+- 本机已实机看到：`runClient` 到标题并进入测试世界；按 K 打开设置页并把受伤取消开关 ON→OFF→ON 写入配置；轮盘 8 条布局、9 条的 7+全部布局、“全部短语（9）”页和 Esc 关闭都能显示。
+- **你第一次实测发现：背包里按住左 Alt 左键点击物品，轮盘没打开，反而直接拿起了物品。**
+- 根因（26.3 源码）：`Gui.setScreen` 会调用 `KeyMapping.releaseAll()`，而 `KeyboardHandler.keyPress` 只在 `screen() == null`（`handlesGameInput`）时用 `KeyMapping.set(...)` 记录按键。因此 Screen 打开后 `openWheelKey.isDown()` 永远是 false，背包 Mixin 提前返回，原版继续拿起了物品。
+- 修复：新增 `SilentVoicerClient.isWheelHotkeyHeld()`，对键盘绑定改用 `InputConstants.isKeyDown(绑定键码)` 读取 SDL 键盘状态（Screen 打开时也有效）；背包 Mixin 改用它。默认左 Alt 和其它键盘重绑定都走这条路。
+- 修复后自动化复测：打开背包并按住左 Alt，合成左键点击非空槽位后 `mouseClicked` 返回 true，进入 **Own inventory** 轮盘；按 Esc 返回背包，橡木原木仍在原槽位、没有跟着光标。测试日志同时看到 `sdlAlt=true` 和 `isDown=false`，正好印证根因。截图：[step1-inventory-wheel.png](docs/screenshots/step1-inventory-wheel.png)。
+- 仍需要你用真实鼠标按第 5 步再做一次最终确认。我这边无法把鼠标点击送进 SDL，所以上一轮之后的复测用的是合成的槽位左键事件；真实鼠标下的其它触发/发送/取消等以你上一轮实测为准。
 
 ## 路线图
 

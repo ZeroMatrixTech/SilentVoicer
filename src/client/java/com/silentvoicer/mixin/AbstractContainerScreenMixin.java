@@ -34,7 +34,7 @@ public abstract class AbstractContainerScreenMixin {
         if (event.button() != 1) {
             return;
         }
-        if (!SilentVoicerClient.openWheelKey.isDown()) {
+        if (!SilentVoicerClient.isWheelHotkeyHeld()) {
             return;
         }
         if (!this.menu.getCarried().isEmpty()) {

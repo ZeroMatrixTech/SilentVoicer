@@ -41,4 +41,23 @@ public final class SilentVoicerClient implements ClientModInitializer {
             }
         }
     }
+
+    /**
+     * True while the key bound to the wheel key mapping is held.
+     *
+     * <p>Vanilla only updates KeyMapping for game input (screen == null), and
+     * Gui.setScreen calls KeyMapping.releaseAll(). Reading SDL's keyboard state
+     * also works while a Screen is open, so keyboard-bound hotkeys stay usable
+     * in the inventory screen.</p>
+     */
+    public static boolean isWheelHotkeyHeld() {
+        if (openWheelKey == null) {
+            return false;
+        }
+        InputConstants.Key boundKey = KeyMappingHelper.getBoundKeyOf(openWheelKey);
+        if (boundKey.getType() == InputConstants.Type.KEYBOARD) {
+            return InputConstants.isKeyDown(boundKey.getValue());
+        }
+        return openWheelKey.isDown();
+    }
 }
