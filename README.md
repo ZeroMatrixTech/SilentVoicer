@@ -393,6 +393,9 @@
 
 - **库存中心悬停改为原版物品 tooltip（2026-12-23）。** `TemplateVariables` 保留打开背包轮盘时的 ItemStack 快照；`WheelScreen` 的 inventory 分支用 `setTooltipForNextFrame(font, stack, mouseX, mouseY)`，与 `item.general` 一致。修复库存 overlay 中 tooltip 不出现：`ScreenMixin` 在 overlay 渲染后调用 `extractDeferredElements(mouseX, mouseY, delta)`（原版 `Screen.extractRenderStateWithTooltipAndSubtitles` 会在 extractRenderState 后做这步）。移除上一轮的自绘 ID/数量行。
 
+
+- **用户实机确认：世界轮盘和背包轮盘的 tooltip 均正常显示（2026-12-23）。** 背包中心显示选中物品名，悬停为与 `item.general` 一致的原版 ItemStack tooltip；世界中心目标 tooltip 未回归。
+
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。
