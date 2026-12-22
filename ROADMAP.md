@@ -315,3 +315,4 @@
 ## 实机确认（2026-12-23）
 
 用户确认：第 3 步物品变量、点击 release 修复、统一 Screen hover/tooltip/cursor 隔离以及后续冗余清理的回归测试正常。
+- 背包轮盘鼠标位置保持（2026-12-23）：startOverlay 不再调用 warpPointerToCenter；init 只在非 overlay 世界轮盘置中。JUnit 24 个通过，build 成功；实机待用户确认。

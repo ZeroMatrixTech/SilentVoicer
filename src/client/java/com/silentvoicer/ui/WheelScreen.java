@@ -74,7 +74,9 @@ public final class WheelScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        this.warpPointerToCenter();
+        if (!this.overlayMode) {
+            this.warpPointerToCenter();
+        }
     }
 
     private void warpPointerToCenter() {
@@ -86,7 +88,6 @@ public final class WheelScreen extends Screen {
     public void startOverlay(int width, int height) {
         this.width = width;
         this.height = height;
-        this.warpPointerToCenter();
     }
 
     public void updateOverlaySize(int width, int height) {
