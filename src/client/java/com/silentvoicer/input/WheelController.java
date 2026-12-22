@@ -135,10 +135,4 @@ public final class WheelController {
         inventoryOverlay.tickOverlay();
     }
 
-    public static void renderInventoryOverlay(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        WheelScreen overlay = getInventoryOverlay(screen);
-        if (overlay != null) {
-            overlay.renderOverlay(graphics, mouseX, mouseY);
-        }
-    }
 }

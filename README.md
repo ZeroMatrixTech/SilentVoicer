@@ -40,7 +40,7 @@
 ### 打开轮盘
 
 - 在游戏世界中：**按住左 Alt 再按右键**。准星指到实体或方块时显示相应分类的短语；**没有指向任何物体时也照常开轮盘**，但只显示 `always`（通用）短语。原本要被这一下右键触发的原版交互被轮盘消耗。
-- 在自己的背包界面（生存背包或创造模式的分类背包均可）：**按住左 Alt + 左键点击非空物品格**。光标上正拿着物品时不开轮盘，以免和原版拿放逻辑混淆。轮盘会**叠在背包界面之上**，不会关闭或替换背包；轮盘打开时，底层**所有 widget**（搜索框、按钮、物品格等）都不再判定 hover/tooltip，也不会请求 I 形文本光标；`ScreenMixin` 把底层的 renderState/deferredElements 鼠标坐标改为离屏并请求 ARROW 光标，`getHoveredSlot` 也兜底返回 null，关闭后恢复。创造背包的分类页、滚动与搜索也不会抢输入。 点击轮盘选项/取消关闭 overlay 后，同一次物理点击的 `mouseReleased`（以及按住时的 drag）也会被吞掉，不再落到背包界面。
+- 在自己的背包界面（生存背包或创造模式的分类背包均可）：**按住左 Alt + 左键点击非空物品格**。光标上正拿着物品时不开轮盘，以免和原版拿放逻辑混淆。轮盘会**叠在背包界面之上**，不会关闭或替换背包；轮盘打开时，底层**所有 widget**（搜索框、按钮、物品格等）都不再判定 hover/tooltip，也不会请求 I 形文本光标；`ScreenMixin` 把底层的 renderState/deferredElements 鼠标坐标改为离屏并请求 ARROW 光标，关闭后恢复。创造背包的分类页、滚动与搜索也不会抢输入。 点击轮盘选项/取消关闭 overlay 后，同一次物理点击的 `mouseReleased`（以及按住时的 drag）也会被吞掉，不再落到背包界面。
 - 打开时这次点击被消耗；轮盘显示鼠标指针并放到中心。松开左 Alt 不会关闭轮盘。
 - 轮盘打开期间世界继续运行；窗口失焦不会关闭轮盘，也不会被原版的“失焦自动暂停”替换。
 - 中心第一行是“当前选中”，下面是准星目标名称（黄色下划线），鼠标移到名称上会显示详细信息（类型、ID、坐标）；没有准星目标时显示“无准星目标”。取消在轮盘正下靠左的“取消”扇区；点它或按 Esc 会取消并回到打开前的游戏。从背包打开时，取消只收走轮盘，原来的背包仍然打开。选中短语发送后也只收走轮盘，背包继续保持打开。
@@ -268,7 +268,7 @@
 
 - **你报告：在背包轮盘中左键选择轮盘选项后，背包界面也会收到一次左键。** 原因：选择/取消的 `mouseClicked` 里 overlay 已被清空，同一物理点击的 `mouseReleased` 随后按原版路径执行了 `AbstractContainerScreen.mouseReleased` 的容器处理。修复：`WheelController.afterOverlayClick` 在点击关闭 overlay 后记下该 Screen；在 AbstractContainerScreen / AbstractRecipeBookScreen / CreativeModeInventoryScreen 的 `mouseReleased`（以及 mouseDragged）HEAD 消费它，仅吞一次、仅同屏。新增 WheelControllerReleaseTest 2 例；JUnit 24 个通过，build 成功；实机待用户确认。
 
-- **你截图反馈：物品槽高亮修好后，搜索框仍有“搜索物品”悬浮提示、指针也会变成 I-bean 光标。** 说明按 widget 逐个拦不够。统一修复：`ScreenMixin` 在 overlay 活跃时 HEAD 取消原 `extractRenderStateWithTooltipAndSubtitles`，手动按原顺序调用 `extractBackground`（真鼠标）→ `extractRenderState(-10000,-10000)` → `extractDeferredElements(-10000,-10000)`，再 `requestCursor(CursorTypes.ARROW)`，最后用真实鼠标画轮盘。底层所有 widget 拿不到有效 hover 坐标，tooltip 和 cursor 请求全部不触发；`getHoveredSlot` 现有防护保留。JUnit 24 个通过，build 成功，实机待用户确认。
+- **你截图反馈：物品槽高亮修好后，搜索框仍有“搜索物品”悬浮提示、指针也会变成 I-bean 光标。** 说明按 widget 逐个拦不够。统一修复：`ScreenMixin` 在 overlay 活跃时 HEAD 取消原 `extractRenderStateWithTooltipAndSubtitles`，手动按原顺序调用 `extractBackground`（真鼠标）→ `extractRenderState(-10000,-10000)` → `extractDeferredElements(-10000,-10000)`，再 `requestCursor(CursorTypes.ARROW)`，最后用真实鼠标画轮盘。底层所有 widget 拿不到有效 hover 坐标，tooltip 和 cursor 请求全部不触发。JUnit 24 个通过，build 成功，实机待用户确认。
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。

@@ -27,14 +27,6 @@ public abstract class AbstractContainerScreenMixin {
     @Invoker("getHoveredSlot")
     protected abstract Slot silentvoicer$getHoveredSlot(double x, double y);
 
-    /** With the wheel overlay open, do not let the background inventory compute a hovered slot. */
-    @Inject(method = "getHoveredSlot", at = @At("HEAD"), cancellable = true)
-    private void silentvoicer$suppressInventoryHover(double x, double y, CallbackInfoReturnable<Slot> cir) {
-        if (this.silentvoicer$overlay() != null) {
-            cir.setReturnValue(null);
-        }
-    }
-
     private WheelScreen silentvoicer$overlay() {
         return WheelController.getInventoryOverlay((Screen) (Object) this);
     }
