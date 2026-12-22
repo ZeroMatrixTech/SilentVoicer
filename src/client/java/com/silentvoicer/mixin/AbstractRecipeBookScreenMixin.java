@@ -4,6 +4,7 @@ import com.silentvoicer.input.WheelController;
 import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,6 +29,21 @@ public abstract class AbstractRecipeBookScreenMixin {
         WheelScreen overlay = WheelController.getInventoryOverlay((Screen) (Object) this);
         if (overlay != null) {
             overlay.keyPressed(event);
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
+    private void silentvoicer$interceptOverlayCharTyped(CharacterEvent event, CallbackInfoReturnable<Boolean> cir) {
+        if (WheelController.getInventoryOverlay((Screen) (Object) this) != null) {
+            cir.setReturnValue(true);
+        }
+    }
+
+    @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
+    private void silentvoicer$interceptOverlayMouseDragged(MouseButtonEvent event, double dragX, double dragY,
+                                                           CallbackInfoReturnable<Boolean> cir) {
+        if (WheelController.getInventoryOverlay((Screen) (Object) this) != null) {
             cir.setReturnValue(true);
         }
     }

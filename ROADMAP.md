@@ -298,3 +298,5 @@
 - 加载失败安全回退（2026-12-23）：ConfigManager 增加 loadFailed；save() 在失败状态跳过并记日志；进入世界聊天警告、设置页三行警告、管理/编辑页底栏会话警告；reloadFromDisk 成功后清除 loadFailed。新增 loadFailed 保护 JUnit，共 18 个通过。实机待用户确认。
 
 - 原子保存与失败回滚（2026-12-23）：ConfigManager.save() 改为同目录临时文件 + fsync + ATOMIC_MOVE（降级普通替换并记 warning），失败抛 IOException 并由 SettingsScreen/PhraseEditScreen/PhraseManagerScreen 显示；短语列表与两个即时开关回滚，滑块保存失败留在设置页可重试。新增 ConfigManagerAtomicSaveTest 2 例，JUnit 20 个通过；实机待用户测试。
+
+- 背包 overlay 悬停隔离（2026-12-23）：`AbstractContainerScreen.extractContents` 每帧用 getHoveredSlot 计算 hoveredSlot；给 getHoveredSlot 的 HEAD 加 overlay 时返回 null，使底层物品不高亮/不弹 tooltip，关闭后恢复。同时补 AbstractRecipeBookScreen charTyped / mouseDragged 的 overlay 拦截。JUnit 20 个通过，实机待用户确认。
