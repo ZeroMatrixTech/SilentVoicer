@@ -20,6 +20,7 @@ import java.util.List;
 public final class WheelController {
     private static WheelScreen inventoryOverlay;
     private static Screen inventoryOverlayOwner;
+    private static Screen suppressedReleaseScreen;
 
     private WheelController() {
     }
@@ -55,6 +56,7 @@ public final class WheelController {
         if (hoveredSlot == null || !hoveredSlot.hasItem()) {
             return false;
         }
+        suppressedReleaseScreen = null;
         TemplateVariables variables = TemplateVariables.capture(client.player, null, hoveredSlot.getItem());
         List<Phrase> phrases = filterPhrases(ConfigManager.get().phrases(WheelContext.INVENTORY), false, false);
         WheelScreen overlay = new WheelScreen(null, WheelContext.INVENTORY, phrases, variables, true);
@@ -99,6 +101,26 @@ public final class WheelController {
             inventoryOverlay = null;
             inventoryOverlayOwner = null;
         }
+        suppressedReleaseScreen = null;
+    }
+
+    /** A click closed the overlay; do not let that same click's release reach the inventory. */
+    public static void afterOverlayClick(Screen screen) {
+        if (inventoryOverlay == null) {
+            suppressedReleaseScreen = screen;
+        }
+    }
+
+    public static boolean isReleaseSuppressed(Screen screen) {
+        return suppressedReleaseScreen == screen;
+    }
+
+    public static boolean consumeSuppressedRelease(Screen screen) {
+        if (suppressedReleaseScreen != screen) {
+            return false;
+        }
+        suppressedReleaseScreen = null;
+        return true;
     }
 
     public static void tickInventoryOverlay(Minecraft client) {

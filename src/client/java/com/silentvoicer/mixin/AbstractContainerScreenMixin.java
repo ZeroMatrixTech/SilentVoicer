@@ -44,6 +44,7 @@ public abstract class AbstractContainerScreenMixin {
         WheelScreen overlay = this.silentvoicer$overlay();
         if (overlay != null) {
             overlay.mouseClicked(event, doubleClick);
+            WheelController.afterOverlayClick((Screen) (Object) this);
             cir.setReturnValue(true);
             return;
         }
@@ -71,14 +72,16 @@ public abstract class AbstractContainerScreenMixin {
 
     @Inject(method = "mouseReleased", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$mouseReleased(MouseButtonEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (this.silentvoicer$overlay() != null) {
+        if (this.silentvoicer$overlay() != null
+                || WheelController.consumeSuppressedRelease((Screen) (Object) this)) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$mouseDragged(MouseButtonEvent event, double dragX, double dragY, CallbackInfoReturnable<Boolean> cir) {
-        if (this.silentvoicer$overlay() != null) {
+        if (this.silentvoicer$overlay() != null
+                || WheelController.isReleaseSuppressed((Screen) (Object) this)) {
             cir.setReturnValue(true);
         }
     }

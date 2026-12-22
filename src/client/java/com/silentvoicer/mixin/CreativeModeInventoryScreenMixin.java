@@ -24,6 +24,7 @@ public abstract class CreativeModeInventoryScreenMixin {
         WheelScreen overlay = this.silentvoicer$overlay();
         if (overlay != null) {
             overlay.mouseClicked(event, doubleClick);
+            WheelController.afterOverlayClick((Screen) (Object) this);
             cir.setReturnValue(true);
         }
     }
@@ -34,12 +35,15 @@ public abstract class CreativeModeInventoryScreenMixin {
         if (overlay != null) {
             overlay.mouseReleased(event);
             cir.setReturnValue(true);
+        } else if (WheelController.consumeSuppressedRelease((Screen) (Object) this)) {
+            cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$mouseDragged(MouseButtonEvent event, double dragX, double dragY, CallbackInfoReturnable<Boolean> cir) {
-        if (this.silentvoicer$overlay() != null) {
+        if (this.silentvoicer$overlay() != null
+                || WheelController.isReleaseSuppressed((Screen) (Object) this)) {
             cir.setReturnValue(true);
         }
     }

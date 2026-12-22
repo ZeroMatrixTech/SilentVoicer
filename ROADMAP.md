@@ -307,3 +307,4 @@
 - TemplateVariables 新增带 ItemStack 的 capture，捕获物品快照：name/id/count/custom_name/damage/max_damage/enchantments；附魔合并 ENCHANTMENTS 与 STORED_ENCHANTMENTS，本地化 fullname、排序、语言分隔符。
 - WheelController.openFromInventory 接收 Slot 并验证非空；openFromInventory 捕获悬停 ItemStack 副本。配置校验禁止 world 列表使用 item 变量。
 - 测试配置新增 4 条物品短语；新增 TemplateVariablesItemTest（空物品时 item 变量全空）与 item 变量上下文校验；JUnit 22 个通过，build 成功。实机待用户测试。
+- 轮盘点击 release 穿透修复（2026-12-23）：点击选择/取消关闭 overlay 后 `mouseReleased` 会落回背包；新增 suppressedReleaseScreen，点击后记录 Screen，在容器/配方书/创造背包 Mixin 的 mouseReleased/mouseDragged HEAD 消费，同屏一次。新增 WheelControllerReleaseTest 2 例，JUnit 24 个通过。

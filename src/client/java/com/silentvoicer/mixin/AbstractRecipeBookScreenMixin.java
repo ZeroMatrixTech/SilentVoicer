@@ -20,6 +20,7 @@ public abstract class AbstractRecipeBookScreenMixin {
         WheelScreen overlay = WheelController.getInventoryOverlay((Screen) (Object) this);
         if (overlay != null) {
             overlay.mouseClicked(event, doubleClick);
+            WheelController.afterOverlayClick((Screen) (Object) this);
             cir.setReturnValue(true);
         }
     }
@@ -43,7 +44,8 @@ public abstract class AbstractRecipeBookScreenMixin {
     @Inject(method = "mouseDragged", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$interceptOverlayMouseDragged(MouseButtonEvent event, double dragX, double dragY,
                                                            CallbackInfoReturnable<Boolean> cir) {
-        if (WheelController.getInventoryOverlay((Screen) (Object) this) != null) {
+        if (WheelController.getInventoryOverlay((Screen) (Object) this) != null
+                || WheelController.isReleaseSuppressed((Screen) (Object) this)) {
             cir.setReturnValue(true);
         }
     }
