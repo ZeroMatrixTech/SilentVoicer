@@ -78,8 +78,6 @@
 
 悬停时用 `HoverEvent.ShowText` 显示原版风格 tooltip：第一行是名称，有血量的下一行是「生命值：x / y」（英文 Health），最后一行 ID 为灰色。它不会复用原版物品 tooltip 的渲染，因为原版 `ShowEntity` 只有 type/UUID/name，没有血量，也没有通用的方块信息 hover。
 
-**图标（可选）：** 名称行前面会尝试加图标——方块用该方块 BlockItem 的物品模型 particle sprite，带刷怪蛋的实体用其刷怪蛋图标；没有对应图标（如玩家、部分非生物实体）、模型解析失败或资源包缺少 sprite 时直接省略图标，不影响文字 tooltip。图标通过原版 `Component.object(AtlasSprite)` 内联显示。
-
 - 和 `{target.*}` 一样，短语分类不能是 `always`：必须用 `target` / `block` / `entity` 分类
 - 通过聊天标记 `[SVT:1:...]`（压缩 JSON）传递；只有装了本模组的客户端解析，未装模组客户端看到原标记
 - 消息总长仍受 256 字符限制；无目标时变量为空，不会显示
@@ -321,10 +319,13 @@
 - **试运行通过（2026-12-23，Fabulously Optimized）：** 用不限 Fabric Loader / Fabric API 版本约束的测试 jar 在 Fabulously Optimized 中试运行通过：Minecraft 26.3、Fabric Loader 0.20.1、Fabric API 0.169.0+26.3。`silentvoicer 0.1.0` 正常加载，配置正常创建/保存，聊天物品标记可发送；日志没有 Silent Voicer 相关异常。本次只记试运行结果，不作为 Fabric API 最低版本结论。
 
 
-- **你要求增加 `{target.general}` 目标聊天链接（轻量快照）：** 世界轮盘目标打开时捕获；方块只显示名称 + 灰色 ID；生物实体显示名称 + 血量/最大血量 + 灰色 ID；非生物实体无血量行。新增 `TargetShareLinks`（`[SVT:1:...]` 压缩快照 + `HoverEvent.ShowText`）与 `TargetShareIcons`（可选 AtlasSprite 图标：方块 particle sprite / 实体刷怪蛋；没有则省略）。新增 `TargetShareLinksTest` 5 例，JUnit 34 个通过，build 成功；图标与实机显示待用户确认。
+- **你要求增加 `{target.general}` 目标聊天链接（轻量快照）：** 世界轮盘目标打开时捕获；方块只显示名称 + 灰色 ID；生物实体显示名称 + 血量/最大血量 + 灰色 ID；非生物实体无血量行。新增 `TargetShareLinks`（`[SVT:1:...]` 压缩快照 + `HoverEvent.ShowText`）。新增 `TargetShareLinksTest`；之后的图标尝试因显示问题已撤销。
 
 
 - **你反馈 `target.general` 图标显示为空心占位矩形。** 原因：`TextureAtlasSprite.atlasLocation()` 是旧纹理路径（`minecraft:textures/atlas/blocks.png`），而 `AtlasSprite` object 组件需要 atlas 键（`minecraft:blocks`）。修复：按 atlas 映射 `TextureAtlas.LOCATION_BLOCKS/ITEMS/PARTICLES` → `AtlasIds.BLOCKS/ITEMS/PARTICLES`。新增映射单测。
+
+
+- **图标实测后决定取消。** 方块图标使用 item model 的 particle sprite：草方块取到泥土粒子（不是侧面草纹理），橡树树叶是灰度贴图、未经过群系染色所以颜色不对；即使修好 atlas key（`AtlasIds` 映射）仍无法得到理想图标。按你的决定删除 `TargetShareIcons` 与 `IconProvider`，`target.general` 只保留纯文字 tooltip（名称 / 血量 / 灰色 ID）。
 
 ## 路线图
 

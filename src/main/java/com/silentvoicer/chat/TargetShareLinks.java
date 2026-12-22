@@ -31,12 +31,6 @@ public final class TargetShareLinks {
     public record Snapshot(String kind, String id, String name, Float health, Float maxHealth) {
     }
 
-    /** Optional client-only icon lookup; missing or failing icon providers simply omit the icon. */
-    @FunctionalInterface
-    public interface IconProvider {
-        Component iconFor(Snapshot snapshot);
-    }
-
     public static String encodeBlock(String id, String name) {
         return encode(new Snapshot("block", id, name, null, null));
     }
@@ -65,7 +59,7 @@ public final class TargetShareLinks {
         }
     }
 
-    public static Optional<Component> replaceMarkers(Component message, IconProvider icons) {
+    public static Optional<Component> replaceMarkers(Component message) {
         if (!message.getString().contains(PREFIX)) {
             return Optional.empty();
         }
@@ -83,7 +77,7 @@ public final class TargetShareLinks {
                 if (snapshot == null) {
                     rebuilt.append(Component.literal(matcher.group()).withStyle(part.getStyle()));
                 } else {
-                    rebuilt.append(link(snapshot, part.getStyle(), icons));
+                    rebuilt.append(link(snapshot, part.getStyle()));
                     replaced = true;
                 }
                 last = matcher.end();
@@ -95,26 +89,16 @@ public final class TargetShareLinks {
         return replaced ? Optional.of(rebuilt) : Optional.empty();
     }
 
-    private static MutableComponent link(Snapshot snapshot, Style originalStyle, IconProvider icons) {
-        HoverEvent hover = new HoverEvent.ShowText(tooltip(snapshot, icons));
+    private static MutableComponent link(Snapshot snapshot, Style originalStyle) {
+        HoverEvent hover = new HoverEvent.ShowText(tooltip(snapshot));
         return Component.literal("[" + snapshot.name() + "]")
                 .withStyle(originalStyle)
                 .withStyle(ChatFormatting.AQUA)
                 .withStyle(style -> style.withHoverEvent(hover));
     }
 
-    private static Component tooltip(Snapshot snapshot, IconProvider icons) {
+    private static Component tooltip(Snapshot snapshot) {
         MutableComponent lines = Component.empty();
-        if (icons != null) {
-            try {
-                Component icon = icons.iconFor(snapshot);
-                if (icon != null) {
-                    lines.append(icon).append(Component.literal(" "));
-                }
-            } catch (RuntimeException ignored) {
-                // A missing icon must never prevent the rest of the tooltip from rendering.
-            }
-        }
         lines.append(Component.literal(snapshot.name()));
         if (snapshot.health() != null) {
             lines.append(Component.literal("\n"));

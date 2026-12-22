@@ -39,7 +39,7 @@ class TargetShareLinksTest {
     void targetMarkerBecomesHoverableNameWithVanillaStyleTooltip() {
         var snapshot = new TargetShareLinks.Snapshot("entity", "minecraft:zombie", "僵尸", 15.5F, 20.0F);
         String marker = TargetShareLinks.encode(snapshot);
-        Optional<Component> replaced = TargetShareLinks.replaceMarkers(Component.literal("看这个 " + marker + "！"), null);
+        Optional<Component> replaced = TargetShareLinks.replaceMarkers(Component.literal("看这个 " + marker + "！"));
         assertTrue(replaced.isPresent());
         assertEquals("看这个 [僵尸]！", replaced.get().getString());
 
@@ -65,28 +65,14 @@ class TargetShareLinksTest {
     void blockTooltipHasNoHealthLine() {
         var snapshot = new TargetShareLinks.Snapshot("block", "minecraft:oak_log", "橡木原木", null, null);
         String marker = TargetShareLinks.encode(snapshot);
-        Component result = TargetShareLinks.replaceMarkers(Component.literal(marker), null).orElseThrow();
+        Component result = TargetShareLinks.replaceMarkers(Component.literal(marker)).orElseThrow();
         Component tooltip = ((HoverEvent.ShowText) result.toFlatList(Style.EMPTY).getFirst().getStyle().getHoverEvent()).value();
         assertEquals("橡木原木\nminecraft:oak_log", tooltip.getString());
     }
 
-    @Test
-    void atlasLocationsAreConvertedToObjectComponentAtlasKeys() {
-        assertEquals(net.minecraft.data.AtlasIds.BLOCKS,
-                TargetShareIcons.toAtlasId(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
-        assertEquals(net.minecraft.data.AtlasIds.ITEMS,
-                TargetShareIcons.toAtlasId(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_ITEMS));
-    }
 
     @Test
-    void optionalIconProviderIsPrependedAndInvalidMarkerIsUntouched() {
-        var snapshot = new TargetShareLinks.Snapshot("block", "minecraft:oak_log", "橡木原木", null, null);
-        String marker = TargetShareLinks.encode(snapshot);
-        Component result = TargetShareLinks.replaceMarkers(Component.literal(marker),
-                ignored -> Component.literal("ICON")).orElseThrow();
-        Component tooltip = ((HoverEvent.ShowText) result.toFlatList(Style.EMPTY).getFirst().getStyle().getHoverEvent()).value();
-        assertTrue(tooltip.getString().startsWith("ICON 橡木原木\n"));
-
-        assertFalse(TargetShareLinks.replaceMarkers(Component.literal("bad [SVT:1:AAAA]"), null).isPresent());
+    void invalidTargetMarkerIsUntouched() {
+        assertFalse(TargetShareLinks.replaceMarkers(Component.literal("bad [SVT:1:AAAA]")).isPresent());
     }
 }

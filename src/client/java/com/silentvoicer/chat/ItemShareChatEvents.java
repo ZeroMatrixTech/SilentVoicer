@@ -19,7 +19,7 @@ public final class ItemShareChatEvents {
             }
             Optional<Component> parsed = ItemShareLinks.replaceMarkers(message, client.level.registryAccess());
             if (parsed.isEmpty()) {
-                parsed = TargetShareLinks.replaceMarkers(message, TargetShareIcons::iconFor);
+                parsed = TargetShareLinks.replaceMarkers(message);
             }
             if (parsed.isEmpty()) {
                 return true;
