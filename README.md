@@ -59,6 +59,7 @@
 | `{target.id}` | 注册表 ID，如 `minecraft:grass_block`、`minecraft:armor_stand` |
 | `{target.x}` / `{target.y}` / `{target.z}` | 目标所在方块坐标（实体用其所在方块） |
 | `{target.kind}` | `方块` / `实体`（英文界面为 `block` / `entity`） |
+| `{target.above}` | 目标所在方块正上方一格的坐标串 `x (y+1) z`（空格分隔）；可直接用于 `/tp @s {target.above}`。无目标时为空 |
 | `{target.general}` | 目标的轻量聊天链接：`[目标名]`；悬停显示名称、血量（生物实体）和灰色 ID（见下节） |
 
 例：`我在 {player.x},{player.y},{player.z}，看到 {target.name}（{target.id}）。` → `我在 -6,65,-8，看到 草方块（minecraft:grass_block）。`
@@ -93,14 +94,14 @@
 "category": "target",
 "customs": {
   "help": {"name": "帮助", "text": "/help"},
-  "tp": {"name": "传送到{target.name}", "text": "/tp @s {target.x} {target.y} {target.z}", "hover": "左键点击将传送命令填入聊天框"}
+  "tp": {"name": "传送到{target.name}", "text": "/tp @s {target.above}", "hover": "左键点击将传送命令填入聊天框"}
 }
 ```
 
 - 只有带 ID 的 `{player.custom.<id>}` / `{target.custom.<id>}`；不带 ID 的 `{player.custom}` / `{target.custom}` 是无效写法
 - ID 为 1–32 个小写字母、数字或下划线；`name`（显示文字，≤64 字符）和 `text`（点击填入的文本，≤256 字符）必填，`hover`（≤128 字符）可选
 - 同一模板可放多个同级的 custom 占位符；相同 ID 多次出现就是相同链接。模板引用了不存在的 ID 会在保存/加载校验时报错
-- `name` / `text` / `hover` 里可以引用普通快照变量（只展开一层，如 `{target.x}`）；不能再引用 `{player.custom.*}` / `{target.custom.*}`（禁止递归）
+- `name` / `text` / `hover` 里可以引用普通快照变量（只展开一层，如 `{target.x}` / `{target.above}`）；不能再引用 `{player.custom.*}` / `{target.custom.*}`（禁止递归）
 - 被引用的 custom 字段也参与现有上下文校验：字段里出现 `{target.*}` 时分类不能是 `always`；`wheels.world` 的字段里不能用 `{item.*}`。这些错误在 custom 单项编辑页保存时就直接提示，不用等到短语保存
 - 发送端会为每个动作生成 `[SVC:1:...]` 压缩快照标记；接收端重建 AQUA 色 `[显示文字]`，`HoverEvent.ShowText` + `ClickEvent.SuggestCommand(text)`
 - 左键只是把 `text` 填入聊天栏，不自动执行；悬停显示自定义 hover（如有）、系统提示、灰色的填入文字和“不会自动执行；按 Enter 发送。”
@@ -371,6 +372,9 @@
 
 
 - **用户实机最小回归通过（2026-12-23）。** 日志确认两轮 SVC 正确还原为 `[Say Hello] / [I Need Help]` 与 `[自我介绍] / [传送到草方块]`，悬停提示/点击填入和传送均正常、无 Silent Voicer 异常；前一则报告中的回归记录也确认正常。分支 `feature/custom-action-links` 完成，等待是否合并 main。
+
+
+- **目标上方坐标 `{target.above}`（2026-12-23）。** 修正传送示例：`{target.x/y/z}` 是目标方块本身，`/tp @s` 会把脚放到同格；新增 `{target.above}` 返回 `x (y+1) z` 的坐标串（方块目标为方块正上方；实体取其所在方块上方；无目标为空），不改变 `target.x/y/z` 原义。本地 `自定义动作` 的 tp.text 已改为 `/tp @s {target.above}`，新增 `TargetVariablesTest` 和 PhraseRenderer 场景；JUnit 54 通过。
 
 ## 路线图
 

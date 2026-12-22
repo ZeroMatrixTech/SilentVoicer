@@ -54,6 +54,12 @@ final class TargetVariables {
         values.put("target.x", targetPos == null ? "" : Integer.toString(targetPos.getX()));
         values.put("target.y", targetPos == null ? "" : Integer.toString(targetPos.getY()));
         values.put("target.z", targetPos == null ? "" : Integer.toString(targetPos.getZ()));
+        values.put("target.above", targetPos == null ? "" : aboveCoordinates(targetPos));
         values.put("target.general", targetGeneral);
+    }
+
+    /** Space-separated coordinates for the block immediately above the target's block. */
+    static String aboveCoordinates(BlockPos pos) {
+        return pos.getX() + " " + (pos.getY() + 1) + " " + pos.getZ();
     }
 }
