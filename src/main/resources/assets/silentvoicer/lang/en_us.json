@@ -69,7 +69,7 @@
   "screen.silentvoicer.reload_confirm_title": "Reload config?",
   "screen.silentvoicer.reload_confirm_message": "There are unsaved slider changes. Reloading discards them and reads the config file from disk. Continue?",
   "screen.silentvoicer.reload_confirm_yes": "Reload",
-  "screen.silentvoicer.load_failed.chat": "Config load failed. Using built-in default phrases for this session. Original file untouched; changes are session-only and will not be saved. Fix config/silentvoicer.json, then restart or use Reload config. See the log for details.",
+  "screen.silentvoicer.load_failed.chat": "[Silent Voicer] Config load failed. Using built-in default phrases for this session. Original file untouched; changes are session-only and will not be saved. Fix config/silentvoicer.json, then restart or use Reload config. See the log for details.",
   "screen.silentvoicer.load_failed.settings_line1": "Config load failed: using built-in default phrases for this session.",
   "screen.silentvoicer.load_failed.settings_line2": "Original file untouched; changes are session-only and will not be saved.",
   "screen.silentvoicer.load_failed.settings_line3": "Fix config/silentvoicer.json, then use Reload config or restart.",
