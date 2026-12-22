@@ -39,14 +39,24 @@ public final class SettingsScreen extends Screen {
             ConfigManager.setCancelOnDamage(!ConfigManager.get().cancelOnDamage);
             button.setMessage(this.cancelOnDamageLabel());
         }).bounds(x, top + 100, buttonWidth, 20).build());
+        this.addRenderableWidget(Button.builder(this.categoryTooltipsLabel(), button -> {
+            ConfigManager.setShowCategoryTooltips(!ConfigManager.get().showCategoryTooltips);
+            button.setMessage(this.categoryTooltipsLabel());
+        }).bounds(x, top + 124, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x, top + 128, buttonWidth, 20).build());
+                .bounds(x, top + 152, buttonWidth, 20).build());
     }
 
     private Component cancelOnDamageLabel() {
         return Component.translatable("screen.silentvoicer.cancel_on_damage")
                 .append(Component.literal(": "))
                 .append(Component.translatable(ConfigManager.get().cancelOnDamage ? "options.on" : "options.off"));
+    }
+
+    private Component categoryTooltipsLabel() {
+        return Component.translatable("screen.silentvoicer.category_tooltips")
+                .append(Component.literal(": "))
+                .append(Component.translatable(ConfigManager.get().showCategoryTooltips ? "options.on" : "options.off"));
     }
 
     @Override

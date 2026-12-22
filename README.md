@@ -8,7 +8,7 @@
 
 ![World 轮盘：8 条默认短语](docs/screenshots/step1-wheel-8.png)
 
-*截图都是中文界面。四滑块设置页见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，轮盘背景不透明度设为 0% 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。游戏内/背包界面分别设成 0/10 与 60/80 的透明度对比见 [第 7 张](docs/screenshots/step1-context-opacity-world.png) 和 [第 8 张](docs/screenshots/step1-context-opacity-inventory.png)。第 2 步轮盘中心“当前选中 + 黄色下划线名称”见 [第 9 张](docs/screenshots/step2-wheel-name-only.png)，悬停名称的详情窗见 [第 10 张](docs/screenshots/step2-wheel-name-tooltip.png)，无目标轮盘见 [第 11 张](docs/screenshots/step2-no-target-wheel.png)，短语分类标签见 [第 12 张](docs/screenshots/step2-phrase-categories.png)。*
+*截图都是中文界面。四滑块设置页（旧截图，当时尚无“分类标签提示”开关）见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，轮盘背景不透明度设为 0% 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。游戏内/背包界面分别设成 0/10 与 60/80 的透明度对比见 [第 7 张](docs/screenshots/step1-context-opacity-world.png) 和 [第 8 张](docs/screenshots/step1-context-opacity-inventory.png)。第 2 步轮盘中心“当前选中 + 黄色下划线名称”见 [第 9 张](docs/screenshots/step2-wheel-name-only.png)，悬停名称的详情窗见 [第 10 张](docs/screenshots/step2-wheel-name-tooltip.png)，无目标轮盘见 [第 11 张](docs/screenshots/step2-no-target-wheel.png)，短语分类标签见 [第 12 张](docs/screenshots/step2-phrase-categories.png)。*
 
 ## 现在能做什么（第 1–2 步）
 
@@ -24,7 +24,7 @@
 ### 快捷键（可在 选项 → 控制 → 按键绑定 → Silent Voicer 修改）
 
 - **左 Alt**：打开轮盘（默认）。
-- **K**：**仅在游戏世界里、没有打开任何界面时**打开 Silent Voicer 设置页（默认）；在生存背包或创造背包里按 K 不会打开设置菜单。设置页中“Cancel wheel on damage / 受伤时取消轮盘”默认 **ON**；还有四个滑块（游戏内 / 背包界面 × 界面背景 / 轮盘背景，0–100；改动在离开设置页时保存）。
+- **K**：**仅在游戏世界里、没有打开任何界面时**打开 Silent Voicer 设置页（默认）；在生存背包或创造背包里按 K 不会打开设置菜单。设置页中“Cancel wheel on damage / 受伤时取消轮盘”默认 **ON**；还有四个滑块（游戏内 / 背包界面 × 界面背景 / 轮盘背景，0–100；改动在离开设置页时保存），以及“分类标签提示”开关（默认开；控制“全部短语”页悬停分类标签时的说明浮窗，切换后立即保存）。
 
 ### 打开轮盘
 
@@ -70,10 +70,11 @@
 - 背包轮盘没有准星目标，只显示 `always`；语境本身仍由 `wheels.world` / `wheels.inventory` 两个列表分开。
 - 旧配置未写 `category` 时自动推断：模板包含 `{target.` → `target`，否则 `always`。含目标变量却显式设为 `always` 的短语会在配置校验时报错，请改为 `target` / `block` / `entity`。
 - `全部短语（N）` 的 N 是**当前条件下可见的短语数**；全部短语页每行右侧显示 `[通用]` / `[任意目标]` / `[方块]` / `[实体]` 标签。
+- 在全部短语页把鼠标移到分类标签上，会弹出解释该分类的浮窗，最后一行是“该提示可在设置中关闭。”；`showCategoryTooltips` 设为 false 后只有分类标签说明不弹，中心目标名的悬停详情窗不受影响。
 
 ### 选项数量与“全部短语”
 
-每个上下文（世界 / 自己的背包）各有一个独立的有序短语列表。轮盘固定：**正下靠左**扇区是“取消”；**正下靠右**扇区在 8 条及以上时变成“全部短语（N）”（N 为当前条件下可见的短语数）。短语从右上扇区开始顺时针摆放，跳过被固定占用的扇区。以下数量均按目标类型筛选后的可见短语计。
+每个上下文（世界轮盘 / 背包轮盘）各有一个独立的有序短语列表。轮盘固定：**正下靠左**扇区是“取消”；**正下靠右**扇区在 8 条及以上时变成“全部短语（N）”（N 为当前条件下可见的短语数）。短语从右上扇区开始顺时针摆放，跳过被固定占用的扇区。以下数量均按目标类型筛选后的可见短语计。
 
 - **7 条以内**：全部短语直接显示，最多填满除“取消”外的 7 个扇区；不足 7 条时剩余短语扇区留空、不可选。
 - **8 条及以上**：6 个短语扇区显示前 6 条；正下靠右扇区变为 **全部短语（N）**，点击进入可滚动列表页（标题同为“全部短语（N）”，能看到全部 N 条）。从列表选一条会走同样的发送流程；列表页的“返回”或 Esc 回到轮盘，轮盘里按 Esc 取消。
@@ -88,6 +89,7 @@
 {
   "schemaVersion": 1,
   "cancelOnDamage": true,
+  "showCategoryTooltips": true,
   "worldBackdropOpacity": 30,
   "inventoryBackdropOpacity": 30,
   "worldSurfaceOpacity": 65,
@@ -103,15 +105,16 @@
 }
 ```
 
-- `wheels.world` / `wheels.inventory` 的顺序就是轮盘顺序；两个列表各自决定是否出现“全部短语”。7 条以内全部直接显示；8 条起只在轮盘直接显示前 6 条，右下变成“全部短语（N）”（显示总数）。
+- `wheels.world` / `wheels.inventory` 的顺序就是轮盘顺序；两个列表各自决定是否出现“全部短语”。7 条以内全部直接显示；8 条起只在轮盘直接显示前 6 条，右下变成“全部短语（N）”（N 是当前条件下可见的短语数）。
 - `displayName`：轮盘上显示的名字，不解析变量。`icon`：原版物品 ID（例如 `minecraft:compass`），无效图标会退回纸图标。`template`：发送的文字，支持上面的第 2 步变量。
-- `category`：显示条件（`always` / `target` / `block` / `entity`，含义见上）。省略时按模板自动推断；`always` 引用 `{target.*}` 会在加载校验时报错。
+- `category`：显示条件（`always` / `target` / `block` / `entity`，含义见上）。省略时按模板自动推断；`always` 引用 `{target.*}` 或写了未知 category 会在加载校验时报错。
+- `showCategoryTooltips`：布尔值，默认 `true`。为 false 时，关闭全部短语页里分类标签悬停时显示的说明浮窗；中心目标名称的悬停详情不受影响。旧配置缺少该字段时默认开启。
 - 未知 `{...}` 原样保留；已知变量没有值时为空字符串；变量值不递归展开。替换后才检查 256 字符；替换后为空也会提示并且不发送。
 - `worldBackdropOpacity` / `inventoryBackdropOpacity`：0–100 的整数，默认都是 30。分别控制**游戏内** / **背包界面**轮盘背后整屏暗幕的不透明度；0 完全透明，100 全黑。
 - `worldSurfaceOpacity` / `inventorySurfaceOpacity`：0–100 的整数，默认都是 65。分别控制**游戏内** / **背包界面**轮盘扇区与中心圆的底色不透明度；0 时只剩分割线、圆环、文字和图标。
 - 旧版配置里的两个全局字段 `wheelBackgroundOpacity` / `wheelSurfaceOpacity` 仍可用于迁移：第一次加载时，如果对应的新字段缺失，旧值会应用到游戏内和背包两套设置。再保存一次（例如关闭 K 设置页）就会写回四个新字段，旧字段不再写出。
 - `schemaVersion` 目前必须是 1。读取/校验失败时日志会报错，本次会话改用内置默认短语，不直接覆盖你的文件。
-- 如果轮盘里一条短语也没有，仍然能打开轮盘并看到中心与“取消”扇区，其余扇区为空。
+- 如果当前条件下一条可用短语也没有，仍然能打开轮盘并看到中心与“取消”扇区，其余扇区为空，底部会显示“当前条件下没有可用短语”。
 
 ## 构建和运行
 
@@ -131,8 +134,8 @@
 3. 左键点一条短语（例如“我在这里”）：聊天里应直接出现 `我在这里。`，没有聊天输入框，也不用按 Enter。
 4. 再打开轮盘，点正下靠左的“取消”扇区：不应发消息，并回到游戏。再开一次，按 Esc：应同样取消。
 5. 进入自己的背包（生存背包和创造模式的分类背包都试一下），鼠标悬停一个非空物品格，按住左 Alt 左键点击：应出现背包轮盘，**背包格子仍能在半透明层下看到**，物品不应被拿起。按 Esc 或点“取消”扇区只收走轮盘，背包仍打开；点短语发送时也只收走轮盘，聊天出现短语，背包仍保持打开。两种背包里按 K 应无反应（设置菜单只能在游戏里呼出）。
-6. 在没有打开界面的游戏里按 K：应出现设置页，顶部四个滑块依次是“游戏内 · 界面背景不透明度”（默认 30）、“游戏内 · 轮盘背景不透明度”（默认 65）、“背包界面 · 界面背景不透明度”（默认 30）、“背包界面 · 轮盘背景不透明度”（默认 65），下面是“Cancel wheel on damage”开关。试着拖动滑块，或聚焦后按 Space 进入调值再用左右键调整；关闭后检查 [run/config/silentvoicer.json](run/config/silentvoicer.json) 的 `worldBackdropOpacity` / `worldSurfaceOpacity` / `inventoryBackdropOpacity` / `inventorySurfaceOpacity` 是否只改了你调的那一项。切换开关并检查 `cancelOnDamage`。在背包里按 K 不应打开设置页。
-7. 把 `wheels.world` 改成 7 条并重启：应看到 7 条短语全部显示（除左下“取消”外没有空扇区，也没有“全部短语”）。改成 8 条或更多时：正下靠右扇区变为“全部短语（N）”（N 是总条数），其余 6 个短语扇区显示前 6 条；点开列表页标题为“全部短语（N）”，能看到全部 N 条，按 Esc/返回逐层关闭。
+6. 在没有打开界面的游戏里按 K：应出现设置页，顶部四个滑块依次是“游戏内 · 界面背景不透明度”（默认 30）、“游戏内 · 轮盘背景不透明度”（默认 65）、“背包界面 · 界面背景不透明度”（默认 30）、“背包界面 · 轮盘背景不透明度”（默认 65），下面依次是“Cancel wheel on damage”和“分类标签提示”开关。试着拖动滑块，或聚焦后按 Space 进入调值再用左右键调整；关闭后检查 [run/config/silentvoicer.json](run/config/silentvoicer.json) 的 `worldBackdropOpacity` / `worldSurfaceOpacity` / `inventoryBackdropOpacity` / `inventorySurfaceOpacity` 是否只改了你调的那一项。切换开关并检查 `cancelOnDamage`；切换“分类标签提示”并确认 `showCategoryTooltips` 写入。在背包里按 K 不应打开设置页。
+7. 把 `wheels.world` 改成 7 条当前可见的短语（通常设为 `always` 分类）并重启：应看到 7 条短语全部显示（除左下“取消”外没有空扇区，也没有“全部短语”）。改成 8 条或更多时：正下靠右扇区变为“全部短语（N）”（N 是当前条件下可见的短语数），其余 6 个短语扇区显示前 6 条；点开列表页标题为“全部短语（N）”，能看到全部 N 条，按 Esc/返回逐层关闭。
 8. 可选：把某条 `template` 改成一段超过 256 字符的文字，触发后应提示超长且不发送；把 `cancelOnDamage` 设为 true 后，在轮盘开着时受到伤害应自动取消，窗口失焦则不应取消。
 
 ### 变量（第 2 步）怎么验证
@@ -141,7 +144,9 @@
 2. 对着普通实体和改过自定义名的实体各测一次：`{target.name}` 优先自定义名（没有则类型名），`{target.id}` 是实体 ID，`{target.kind}` 是“实体”，坐标是实体所在方块。
 3. 抬头看天空（无准星目标）按 Alt+右键：轮盘也能打开，中心是“当前选中 / 无准星目标”，`全部短语（N）` 只计可见的 `always` 短语；`target` / `block` / `entity` 短语不显示，所以不会出现空参数。
 4. 分类筛选：对准方块时应看到 `方块专用`，看不到 `实体专用`；对准实体时相反；两类目标都应看到 `目标名称/目标坐标` 和 `always` 短语。打开“全部短语”页，每行右侧应有 `[通用]` / `[任意目标]` / `[方块]` / `[实体]` 标签。
-5. 未知占位符（如 `{foo}`）保持原样；`displayName` 里的花括号不替换；替换后超过 256 字符会提示超长且不发送。
+5. 全部短语页把鼠标移到分类标签上：应出现解释浮窗，最后一行是“该提示可在设置中关闭。”；中心目标名称的悬停详情窗不应多出这行。到设置里关闭“分类标签提示”后，分类标签悬停不再弹窗，目标名称 tooltip 仍正常。
+6. 临时把所有 `wheels.world` 短语设为 `block` / `entity` / `target` 分类并抬头看天：轮盘仍能打开，底部应显示“当前条件下没有可用短语”。
+7. 未知占位符（如 `{foo}`）保持原样；`displayName` 里的花括号不替换；替换后超过 256 字符会提示超长且不发送。
 
 第 2 步变量实测截图：[实体目标轮盘](docs/screenshots/step2-entity-variable-wheel.png)（准星对自定义名盔甲架）、[替换后为空错误](docs/screenshots/step2-empty-variable-error.png)。本轮分类实测：[无目标轮盘](docs/screenshots/step2-no-target-wheel.png)、[全部短语的分类标签](docs/screenshots/step2-phrase-categories.png)、[黄色下划线名称 + 悬停详情](docs/screenshots/step2-wheel-name-tooltip.png)。
 
@@ -177,6 +182,8 @@
 
 - **你随后要求：中心保留“当前选中”四个字，目标名改黄色带下划线；无准星目标按 Alt+右键也能开轮盘，并给短语分类。** 中心恢复 `current_context` 标题，`target.name` 用 `ChatFormatting.YELLOW + UNDERLINE`，仍只有悬停名称才显示 类型/完整 ID/坐标 的 tooltip；布局上移避免打开时鼠标在轮心自动触发。新增 `PhraseCategory`：`always`（通用）/`target`（任意目标）/`block`（仅方块）/`entity`（仅实体）；`WheelController.openFromWorld` 在无目标时也打开并对 `wheels.world` 做类别过滤，`openFromInventory` 按无目标筛选；`全部短语（N）` 是筛选后的数量，列表行右侧显示分类标签。旧配置缺 `category` 时含 `{target.` 推断为 `target`、否则 `always`；`always` 引用目标变量在配置校验报错。
 - 分类与无目标实机验证（最大化，临时 debug 已删）：抬头看到 `hit=MISS` 仍打开世界轮盘，中心“当前选中 / 无准星目标”，`全部短语（10）`，仅 `always`（我的坐标、未知变量、我在这里、需要帮助、等一下、马上来）；看方块（枯叶堆 `minecraft:leaf_litter`）时 `全部短语（13）` = always 10 + target 2 + block 1，`实体专用` 未显示。中心显示“当前选中”+黄色下划线“枯叶堆”，悬停 tooltip 为 `枯叶堆 / 类型：方块 / ID：minecraft:leaf_litter / 坐标：-49, 69, 22`；全部短语页逐行显示 `[通用]`、`[方块]`、`[任意目标]`。JUnit 共 12 个用例通过（原 TemplateRenderer 6 + PhraseCategory 3 + 筛选 3）。本机测试配置新增 `方块专用`(block)、`实体专用`(entity) 并给所有短语补了显式分类，用户原设置保留。
+- **你随后要求：语境文案改成“世界轮盘 / 背包轮盘”；筛选后没有可见短语时给提示；分类标签悬停显示说明（可在设置关闭，目标名称 tooltip 不能改）；并补配置校验单测。** 已改 `context.world/inventory` 文案；在轮盘底部显示“当前条件下没有可用短语”；给“全部短语”页每个分类标签的 hover 矩形加说明浮窗，末尾灰斜体为“该提示可在设置中关闭。”，新增 `showCategoryTooltips`（默认 true）和设置页“分类标签提示: 开/关”按钮；`drawCenterTargetInfo` 的目标 tooltip 未动。Gson 对未知枚举默认变 null 的坑也已堵住：给 `PhraseCategory` 注册反序列化器，非法 `category` 直接报错而不是按旧配置推断。新增 `ConfigManagerValidationTest`（4 个：always+target 拒绝、非法 category 拒绝、旧配置缺 category 推断且 showCategoryTooltips 默认 true、显式 false 生效），JUnit 共 16 个，`gradlew test build` 通过。此轮改动只做编译+单测，实机 UI 待用户测试。
+
 - 请再用真实鼠标确认：标准方向扇区的悬停/点击；中心目标名称的显示和悬停后的详情悬浮窗；左下“取消”和右下“全部短语（N）”；四个透明度滑块分别生效；创造背包的 Alt+左键；以及背包内 K 无反应、无界面时 K 才打开设置。
 
 ## 路线图

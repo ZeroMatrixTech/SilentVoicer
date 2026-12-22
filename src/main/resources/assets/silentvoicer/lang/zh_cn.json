@@ -4,8 +4,8 @@
   "key.silentvoicer.open_settings": "打开 Silent Voicer 设置",
   "screen.silentvoicer.wheel": "Silent Voicer 轮盘",
   "screen.silentvoicer.settings": "Silent Voicer 设置",
-  "screen.silentvoicer.context.world": "世界目标",
-  "screen.silentvoicer.context.inventory": "自己的背包",
+  "screen.silentvoicer.context.world": "世界轮盘",
+  "screen.silentvoicer.context.inventory": "背包轮盘",
   "screen.silentvoicer.cancel": "取消",
   "screen.silentvoicer.all_phrases": "全部短语（%s）",
   "screen.silentvoicer.back": "返回",
@@ -28,5 +28,12 @@
   "screen.silentvoicer.phrase_category.always": "通用",
   "screen.silentvoicer.phrase_category.target": "任意目标",
   "screen.silentvoicer.phrase_category.block": "方块",
-  "screen.silentvoicer.phrase_category.entity": "实体"
+  "screen.silentvoicer.phrase_category.entity": "实体",
+  "screen.silentvoicer.category_tooltips": "分类标签提示",
+  "screen.silentvoicer.no_available_phrases": "当前条件下没有可用短语",
+  "screen.silentvoicer.phrase_category.always.description": "通用：不要求准星目标，无目标时也能显示。",
+  "screen.silentvoicer.phrase_category.target.description": "任意目标：准星指向方块或实体时显示。",
+  "screen.silentvoicer.phrase_category.block.description": "方块：只在准星指向方块时显示。",
+  "screen.silentvoicer.phrase_category.entity.description": "实体：只在准星指向实体时显示。",
+  "screen.silentvoicer.phrase_category.tooltip_footer": "该提示可在设置中关闭。"
 }

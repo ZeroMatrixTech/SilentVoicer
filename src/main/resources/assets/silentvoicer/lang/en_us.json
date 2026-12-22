@@ -4,8 +4,8 @@
   "key.silentvoicer.open_settings": "Open Silent Voicer settings",
   "screen.silentvoicer.wheel": "Silent Voicer wheel",
   "screen.silentvoicer.settings": "Silent Voicer Settings",
-  "screen.silentvoicer.context.world": "World target",
-  "screen.silentvoicer.context.inventory": "Own inventory",
+  "screen.silentvoicer.context.world": "World wheel",
+  "screen.silentvoicer.context.inventory": "Inventory wheel",
   "screen.silentvoicer.cancel": "Cancel",
   "screen.silentvoicer.all_phrases": "All phrases (%s)",
   "screen.silentvoicer.back": "Back",
@@ -28,5 +28,12 @@
   "screen.silentvoicer.phrase_category.always": "General",
   "screen.silentvoicer.phrase_category.target": "Any target",
   "screen.silentvoicer.phrase_category.block": "Block",
-  "screen.silentvoicer.phrase_category.entity": "Entity"
+  "screen.silentvoicer.phrase_category.entity": "Entity",
+  "screen.silentvoicer.category_tooltips": "Category tag tips",
+  "screen.silentvoicer.no_available_phrases": "No phrases are available in this situation",
+  "screen.silentvoicer.phrase_category.always.description": "Always: shown even without a targeted block or entity.",
+  "screen.silentvoicer.phrase_category.target.description": "Any target: shown when aiming at a block or an entity.",
+  "screen.silentvoicer.phrase_category.block.description": "Block: shown only when aiming at a block.",
+  "screen.silentvoicer.phrase_category.entity.description": "Entity: shown only when aiming at an entity.",
+  "screen.silentvoicer.phrase_category.tooltip_footer": "This tip can be disabled in Settings."
 }

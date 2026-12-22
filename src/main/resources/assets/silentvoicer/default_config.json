@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "cancelOnDamage": true,
+  "showCategoryTooltips": true,
   "worldBackdropOpacity": 30,
   "inventoryBackdropOpacity": 30,
   "worldSurfaceOpacity": 65,

@@ -1,0 +1,104 @@
+package com.silentvoicer.config;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ConfigManagerValidationTest {
+    @TempDir
+    Path tempDir;
+
+    private Path write(String name, String json) throws IOException {
+        Path file = this.tempDir.resolve(name);
+        Files.writeString(file, json, StandardCharsets.UTF_8);
+        return file;
+    }
+
+    @Test
+    void alwaysCategoryWithTargetVariableIsRejected() throws IOException {
+        Path file = this.write("always-target.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"bad","icon":"minecraft:paper",
+                       "template":"看到 {target.name}","category":"always"}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains("always"));
+        assertTrue(error.getMessage().contains("target variables"));
+    }
+
+    @Test
+    void unknownCategoryDoesNotSilentlyPass() throws IOException {
+        Path file = this.write("unknown-category.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"bad","icon":"minecraft:paper",
+                       "template":"我在这里。","category":"any"}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        Exception error = assertThrows(Exception.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().toLowerCase().contains("any"),
+                "Expected message to name the invalid category, got: " + error);
+    }
+
+    @Test
+    void missingCategoryIsInferredAndNewSettingDefaultsOnForOldConfigs() throws IOException {
+        Path file = this.write("legacy.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"target","icon":"minecraft:paper",
+                       "template":"看到 {target.name}"},
+                      {"displayName":"plain","icon":"minecraft:paper",
+                       "template":"我在这里。"}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        SilentVoicerConfig loaded = ConfigManager.readAndValidate(file);
+        assertEquals(PhraseCategory.TARGET, loaded.wheels.world.get(0).category());
+        assertEquals(PhraseCategory.ALWAYS, loaded.wheels.world.get(1).category());
+        assertTrue(loaded.showCategoryTooltips);
+    }
+
+    @Test
+    void savedCategoryTooltipsOffIsRespected() throws IOException {
+        Path file = this.write("tips-off.json", """
+                {
+                  "schemaVersion": 1,
+                  "cancelOnDamage": true,
+                  "showCategoryTooltips": false,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"plain","icon":"minecraft:paper",
+                       "template":"我在这里。","category":"always"}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        assertFalse(ConfigManager.readAndValidate(file).showCategoryTooltips);
+    }
+}

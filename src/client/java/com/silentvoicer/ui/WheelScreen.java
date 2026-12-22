@@ -2,6 +2,7 @@ package com.silentvoicer.ui;
 
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
+import com.silentvoicer.config.PhraseCategory;
 import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.template.TemplateRenderer;
@@ -473,7 +474,10 @@ public final class WheelScreen extends Screen {
             }
             Phrase phrase = this.phrases.get(index);
             Rect rect = this.rowRect(row);
-            this.drawPhrasePlate(graphics, rect, phrase, rect.contains(mouseX, mouseY));
+            Rect categoryRect = this.drawPhrasePlate(graphics, rect, phrase, rect.contains(mouseX, mouseY));
+            if (categoryRect.contains(mouseX, mouseY)) {
+                this.showCategoryTooltip(graphics, phrase.category(), mouseX, mouseY);
+            }
         }
         if (this.phrases.size() > visible) {
             this.drawScrollbar(graphics, visible);
@@ -504,6 +508,10 @@ public final class WheelScreen extends Screen {
         if (this.errorMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
                     this.width / 2, this.height - 16, TEXT_ERROR);
+        } else if (!this.showingAll && this.phrases.isEmpty()) {
+            graphics.centeredText(this.font,
+                    Component.translatable("screen.silentvoicer.no_available_phrases").getString(),
+                    this.width / 2, this.height - 16, TEXT_DIM);
         } else if (this.showingAll && this.maxScroll() > 0) {
             graphics.centeredText(this.font,
                     Component.translatable("screen.silentvoicer.scroll_hint").getString(),
@@ -511,7 +519,8 @@ public final class WheelScreen extends Screen {
         }
     }
 
-    private void drawPhrasePlate(GuiGraphicsExtractor graphics, Rect rect, Phrase phrase, boolean hovered) {
+    /** Draws one phrase row and returns the category tag rectangle used for hover help. */
+    private Rect drawPhrasePlate(GuiGraphicsExtractor graphics, Rect rect, Phrase phrase, boolean hovered) {
         this.drawPlate(graphics, rect, hovered);
         graphics.item(this.resolveIcon(phrase.icon()), rect.x() + 4, rect.y() + (rect.h() - 16) / 2);
         int textY = rect.y() + (rect.h() - this.font.lineHeight) / 2;
@@ -521,6 +530,19 @@ public final class WheelScreen extends Screen {
         graphics.text(this.font, categoryLabel, categoryX, textY, TEXT_DIM);
         int labelMaxWidth = Math.max(0, categoryX - 8 - (rect.x() + 24));
         graphics.text(this.font, this.shorten(phrase.displayName(), labelMaxWidth), rect.x() + 24, textY, TEXT_WHITE);
+        return new Rect(categoryX, textY, categoryWidth, this.font.lineHeight);
+    }
+
+    /** Category explanations only: the target-name tooltip in the wheel hub is independent. */
+    private void showCategoryTooltip(GuiGraphicsExtractor graphics, PhraseCategory category, int mouseX, int mouseY) {
+        if (!ConfigManager.get().showCategoryTooltips) {
+            return;
+        }
+        graphics.setComponentTooltipForNextFrame(this.font, List.of(
+                Component.translatable(category.descriptionKey()),
+                Component.translatable("screen.silentvoicer.phrase_category.tooltip_footer")
+                        .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)
+        ), mouseX, mouseY);
     }
 
     private void drawPlate(GuiGraphicsExtractor graphics, Rect rect, boolean hovered) {

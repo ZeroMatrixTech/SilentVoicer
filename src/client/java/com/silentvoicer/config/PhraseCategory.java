@@ -15,6 +15,17 @@ public enum PhraseCategory {
         this.translationKey = translationKey;
     }
 
+    public static PhraseCategory fromConfigName(String name) {
+        return switch (name) {
+            case "always" -> ALWAYS;
+            case "target" -> TARGET;
+            case "block" -> BLOCK;
+            case "entity" -> ENTITY;
+            default -> throw new IllegalArgumentException("Unknown phrase category '" + name
+                    + "'. Expected: always, target, block or entity.");
+        };
+    }
+
     public boolean isAvailable(boolean blockTarget, boolean entityTarget) {
         return switch (this) {
             case ALWAYS -> true;
@@ -26,5 +37,9 @@ public enum PhraseCategory {
 
     public String translationKey() {
         return this.translationKey;
+    }
+
+    public String descriptionKey() {
+        return this.translationKey + ".description";
     }
 }

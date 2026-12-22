@@ -5,6 +5,8 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonDeserializer;
 import com.silentvoicer.SilentVoicerClient;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -18,7 +20,23 @@ import java.nio.file.Path;
 import java.util.List;
 
 public final class ConfigManager {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final Gson GSON = new GsonBuilder()
+            .setPrettyPrinting().disableHtmlEscaping()
+            .registerTypeAdapter(PhraseCategory.class, (JsonDeserializer<PhraseCategory>) (json, type, context) -> {
+                if (json.isJsonNull()) {
+                    return null;
+                }
+                if (!json.isJsonPrimitive() || !json.getAsJsonPrimitive().isString()) {
+                    throw new JsonParseException("Invalid phrase category: " + json
+                            + " (expected always, target, block or entity).");
+                }
+                try {
+                    return PhraseCategory.fromConfigName(json.getAsString());
+                } catch (IllegalArgumentException e) {
+                    throw new JsonParseException(e.getMessage(), e);
+                }
+            })
+            .create();
     private static final String FILE_NAME = "silentvoicer.json";
     private static final String DEFAULT_RESOURCE = "/assets/silentvoicer/default_config.json";
 
@@ -54,6 +72,11 @@ public final class ConfigManager {
 
     public static void setCancelOnDamage(boolean value) {
         config.cancelOnDamage = value;
+        save();
+    }
+
+    public static void setShowCategoryTooltips(boolean value) {
+        config.showCategoryTooltips = value;
         save();
     }
 
@@ -96,7 +119,7 @@ public final class ConfigManager {
         }
     }
 
-    private static SilentVoicerConfig readAndValidate(Path path) throws IOException {
+    static SilentVoicerConfig readAndValidate(Path path) throws IOException {
         String json = Files.readString(path, StandardCharsets.UTF_8);
         SilentVoicerConfig parsed = GSON.fromJson(json, SilentVoicerConfig.class);
         if (parsed != null) {
