@@ -100,6 +100,21 @@ public final class ConfigManager {
         return Math.max(0, Math.min(100, value));
     }
 
+    /** Re-reads the on-disk config; the live config changes only after parse and validation succeed. */
+    public static void reloadFromDisk() throws IOException {
+        try {
+            SilentVoicerConfig loaded = readAndValidate(configPath);
+            config = loaded;
+            SilentVoicerClient.LOGGER.info("Reloaded config from {}", configPath);
+        } catch (IOException e) {
+            SilentVoicerClient.LOGGER.error("Could not reload {}; keeping current in-memory config.", configPath, e);
+            throw e;
+        } catch (RuntimeException e) {
+            SilentVoicerClient.LOGGER.error("Could not reload {}; keeping current in-memory config.", configPath, e);
+            throw new IOException(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), e);
+        }
+    }
+
     /** Applies an edited phrase list, validating the whole list before mutating the live config. */
     public static void replacePhrases(WheelContext context, List<Phrase> replacement) throws IOException {
         if (context == null || replacement == null) {

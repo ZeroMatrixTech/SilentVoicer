@@ -12,7 +12,7 @@
   "screen.silentvoicer.scroll_hint": "Scroll for more phrases",
   "screen.silentvoicer.too_long": "This phrase has %s characters; vanilla chat allows %s. Shorten it in the config.",
   "screen.silentvoicer.cancel_on_damage": "Cancel wheel on damage",
-  "screen.silentvoicer.settings_hint": "Phrases: config/silentvoicer.json (restart after editing)",
+  "screen.silentvoicer.settings_hint": "Phrases: config/silentvoicer.json (use Reload config or restart after editing)",
   "screen.silentvoicer.world_backdrop_opacity": "In-game backdrop opacity: %s%%",
   "screen.silentvoicer.world_surface_opacity": "In-game wheel opacity: %s%%",
   "screen.silentvoicer.inventory_backdrop_opacity": "Inventory backdrop opacity: %s%%",
@@ -62,5 +62,11 @@
   "screen.silentvoicer.phrase_edit.error.template": "Template cannot be empty.",
   "screen.silentvoicer.phrase_edit.error.icon": "Icon item ID cannot be empty.",
   "screen.silentvoicer.phrase_edit.error.always_target": "This template uses a {target.*} variable; it cannot use the General category. Choose Any target, Block or Entity.",
-  "screen.silentvoicer.phrase_edit.error.save": "Save failed: %s"
+  "screen.silentvoicer.phrase_edit.error.save": "Save failed: %s",
+  "screen.silentvoicer.reload_config": "Reload config",
+  "screen.silentvoicer.reload_ok": "Config reloaded.",
+  "screen.silentvoicer.reload_failed": "Reload failed; current config kept: %s",
+  "screen.silentvoicer.reload_confirm_title": "Reload config?",
+  "screen.silentvoicer.reload_confirm_message": "There are unsaved slider changes. Reloading discards them and reads the config file from disk. Continue?",
+  "screen.silentvoicer.reload_confirm_yes": "Reload"
 }

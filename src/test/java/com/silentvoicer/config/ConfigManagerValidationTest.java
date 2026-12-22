@@ -4,12 +4,15 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -100,5 +103,50 @@ class ConfigManagerValidationTest {
                 }
                 """);
         assertFalse(ConfigManager.readAndValidate(file).showCategoryTooltips);
+    }
+
+    @Test
+    void reloadReplacesOnlyAfterSuccessfulValidation() throws Exception {
+        Path valid = this.write("reload-valid.json", """
+                {
+                  "schemaVersion": 1,
+                  "cancelOnDamage": false,
+                  "worldBackdropOpacity": 77,
+                  "wheels": {"world": [], "inventory": []}
+                }
+                """);
+        Path invalid = this.write("reload-invalid.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"bad","icon":"minecraft:paper",
+                       "template":"看到 {target.name}","category":"always"}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        Field pathField = ConfigManager.class.getDeclaredField("configPath");
+        Field configField = ConfigManager.class.getDeclaredField("config");
+        pathField.setAccessible(true);
+        configField.setAccessible(true);
+        Object oldPath = pathField.get(null);
+        SilentVoicerConfig oldConfig = ConfigManager.get();
+        try {
+            pathField.set(null, valid);
+            ConfigManager.reloadFromDisk();
+            SilentVoicerConfig reloaded = ConfigManager.get();
+            assertNotSame(oldConfig, reloaded);
+            assertFalse(reloaded.cancelOnDamage);
+            assertEquals(77, reloaded.worldBackdropOpacity);
+
+            pathField.set(null, invalid);
+            assertThrows(IOException.class, ConfigManager::reloadFromDisk);
+            assertSame(reloaded, ConfigManager.get());
+        } finally {
+            pathField.set(null, oldPath);
+            configField.set(null, oldConfig);
+        }
     }
 }

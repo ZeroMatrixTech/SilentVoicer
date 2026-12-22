@@ -12,7 +12,7 @@
   "screen.silentvoicer.scroll_hint": "滚轮滚动查看更多短语",
   "screen.silentvoicer.too_long": "这条短语有 %s 个字符，超过原版聊天上限 %s；请到配置里改短。",
   "screen.silentvoicer.cancel_on_damage": "受伤时取消轮盘",
-  "screen.silentvoicer.settings_hint": "短语配置：config/silentvoicer.json（改后重启生效）",
+  "screen.silentvoicer.settings_hint": "短语配置：config/silentvoicer.json（改后点“重新读取配置”或重启）",
   "screen.silentvoicer.world_backdrop_opacity": "游戏内 · 界面背景不透明度：%s%%",
   "screen.silentvoicer.world_surface_opacity": "游戏内 · 轮盘背景不透明度：%s%%",
   "screen.silentvoicer.inventory_backdrop_opacity": "背包界面 · 界面背景不透明度：%s%%",
@@ -62,5 +62,11 @@
   "screen.silentvoicer.phrase_edit.error.template": "模板不能为空。",
   "screen.silentvoicer.phrase_edit.error.icon": "图标物品 ID 不能为空。",
   "screen.silentvoicer.phrase_edit.error.always_target": "这个模板包含 {target.*} 变量，不能使用“通用”分类；请改为任意目标、方块或实体。",
-  "screen.silentvoicer.phrase_edit.error.save": "保存失败：%s"
+  "screen.silentvoicer.phrase_edit.error.save": "保存失败：%s",
+  "screen.silentvoicer.reload_config": "重新读取配置",
+  "screen.silentvoicer.reload_ok": "已重新读取配置。",
+  "screen.silentvoicer.reload_failed": "重新读取失败，仍在使用当前配置：%s",
+  "screen.silentvoicer.reload_confirm_title": "重新读取配置？",
+  "screen.silentvoicer.reload_confirm_message": "当前有尚未保存的滑块改动。重新读取会丢弃这些改动，并读取磁盘上的配置。继续吗？",
+  "screen.silentvoicer.reload_confirm_yes": "重新读取"
 }

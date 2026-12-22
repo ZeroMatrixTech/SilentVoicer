@@ -4,14 +4,18 @@ import com.silentvoicer.config.ConfigManager;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
+import java.io.IOException;
 import java.util.function.IntConsumer;
 
 public final class SettingsScreen extends Screen {
     private final Screen parentScreen;
     private boolean slidersDirty;
+    private String reloadMessage;
+    private boolean reloadMessageIsError;
 
     public SettingsScreen(Screen parentScreen) {
         super(Component.translatable("screen.silentvoicer.settings"));
@@ -51,8 +55,10 @@ public final class SettingsScreen extends Screen {
                     }
                     this.minecraft.gui.setScreen(new PhraseManagerScreen(this));
                 }).bounds(x, top + 152, buttonWidth, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.reload_config"),
+                        button -> this.requestReload()).bounds(x, top + 180, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x, top + 180, buttonWidth, 20).build());
+                .bounds(x, top + 208, buttonWidth, 20).build());
     }
 
     private Component cancelOnDamageLabel() {
@@ -78,6 +84,47 @@ public final class SettingsScreen extends Screen {
         graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
         graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.settings_hint").getString(),
                 this.width / 2, this.height - 30, 0xFFA0A0A0);
+        if (this.reloadMessage != null) {
+            graphics.centeredText(this.font, this.shorten(this.reloadMessage, this.width - 24),
+                    this.width / 2, this.height - 46, this.reloadMessageIsError ? 0xFFFF5555 : 0xFFA0FFA0);
+        }
+    }
+
+    private void requestReload() {
+        if (this.slidersDirty) {
+            this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+                if (confirmed) {
+                    this.reloadFromDisk();
+                }
+                this.minecraft.gui.setScreen(this);
+            }, Component.translatable("screen.silentvoicer.reload_confirm_title"),
+                    Component.translatable("screen.silentvoicer.reload_confirm_message"),
+                    Component.translatable("screen.silentvoicer.reload_confirm_yes"),
+                    Component.translatable("screen.silentvoicer.cancel")));
+            return;
+        }
+        this.reloadFromDisk();
+    }
+
+    private void reloadFromDisk() {
+        try {
+            ConfigManager.reloadFromDisk();
+            this.slidersDirty = false;
+            this.reloadMessage = Component.translatable("screen.silentvoicer.reload_ok").getString();
+            this.reloadMessageIsError = false;
+            this.rebuildWidgets();
+        } catch (IOException e) {
+            this.reloadMessage = Component.translatable("screen.silentvoicer.reload_failed",
+                    String.valueOf(e.getMessage())).getString();
+            this.reloadMessageIsError = true;
+        }
+    }
+
+    private String shorten(String text, int maxWidth) {
+        if (maxWidth <= 0 || this.font.width(text) <= maxWidth) {
+            return text;
+        }
+        return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 9)) + "...";
     }
 
     @Override

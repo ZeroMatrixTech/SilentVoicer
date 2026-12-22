@@ -44,3 +44,6 @@ replay_*.log
 
 # local development tools (machine-specific)
 /tools/
+
+# Local test/runtime logs
+/logs/
