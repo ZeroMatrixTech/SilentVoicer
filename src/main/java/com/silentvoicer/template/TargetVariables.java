@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.Map;
 
@@ -26,11 +27,13 @@ final class TargetVariables {
         String targetKind = "";
         String targetGeneral = "";
         BlockPos targetPos = null;
+        boolean targetHasCollision = false;
         if (hitResult instanceof BlockHitResult blockHit && hitResult.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = blockHit.getBlockPos();
             BlockState state = player.level().getBlockState(pos);
             Block block = state.getBlock();
             targetPos = pos;
+            targetHasCollision = !CollisionContext.empty().getCollisionShape(state, player.level(), pos).isEmpty();
             targetName = block.getName().getString();
             targetId = BuiltInRegistries.BLOCK.getKey(block).toString();
             targetKind = Component.translatable("screen.silentvoicer.target_kind.block").getString();
@@ -54,12 +57,12 @@ final class TargetVariables {
         values.put("target.x", targetPos == null ? "" : Integer.toString(targetPos.getX()));
         values.put("target.y", targetPos == null ? "" : Integer.toString(targetPos.getY()));
         values.put("target.z", targetPos == null ? "" : Integer.toString(targetPos.getZ()));
-        values.put("target.above", targetPos == null ? "" : aboveCoordinates(targetPos));
+        values.put("target.landing", targetPos == null ? "" : landingCoordinates(targetPos, targetHasCollision));
         values.put("target.general", targetGeneral);
     }
 
-    /** Space-separated coordinates for the block immediately above the target's block. */
-    static String aboveCoordinates(BlockPos pos) {
-        return pos.getX() + " " + (pos.getY() + 1) + " " + pos.getZ();
+    /** Space-separated landing coordinates: one block higher only for collidable block targets. */
+    static String landingCoordinates(BlockPos pos, boolean hasCollision) {
+        return pos.getX() + " " + (pos.getY() + (hasCollision ? 1 : 0)) + " " + pos.getZ();
     }
 }

@@ -69,11 +69,11 @@ class PhraseRendererTest {
     }
 
     @Test
-    void aboveCoordinatesCanBeUsedDirectlyInATeleportCommand() {
+    void landingCoordinatesCanBeUsedDirectlyInATeleportCommand() {
         Phrase phrase = new Phrase("传送到上方", "minecraft:paper", "{target.custom.tp}", PhraseCategory.TARGET,
-                Map.of("tp", new CustomAction("传送到{target.name}", "/tp @s {target.above}", null)));
+                Map.of("tp", new CustomAction("传送到{target.name}", "/tp @s {target.landing}", null)));
         String rendered = PhraseRenderer.render(phrase, Map.of("target.name", "草方块",
-                "target.above", TargetVariables.aboveCoordinates(new net.minecraft.core.BlockPos(-23, 68, 20))));
+                "target.landing", TargetVariables.landingCoordinates(new net.minecraft.core.BlockPos(-23, 68, 20), true)));
         List<CustomShareLinks.Snapshot> snapshots = snapshots(rendered);
         assertEquals(1, snapshots.size());
         assertEquals("/tp @s -23 69 20", snapshots.getFirst().text());
