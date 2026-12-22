@@ -220,7 +220,7 @@
 
 ### 第 6 步：图形化自定义界面和完整游戏内设置
 
-**状态：未实现。** 目标：不再手改 JSON 才能管理短语；所有常用设置和短语编辑都在游戏内完成，保存后下一次打开轮盘即生效（不重启）。
+**状态：部分实现（2026-12-22，最小可用版）。** 已做：设置页“短语管理…”入口；世界/背包标签切换；短语条数/滚动列表；新增、编辑、删除确认、上移/下移；编辑 displayName、icon（文本 ID）、template、category；空字段与 always+target 校验；保存经 `ConfigManager.replacePhrases` 验证后写盘并立即生效。未做：复制、图标 picker、变量说明/插入/样例预览、工作台上下文、完整键盘导航、按键绑定入口、完整设置首页整合。目标仍是不再手改 JSON 才能管理短语（本轮先用手动填字段的编辑页）。
 
 建议划分：
 
@@ -285,3 +285,10 @@
 - 后续界面调整（2026-12-22）：中心恢复“当前选中”标题，目标名称改为黄色下划线，悬停名称显示类型/完整 ID/坐标的原生 tooltip；无目标也允许按 Alt+右键开世界轮盘；新增 `PhraseCategory` 的 `always / target / block / entity` 筛选，旧配置缺分类时自动推断，`always` 引用目标变量在加载校验时报错。
 - 后续文案/空状态/标签说明（2026-12-22）：`context.world` 改为“世界轮盘”、`context.inventory` 改为“背包轮盘”；无可见短语时底部提示“当前条件下没有可用短语”；分类标签 hover 显示分类含义+设置提示；新增 `showCategoryTooltips` 配置与设置页开关。Gson 枚举反序列化改为严格模式，非法 `category` 报错不推断。新增 `ConfigManagerValidationTest` 4 个，JUnit 16 个通过；实机由用户测试。
 - 分类补充实测（2026-12-22）：抬头 `hit=BlockHitResult(MISS)` 仍打开无目标轮盘，中心“当前选中 / 无准星目标”、`全部短语（10）` 且只显示 `always`；对准方块（枯叶堆 `minecraft:leaf_litter`）为 `全部短语（13）= always 10 + target 2 + block 1`、不显示 `实体专用`；中心“当前选中”+黄色下划线名称，悬停 tooltip 为 `类型：方块 / ID：minecraft:leaf_litter / 坐标：-49, 69, 22`；全部短语页行右侧显示 `[通用] / [方块] / [任意目标]`。JUnit 12 个通过（TemplateRenderer 6 + PhraseCategory 3 + 筛选 3）。
+
+
+## 第 6 步最小可用版记录（2026-12-22）
+
+- 新增 PhraseManagerScreen / PhraseEditScreen，设置页入口，ConfigManager.replacePhrases 校验后整体替换并保存。
+- 世界/背包标签、条数、滚动列表、新增、编辑、删除确认、上移/下移；displayName / icon 文本 ID / template / category；不采用图标 picker、变量插入、样例预览。
+- 编译与 16 个 JUnit 通过；实机 UI 待用户测试。

@@ -1,0 +1,167 @@
+package com.silentvoicer.ui;
+
+import com.silentvoicer.config.Phrase;
+import com.silentvoicer.config.PhraseCategory;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.io.IOException;
+
+/** Draft editor for one phrase; only Save writes to the live config. */
+public final class PhraseEditScreen extends Screen {
+    private static final int TEXT_WHITE = 0xFFFFFFFF;
+    private static final int TEXT_DIM = 0xFFB0B0B0;
+    private static final int TEXT_ERROR = 0xFFFF5555;
+
+    private final PhraseManagerScreen parent;
+    private final int index;
+    private final Phrase original;
+    private PhraseCategory category;
+    private EditBox nameBox;
+    private EditBox templateBox;
+    private EditBox iconBox;
+    private int formTop;
+    private int fieldLeft;
+    private int fieldWidth;
+    private String errorMessage;
+
+    public PhraseEditScreen(PhraseManagerScreen parent, int index, Phrase original) {
+        super(Component.translatable(index < 0
+                ? "screen.silentvoicer.phrase_edit.title_new"
+                : "screen.silentvoicer.phrase_edit.title_edit"));
+        this.parent = parent;
+        this.index = index;
+        this.original = original;
+        this.category = original != null ? original.category() : PhraseCategory.ALWAYS;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.fieldWidth = Math.min(420, this.width - 40);
+        this.fieldLeft = (this.width - this.fieldWidth) / 2;
+        this.formTop = Math.max(44, this.height / 2 - 120);
+        String nameValue = this.nameBox != null ? this.nameBox.getValue()
+                : (this.original != null ? this.original.displayName() : "");
+        String templateValue = this.templateBox != null ? this.templateBox.getValue()
+                : (this.original != null ? this.original.template() : "");
+        String iconValue = this.iconBox != null ? this.iconBox.getValue()
+                : (this.original != null ? this.original.icon() : "minecraft:paper");
+
+        this.nameBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 12,
+                this.fieldWidth, 20, Component.translatable("screen.silentvoicer.phrase_edit.name")));
+        this.nameBox.setMaxLength(128);
+        this.nameBox.setValue(nameValue);
+
+        this.templateBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 54,
+                this.fieldWidth, 20, Component.translatable("screen.silentvoicer.phrase_edit.template")));
+        this.templateBox.setMaxLength(4096);
+        this.templateBox.setValue(templateValue);
+
+        this.iconBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 96,
+                this.fieldWidth, 20, Component.translatable("screen.silentvoicer.phrase_edit.icon")));
+        this.iconBox.setMaxLength(128);
+        this.iconBox.setValue(iconValue);
+
+        this.addRenderableWidget(Button.builder(this.categoryLabel(), button -> {
+            this.category = nextCategory(this.category);
+            button.setMessage(this.categoryLabel());
+        }).bounds(this.fieldLeft, this.formTop + 138, this.fieldWidth, 20).build());
+
+        int buttonWidth = 120;
+        int gap = 8;
+        int buttonX = this.width / 2 - (buttonWidth * 2 + gap) / 2;
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.phrase_edit.save"),
+                button -> this.save()).bounds(buttonX, this.formTop + 192, buttonWidth, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.cancel"),
+                button -> this.onClose()).bounds(buttonX + buttonWidth + gap, this.formTop + 192,
+                buttonWidth, 20).build());
+        this.setInitialFocus(this.nameBox);
+    }
+
+    private Component categoryLabel() {
+        return Component.translatable("screen.silentvoicer.phrase_edit.category")
+                .append(Component.literal(": "))
+                .append(Component.translatable(this.category.translationKey()));
+    }
+
+    private static PhraseCategory nextCategory(PhraseCategory current) {
+        PhraseCategory[] values = PhraseCategory.values();
+        return values[(current.ordinal() + 1) % values.length];
+    }
+
+    private void save() {
+        String name = this.nameBox.getValue().trim();
+        String template = this.templateBox.getValue();
+        String icon = this.iconBox.getValue().trim();
+        if (name.isEmpty()) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.name").getString();
+            return;
+        }
+        if (template.isBlank()) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.template").getString();
+            return;
+        }
+        if (icon.isEmpty()) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.icon").getString();
+            return;
+        }
+        Phrase candidate = new Phrase(name, icon, template, this.category);
+        if (candidate.category() == PhraseCategory.ALWAYS && candidate.usesTargetVariables()) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.always_target").getString();
+            return;
+        }
+        try {
+            this.parent.savePhrase(this.index, candidate);
+        } catch (IOException e) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.save",
+                    String.valueOf(e.getMessage())).getString();
+            return;
+        }
+        this.minecraft.gui.setScreen(this.parent);
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(this.parent);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        graphics.fill(0, 0, this.width, this.height, 0xA0000000);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        graphics.centeredText(this.font, this.title, this.width / 2, 14, TEXT_WHITE);
+        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.name", this.formTop);
+        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.template", this.formTop + 42);
+        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.icon", this.formTop + 84);
+        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.category", this.formTop + 126);
+        graphics.text(this.font,
+                Component.translatable(this.category.descriptionKey()).getString(),
+                this.fieldLeft, this.formTop + 164, TEXT_DIM);
+        if (this.errorMessage != null) {
+            graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
+                    this.width / 2, this.formTop + 224, TEXT_ERROR);
+        }
+        graphics.centeredText(this.font,
+                Component.translatable("screen.silentvoicer.phrase_edit.hint").getString(),
+                this.width / 2, this.height - 16, TEXT_DIM);
+    }
+
+    private void drawLabel(GuiGraphicsExtractor graphics, String translationKey, int y) {
+        graphics.text(this.font, Component.translatable(translationKey).getString(), this.fieldLeft, y, TEXT_WHITE);
+    }
+
+    private String shorten(String text, int maxWidth) {
+        if (maxWidth <= 0 || this.font.width(text) <= maxWidth) {
+            return text;
+        }
+        return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 9)) + "...";
+    }
+}

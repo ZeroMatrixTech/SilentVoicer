@@ -43,8 +43,16 @@ public final class SettingsScreen extends Screen {
             ConfigManager.setShowCategoryTooltips(!ConfigManager.get().showCategoryTooltips);
             button.setMessage(this.categoryTooltipsLabel());
         }).bounds(x, top + 124, buttonWidth, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.manage_phrases"),
+                button -> {
+                    if (this.slidersDirty) {
+                        ConfigManager.save();
+                        this.slidersDirty = false;
+                    }
+                    this.minecraft.gui.setScreen(new PhraseManagerScreen(this));
+                }).bounds(x, top + 152, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x, top + 152, buttonWidth, 20).build());
+                .bounds(x, top + 180, buttonWidth, 20).build());
     }
 
     private Component cancelOnDamageLabel() {

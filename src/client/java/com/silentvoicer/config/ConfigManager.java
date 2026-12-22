@@ -100,6 +100,19 @@ public final class ConfigManager {
         return Math.max(0, Math.min(100, value));
     }
 
+    /** Applies an edited phrase list, validating the whole list before mutating the live config. */
+    public static void replacePhrases(WheelContext context, List<Phrase> replacement) throws IOException {
+        if (context == null || replacement == null) {
+            throw new IOException("Wheel context and phrase list are required.");
+        }
+        List<Phrase> copy = List.copyOf(replacement);
+        validatePhrases(copy, context == WheelContext.WORLD ? "wheels.world" : "wheels.inventory");
+        List<Phrase> current = config.phrases(context);
+        current.clear();
+        current.addAll(copy);
+        save();
+    }
+
     public static void save() {
         try {
             Files.createDirectories(configPath.getParent());
