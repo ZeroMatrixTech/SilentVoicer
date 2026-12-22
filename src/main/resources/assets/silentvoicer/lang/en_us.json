@@ -73,5 +73,6 @@
   "screen.silentvoicer.load_failed.settings_line1": "Config load failed: using built-in default phrases for this session.",
   "screen.silentvoicer.load_failed.settings_line2": "Original file untouched; changes are session-only and will not be saved.",
   "screen.silentvoicer.load_failed.settings_line3": "Fix config/silentvoicer.json, then use Reload config or restart.",
-  "screen.silentvoicer.load_failed.session_only": "Config load failed: changes are session-only and will not be saved."
+  "screen.silentvoicer.load_failed.session_only": "Config load failed: changes are session-only and will not be saved.",
+  "screen.silentvoicer.save_failed": "Save failed: %s"
 }

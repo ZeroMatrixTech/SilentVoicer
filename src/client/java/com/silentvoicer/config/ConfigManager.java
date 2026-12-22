@@ -14,9 +14,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.List;
 
 public final class ConfigManager {
@@ -78,14 +82,26 @@ public final class ConfigManager {
         return loadFailed;
     }
 
-    public static void setCancelOnDamage(boolean value) {
+    public static void setCancelOnDamage(boolean value) throws IOException {
+        boolean previous = config.cancelOnDamage;
         config.cancelOnDamage = value;
-        save();
+        try {
+            save();
+        } catch (IOException e) {
+            config.cancelOnDamage = previous;
+            throw e;
+        }
     }
 
-    public static void setShowCategoryTooltips(boolean value) {
+    public static void setShowCategoryTooltips(boolean value) throws IOException {
+        boolean previous = config.showCategoryTooltips;
         config.showCategoryTooltips = value;
-        save();
+        try {
+            save();
+        } catch (IOException e) {
+            config.showCategoryTooltips = previous;
+            throw e;
+        }
     }
 
     public static void setWorldBackdropOpacity(int value) {
@@ -132,22 +148,54 @@ public final class ConfigManager {
         List<Phrase> copy = List.copyOf(replacement);
         validatePhrases(copy, context == WheelContext.WORLD ? "wheels.world" : "wheels.inventory");
         List<Phrase> current = config.phrases(context);
+        List<Phrase> previous = List.copyOf(current);
         current.clear();
         current.addAll(copy);
-        save();
+        try {
+            save();
+        } catch (IOException e) {
+            current.clear();
+            current.addAll(previous);
+            throw e;
+        }
     }
 
-    public static void save() {
+    public static void save() throws IOException {
         if (loadFailed) {
             SilentVoicerClient.LOGGER.warn("Skipped config save: the config failed to load; changes are session-only.");
             return;
         }
         try {
-            Files.createDirectories(configPath.getParent());
-            Files.writeString(configPath, GSON.toJson(config), StandardCharsets.UTF_8);
+            writeConfigAtomically();
             SilentVoicerClient.LOGGER.info("Saved config to {}", configPath);
         } catch (IOException e) {
             SilentVoicerClient.LOGGER.error("Failed to save config to {}", configPath, e);
+            throw e;
+        }
+    }
+
+    private static void writeConfigAtomically() throws IOException {
+        Path parent = configPath.getParent();
+        Path temp = configPath.resolveSibling(configPath.getFileName() + ".tmp");
+        Files.createDirectories(parent);
+        try {
+            Files.writeString(temp, GSON.toJson(config), StandardCharsets.UTF_8);
+            try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.WRITE)) {
+                channel.force(true);
+            }
+            try {
+                Files.move(temp, configPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                SilentVoicerClient.LOGGER.warn("Atomic config move is not supported; falling back to replace: {}", e.getMessage());
+                Files.move(temp, configPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            try {
+                Files.deleteIfExists(temp);
+            } catch (IOException cleanupFailure) {
+                e.addSuppressed(cleanupFailure);
+            }
+            throw e;
         }
     }
 

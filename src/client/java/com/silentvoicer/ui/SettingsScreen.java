@@ -14,8 +14,8 @@ import java.util.function.IntConsumer;
 public final class SettingsScreen extends Screen {
     private final Screen parentScreen;
     private boolean slidersDirty;
-    private String reloadMessage;
-    private boolean reloadMessageIsError;
+    private String statusMessage;
+    private boolean statusMessageIsError;
 
     public SettingsScreen(Screen parentScreen) {
         super(Component.translatable("screen.silentvoicer.settings"));
@@ -40,20 +40,30 @@ public final class SettingsScreen extends Screen {
                 "screen.silentvoicer.inventory_surface_opacity",
                 ConfigManager.get().inventorySurfaceOpacity, ConfigManager::setInventorySurfaceOpacity));
         this.addRenderableWidget(Button.builder(this.cancelOnDamageLabel(), button -> {
-            ConfigManager.setCancelOnDamage(!ConfigManager.get().cancelOnDamage);
-            button.setMessage(this.cancelOnDamageLabel());
+            try {
+                ConfigManager.setCancelOnDamage(!ConfigManager.get().cancelOnDamage);
+                button.setMessage(this.cancelOnDamageLabel());
+                this.statusMessage = null;
+                this.statusMessageIsError = false;
+            } catch (IOException e) {
+                this.showSaveError(e);
+            }
         }).bounds(x, top + 100, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(this.categoryTooltipsLabel(), button -> {
-            ConfigManager.setShowCategoryTooltips(!ConfigManager.get().showCategoryTooltips);
-            button.setMessage(this.categoryTooltipsLabel());
+            try {
+                ConfigManager.setShowCategoryTooltips(!ConfigManager.get().showCategoryTooltips);
+                button.setMessage(this.categoryTooltipsLabel());
+                this.statusMessage = null;
+                this.statusMessageIsError = false;
+            } catch (IOException e) {
+                this.showSaveError(e);
+            }
         }).bounds(x, top + 124, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.manage_phrases"),
                 button -> {
-                    if (this.slidersDirty) {
-                        ConfigManager.save();
-                        this.slidersDirty = false;
+                    if (this.savePendingSliders()) {
+                        this.minecraft.gui.setScreen(new PhraseManagerScreen(this));
                     }
-                    this.minecraft.gui.setScreen(new PhraseManagerScreen(this));
                 }).bounds(x, top + 152, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.reload_config"),
                         button -> this.requestReload()).bounds(x, top + 180, buttonWidth, 20).build());
@@ -85,9 +95,9 @@ public final class SettingsScreen extends Screen {
         this.drawLoadFailureWarning(graphics);
         graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.settings_hint").getString(),
                 this.width / 2, this.height - 30, 0xFFA0A0A0);
-        if (this.reloadMessage != null) {
-            graphics.centeredText(this.font, this.shorten(this.reloadMessage, this.width - 24),
-                    this.width / 2, this.height - 46, this.reloadMessageIsError ? 0xFFFF5555 : 0xFFA0FFA0);
+        if (this.statusMessage != null) {
+            graphics.centeredText(this.font, this.shorten(this.statusMessage, this.width - 24),
+                    this.width / 2, this.height - 46, this.statusMessageIsError ? 0xFFFF5555 : 0xFFA0FFA0);
         }
     }
 
@@ -126,13 +136,13 @@ public final class SettingsScreen extends Screen {
         try {
             ConfigManager.reloadFromDisk();
             this.slidersDirty = false;
-            this.reloadMessage = Component.translatable("screen.silentvoicer.reload_ok").getString();
-            this.reloadMessageIsError = false;
+            this.statusMessage = Component.translatable("screen.silentvoicer.reload_ok").getString();
+            this.statusMessageIsError = false;
             this.rebuildWidgets();
         } catch (IOException e) {
-            this.reloadMessage = Component.translatable("screen.silentvoicer.reload_failed",
+            this.statusMessage = Component.translatable("screen.silentvoicer.reload_failed",
                     String.valueOf(e.getMessage())).getString();
-            this.reloadMessageIsError = true;
+            this.statusMessageIsError = true;
         }
     }
 
@@ -143,11 +153,32 @@ public final class SettingsScreen extends Screen {
         return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 9)) + "...";
     }
 
-    @Override
-    public void onClose() {
-        if (this.slidersDirty) {
+    private boolean savePendingSliders() {
+        if (!this.slidersDirty) {
+            return true;
+        }
+        try {
             ConfigManager.save();
             this.slidersDirty = false;
+            this.statusMessage = null;
+            this.statusMessageIsError = false;
+            return true;
+        } catch (IOException e) {
+            this.showSaveError(e);
+            return false;
+        }
+    }
+
+    private void showSaveError(IOException e) {
+        this.statusMessage = Component.translatable("screen.silentvoicer.save_failed",
+                String.valueOf(e.getMessage())).getString();
+        this.statusMessageIsError = true;
+    }
+
+    @Override
+    public void onClose() {
+        if (!this.savePendingSliders()) {
+            return;
         }
         this.minecraft.gui.setScreen(this.parentScreen);
     }

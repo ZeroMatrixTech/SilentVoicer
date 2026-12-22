@@ -296,3 +296,5 @@
 - 重新读取配置（2026-12-23）：设置页新增“重新读取配置”按钮与成功/失败提示；读取成功才替换内存配置并重建控件，失败保留当前内存配置并响警；未保存滑块改动会先确认。新增 reload 保护测试，JUnit 17 个通过；实机待用户测试。
 
 - 加载失败安全回退（2026-12-23）：ConfigManager 增加 loadFailed；save() 在失败状态跳过并记日志；进入世界聊天警告、设置页三行警告、管理/编辑页底栏会话警告；reloadFromDisk 成功后清除 loadFailed。新增 loadFailed 保护 JUnit，共 18 个通过。实机待用户确认。
+
+- 原子保存与失败回滚（2026-12-23）：ConfigManager.save() 改为同目录临时文件 + fsync + ATOMIC_MOVE（降级普通替换并记 warning），失败抛 IOException 并由 SettingsScreen/PhraseEditScreen/PhraseManagerScreen 显示；短语列表与两个即时开关回滚，滑块保存失败留在设置页可重试。新增 ConfigManagerAtomicSaveTest 2 例，JUnit 20 个通过；实机待用户测试。
