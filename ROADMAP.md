@@ -351,3 +351,4 @@
 - x数量 移出物品链接 hover 范围（2026-12-23）：[物品名] 与 xN 拆成并列 Component。
 - target.general 轻量目标聊天链接（2026-12-23）：方块=名称+灰色ID；LivingEntity=名称+血量/最大血量+灰色ID；SVT 标记 ShowText；可选 AtlasSprite 图标（方块 BlockItem particle sprite；实体刷怪蛋）。JUnit 34 通过；实机待确认。
 - target.general 图标尝试已撤销（草方块粒子纹理不对/树叶灰度未染色）；只保留纯文字 tooltip。
+- 模块化第 1–2 步（2026-12-23）：`ChatLinkCodec`/`ChatLinkContext`/`ChatLinkRegistry` 统一 marker 解析与单入口 `ChatLinkEvents`；`PlayerVariables`/`TargetVariables`/`ItemVariables` 拆分，`TemplateVariables` 只聚合。行为不变；JUnit 35 通过、build 成功。

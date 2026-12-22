@@ -118,6 +118,6 @@ class ItemShareLinksTest {
     @Test
     void messageWithoutValidMarkersIsNotRebuilt() {
         Component message = Component.literal("plain [SV:1:not-valid-b64]");
-        assertTrue(ItemShareLinks.replaceMarkers(message, registries).isEmpty());
+        assertTrue(ChatLinkRegistry.replaceMarkers(message, new ChatLinkContext(registries)).isEmpty());
     }
 }

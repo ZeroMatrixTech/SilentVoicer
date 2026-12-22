@@ -39,7 +39,7 @@ class TargetShareLinksTest {
     void targetMarkerBecomesHoverableNameWithVanillaStyleTooltip() {
         var snapshot = new TargetShareLinks.Snapshot("entity", "minecraft:zombie", "僵尸", 15.5F, 20.0F);
         String marker = TargetShareLinks.encode(snapshot);
-        Optional<Component> replaced = TargetShareLinks.replaceMarkers(Component.literal("看这个 " + marker + "！"));
+        Optional<Component> replaced = ChatLinkRegistry.replaceMarkers(Component.literal("看这个 " + marker + "！"), new ChatLinkContext(null));
         assertTrue(replaced.isPresent());
         assertEquals("看这个 [僵尸]！", replaced.get().getString());
 
@@ -65,14 +65,23 @@ class TargetShareLinksTest {
     void blockTooltipHasNoHealthLine() {
         var snapshot = new TargetShareLinks.Snapshot("block", "minecraft:oak_log", "橡木原木", null, null);
         String marker = TargetShareLinks.encode(snapshot);
-        Component result = TargetShareLinks.replaceMarkers(Component.literal(marker)).orElseThrow();
+        Component result = ChatLinkRegistry.replaceMarkers(Component.literal(marker), new ChatLinkContext(null)).orElseThrow();
         Component tooltip = ((HoverEvent.ShowText) result.toFlatList(Style.EMPTY).getFirst().getStyle().getHoverEvent()).value();
         assertEquals("橡木原木\nminecraft:oak_log", tooltip.getString());
     }
 
 
     @Test
+    void unifiedRegistryLeavesBadItemMarkerAndStillDecodesTargetMarker() {
+        var snapshot = new TargetShareLinks.Snapshot("block", "minecraft:oak_log", "橡木原木", null, null);
+        String targetMarker = TargetShareLinks.encode(snapshot);
+        var replaced = ChatLinkRegistry.replaceMarkers(
+                Component.literal("坏 [SV:1:AAAA] 好 " + targetMarker), new ChatLinkContext(null)).orElseThrow();
+        assertEquals("坏 [SV:1:AAAA] 好 [橡木原木]", replaced.getString());
+    }
+
+    @Test
     void invalidTargetMarkerIsUntouched() {
-        assertFalse(TargetShareLinks.replaceMarkers(Component.literal("bad [SVT:1:AAAA]")).isPresent());
+        assertFalse(ChatLinkRegistry.replaceMarkers(Component.literal("bad [SVT:1:AAAA]"), new ChatLinkContext(null)).isPresent());
     }
 }

@@ -6,9 +6,9 @@ import net.minecraft.network.chat.Component;
 
 import java.util.Optional;
 
-/** Registers parsing of item and world-target share markers in incoming player chat. */
-public final class ItemShareChatEvents {
-    private ItemShareChatEvents() {
+/** Registers the single chat entry point that rebuilds all Silent Voicer link markers. */
+public final class ChatLinkEvents {
+    private ChatLinkEvents() {
     }
 
     public static void register() {
@@ -17,10 +17,8 @@ public final class ItemShareChatEvents {
             if (client.level == null) {
                 return true;
             }
-            Optional<Component> parsed = ItemShareLinks.replaceMarkers(message, client.level.registryAccess());
-            if (parsed.isEmpty()) {
-                parsed = TargetShareLinks.replaceMarkers(message);
-            }
+            Optional<Component> parsed = ChatLinkRegistry.replaceMarkers(message,
+                    new ChatLinkContext(client.level.registryAccess()));
             if (parsed.isEmpty()) {
                 return true;
             }

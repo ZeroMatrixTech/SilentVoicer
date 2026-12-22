@@ -15,17 +15,31 @@ import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** Lightweight world-target snapshots shared in chat and rebuilt as vanilla text hover tooltips. */
-public final class TargetShareLinks {
+public final class TargetShareLinks implements ChatLinkCodec {
+    public static final TargetShareLinks CODEC = new TargetShareLinks();
     public static final String PREFIX = "[SVT:1:";
-    private static final Pattern MARKER = Pattern.compile("\\[SVT:1:([A-Za-z0-9_-]+)]");
     private static final int MAX_PAYLOAD_CHARS = 512;
     private static final Logger LOGGER = LoggerFactory.getLogger("silentvoicer");
 
     private TargetShareLinks() {
+    }
+
+    @Override
+    public String type() {
+        return "SVT";
+    }
+
+    @Override
+    public int version() {
+        return 1;
+    }
+
+    @Override
+    public Optional<Component> decodeMarker(String payload, ChatLinkContext context, Style originalStyle) {
+        Snapshot snapshot = decode(payload);
+        return snapshot == null ? Optional.empty() : Optional.of(link(snapshot, originalStyle));
     }
 
     public record Snapshot(String kind, String id, String name, Float health, Float maxHealth) {
@@ -57,36 +71,6 @@ public final class TargetShareLinks {
             LOGGER.warn("Could not encode shared target", e);
             return "";
         }
-    }
-
-    public static Optional<Component> replaceMarkers(Component message) {
-        if (!message.getString().contains(PREFIX)) {
-            return Optional.empty();
-        }
-        MutableComponent rebuilt = Component.empty();
-        boolean replaced = false;
-        for (Component part : message.toFlatList(Style.EMPTY)) {
-            String text = part.getString();
-            Matcher matcher = MARKER.matcher(text);
-            int last = 0;
-            while (matcher.find()) {
-                if (matcher.start() > last) {
-                    rebuilt.append(Component.literal(text.substring(last, matcher.start())).withStyle(part.getStyle()));
-                }
-                Snapshot snapshot = decode(matcher.group(1));
-                if (snapshot == null) {
-                    rebuilt.append(Component.literal(matcher.group()).withStyle(part.getStyle()));
-                } else {
-                    rebuilt.append(link(snapshot, part.getStyle()));
-                    replaced = true;
-                }
-                last = matcher.end();
-            }
-            if (last < text.length()) {
-                rebuilt.append(Component.literal(text.substring(last)).withStyle(part.getStyle()));
-            }
-        }
-        return replaced ? Optional.of(rebuilt) : Optional.empty();
     }
 
     private static MutableComponent link(Snapshot snapshot, Style originalStyle) {

@@ -1,0 +1,70 @@
+package com.silentvoicer.chat;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Single entry point for all chat-link marker formats. */
+public final class ChatLinkRegistry {
+    private static final List<ChatLinkCodec> CODECS = List.of(ItemShareLinks.CODEC, TargetShareLinks.CODEC);
+    private static final Pattern MARKER = Pattern.compile("\\[([A-Z]{2,8}):(\\d+):([A-Za-z0-9_-]+)]");
+
+    private ChatLinkRegistry() {
+    }
+
+    /**
+     * Rebuilds the message with every valid marker replaced by its link component. Text styles
+     * are copied per flat component; marker text that cannot be decoded is left untouched.
+     */
+    public static Optional<Component> replaceMarkers(Component message, ChatLinkContext context) {
+        if (message.getString().indexOf('[') < 0) {
+            return Optional.empty();
+        }
+        MutableComponent rebuilt = Component.empty();
+        boolean replaced = false;
+        for (Component part : message.toFlatList(Style.EMPTY)) {
+            String text = part.getString();
+            Matcher matcher = MARKER.matcher(text);
+            int last = 0;
+            while (matcher.find()) {
+                if (matcher.start() > last) {
+                    rebuilt.append(Component.literal(text.substring(last, matcher.start())).withStyle(part.getStyle()));
+                }
+                Component decoded = null;
+                Optional<ChatLinkCodec> codec = findCodec(matcher.group(1), matcher.group(2));
+                if (codec.isPresent()) {
+                    try {
+                        decoded = codec.get().decodeMarker(matcher.group(3), context, part.getStyle()).orElse(null);
+                    } catch (RuntimeException ignored) {
+                        // A malformed payload must never break the rest of the chat.
+                    }
+                }
+                if (decoded == null) {
+                    rebuilt.append(Component.literal(matcher.group()).withStyle(part.getStyle()));
+                } else {
+                    rebuilt.append(decoded);
+                    replaced = true;
+                }
+                last = matcher.end();
+            }
+            if (last < text.length()) {
+                rebuilt.append(Component.literal(text.substring(last)).withStyle(part.getStyle()));
+            }
+        }
+        return replaced ? Optional.of(rebuilt) : Optional.empty();
+    }
+
+    private static Optional<ChatLinkCodec> findCodec(String type, String version) {
+        for (ChatLinkCodec codec : CODECS) {
+            if (codec.type().equals(type) && Integer.toString(codec.version()).equals(version)) {
+                return Optional.of(codec);
+            }
+        }
+        return Optional.empty();
+    }
+}

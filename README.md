@@ -327,6 +327,9 @@
 
 - **图标实测后决定取消。** 方块图标使用 item model 的 particle sprite：草方块取到泥土粒子（不是侧面草纹理），橡树树叶是灰度贴图、未经过群系染色所以颜色不对；即使修好 atlas key（`AtlasIds` 映射）仍无法得到理想图标。按你的决定删除 `TargetShareIcons` 与 `IconProvider`，`target.general` 只保留纯文字 tooltip（名称 / 血量 / 灰色 ID）。
 
+
+- **你要求先做模块化第 1、2 步（不改行为）。** 新增 `ChatLinkCodec` / `ChatLinkContext` / `ChatLinkRegistry` 统一 marker 解析，`ItemShareLinks` 与 `TargetShareLinks` 实现同一 codec 接口并删除各自重复的 `replaceMarkers`；`ALLOW_CHAT` 只有一个入口 `ChatLinkEvents`，一个消息里多种 marker 可一起还原。新增 `PlayerVariables` / `TargetVariables` / `ItemVariables` 三个来源类，`TemplateVariables.capture` 只做聚合与冻结。`[SV:1:]` / `[SVT:1:]` 格式、变量值、样式和 256 检查保持不变。新增混合坏物品标记+有效目标标记的 registry 测试；JUnit 35 个通过，build 成功。
+
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。

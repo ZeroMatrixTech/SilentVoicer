@@ -20,21 +20,35 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
 import java.util.zip.Inflater;
 
 /** Client-side item links shared as plain chat text and rebuilt as vanilla ShowItem components. */
-public final class ItemShareLinks {
+public final class ItemShareLinks implements ChatLinkCodec {
+    public static final ItemShareLinks CODEC = new ItemShareLinks();
     public static final String PREFIX = "[SV:1:";
-    private static final Pattern MARKER = Pattern.compile("\\[SV:1:([A-Za-z0-9_-]+)]");
     private static final int MAX_PAYLOAD_CHARS = 512;
     private static final int MAX_JSON_BYTES = 32 * 1024;
     private static final Logger LOGGER = LoggerFactory.getLogger("silentvoicer");
 
     private ItemShareLinks() {
+    }
+
+    @Override
+    public String type() {
+        return "SV";
+    }
+
+    @Override
+    public int version() {
+        return 1;
+    }
+
+    @Override
+    public Optional<Component> decodeMarker(String payload, ChatLinkContext context, Style originalStyle) {
+        ItemStack stack = decodeItem(payload, context.registries());
+        return stack == null ? Optional.empty() : Optional.of(link(stack, originalStyle));
     }
 
     /** Encodes the complete item snapshot (count and components) as a chat-safe marker. */
@@ -68,40 +82,6 @@ public final class ItemShareLinks {
         }
     }
 
-    /**
-     * Rebuilds the message with every valid marker replaced by [hoverable name]. Original styles
-     * are copied per flat component, so the sender name and chat colours stay intact.
-     */
-    public static Optional<Component> replaceMarkers(Component message, HolderLookup.Provider registries) {
-        if (!message.getString().contains(PREFIX)) {
-            return Optional.empty();
-        }
-        MutableComponent rebuilt = Component.empty();
-        boolean replaced = false;
-        for (Component part : message.toFlatList(Style.EMPTY)) {
-            String text = part.getString();
-            Matcher matcher = MARKER.matcher(text);
-            int last = 0;
-            while (matcher.find()) {
-                if (matcher.start() > last) {
-                    rebuilt.append(Component.literal(text.substring(last, matcher.start())).withStyle(part.getStyle()));
-                }
-                ItemStack stack = decode(matcher.group(1), registries);
-                if (stack == null) {
-                    rebuilt.append(Component.literal(matcher.group()).withStyle(part.getStyle()));
-                } else {
-                    rebuilt.append(link(stack, part.getStyle()));
-                    replaced = true;
-                }
-                last = matcher.end();
-            }
-            if (last < text.length()) {
-                rebuilt.append(Component.literal(text.substring(last)).withStyle(part.getStyle()));
-            }
-        }
-        return replaced ? Optional.of(rebuilt) : Optional.empty();
-    }
-
     static String linkLabel(String hoverName) {
         return "[" + hoverName + "]";
     }
@@ -124,7 +104,7 @@ public final class ItemShareLinks {
         return link;
     }
 
-    private static ItemStack decode(String payload, HolderLookup.Provider registries) {
+    private static ItemStack decodeItem(String payload, HolderLookup.Provider registries) {
         ItemStackTemplate template = decodeTemplate(payload, registries);
         if (template == null) {
             return null;
