@@ -317,13 +317,10 @@ public final class WheelScreen extends Screen {
         Rect nameRect = new Rect(cx - nameWidth / 2, nameTop, nameWidth, this.font.lineHeight);
         if (nameRect.contains(mouseX, mouseY)) {
             if (inventory) {
-                graphics.setComponentTooltipForNextFrame(this.font, List.of(
-                        Component.literal(name),
-                        Component.translatable("screen.silentvoicer.item_tooltip.id",
-                                variables.getOrDefault("item.id", "")),
-                        Component.translatable("screen.silentvoicer.item_tooltip.count",
-                                variables.getOrDefault("item.count", ""))
-                ), mouseX, mouseY);
+                ItemStack item = this.variables.hoveredItemSnapshot();
+                if (!item.isEmpty()) {
+                    graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY);
+                }
             } else {
                 String coords = variables.getOrDefault("target.x", "") + ", "
                         + variables.getOrDefault("target.y", "") + ", "

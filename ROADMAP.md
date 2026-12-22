@@ -361,3 +361,4 @@
 - 新增 `{item.custom.<id>}` 与按轮盘上下文限制可插入类（world: player/target；inventory: player/item，recipe 预留）；JUnit 58 通过。
 - 修复 `item.custom_name` 被宽松 `item.custom` 前缀误判为 custom 占位符导致启动配置失败的问题；加回归测试，JUnit 59 通过。
 - 修复背包轮盘中心：按上下文使用 item.name；悬停显示物品名称/ID/数量。
+- 库存中心悬停改为原版 ItemStack tooltip；ScreenMixin 在 overlay 后补 extractDeferredElements。

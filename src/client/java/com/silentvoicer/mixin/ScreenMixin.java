@@ -31,6 +31,9 @@ public abstract class ScreenMixin {
         graphics.extractDeferredElements(OFF_POINTER, OFF_POINTER, delta);
         graphics.requestCursor(CursorTypes.ARROW);
         overlay.renderOverlay(graphics, mouseX, mouseY);
+        // Screen.extractRenderStateWithTooltipAndSubtitles normally does this after extractRenderState.
+        // We cancelled that method, so deferred tooltips set by the overlay (e.g. the item name) need a run here.
+        graphics.extractDeferredElements(mouseX, mouseY, delta);
         ci.cancel();
     }
 }

@@ -11,9 +11,11 @@ import java.util.Map;
 /** Immutable snapshot of all template variables captured when the wheel opens. */
 public final class TemplateVariables {
     private final Map<String, String> values;
+    private final ItemStack hoveredItemSnapshot;
 
-    private TemplateVariables(Map<String, String> values) {
+    private TemplateVariables(Map<String, String> values, ItemStack hoveredItem) {
         this.values = Collections.unmodifiableMap(values);
+        this.hoveredItemSnapshot = hoveredItem == null ? ItemStack.EMPTY : hoveredItem.copy();
     }
 
     /** Captures player position and, when present, the aimed block or entity. */
@@ -27,10 +29,15 @@ public final class TemplateVariables {
         PlayerVariables.putInto(values, player);
         TargetVariables.putInto(values, player, hitResult);
         ItemVariables.putInto(values, hoveredStack, player.level().registryAccess());
-        return new TemplateVariables(values);
+        return new TemplateVariables(values, hoveredStack);
     }
 
     public Map<String, String> asMap() {
         return this.values;
+    }
+
+    /** Read-only inventory snapshot for the vanilla item tooltip; EMPTY for the world wheel. */
+    public ItemStack hoveredItemSnapshot() {
+        return this.hoveredItemSnapshot;
     }
 }

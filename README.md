@@ -19,7 +19,7 @@
 - 每个扇区里图标在名称上方；标签的位置会按扇区几何计算，只有确实放不下时才显示省略号。指针悬停的扇区高亮；高亮会按中心圆半径挖空，与可点击的环形扇区范围一致，不会覆盖中心圆。
 - 轮盘半径为屏幕短边的 34%；不绘制最外圈描边。
 - 四个透明度滑块，按上下文分开（设置页）：**游戏内 · 界面背景不透明度**（默认 30）和**背包界面 · 界面背景不透明度**（默认 30）分别控制两种轮盘背后的全屏暗幕；**游戏内 · 轮盘背景不透明度**（默认 65）和**背包界面 · 轮盘背景不透明度**（默认 65）分别控制两种轮盘扇区与中心圆的底色（0–100；0 时只剩分割线、圆环、文字和图标）。
-- 中心圆形 hub 第一行显示“当前选中”，下面显示准星目标的名称（例如“橡木原木”，**黄色带下划线**）；把鼠标移到名称上会弹出原生悬浮窗，显示名称、类型、完整 ID 和坐标。没有准星目标时第二行显示“无准星目标”；背包轮盘则显示 Alt+左键选中物品的名称（同样黄色带下划线），悬停显示名称、ID 和数量。圆环比上一版再缩小 1px，并改用像素中心绘制，去掉了上下左右各 1px 的毛刺；圆环与八条分割线之间仍留有小间隙。
+- 中心圆形 hub 第一行显示“当前选中”，下面显示准星目标的名称（例如“橡木原木”，**黄色带下划线**）；把鼠标移到名称上会弹出原生悬浮窗，显示名称、类型、完整 ID 和坐标。没有准星目标时第二行显示“无准星目标”；背包轮盘则显示 Alt+左键选中物品的名称（同样黄色带下划线），悬停显示与 `item.general` 相同的原版 ItemStack tooltip。圆环比上一版再缩小 1px，并改用像素中心绘制，去掉了上下左右各 1px 的毛刺；圆环与八条分割线之间仍留有小间隙。
 
 ### 快捷键（可在 选项 → 控制 → 按键绑定 → Silent Voicer 修改）
 
@@ -43,7 +43,7 @@
 - 在自己的背包界面（生存背包或创造模式的分类背包均可）：**按住左 Alt + 左键点击非空物品格**。光标上正拿着物品时不开轮盘，以免和原版拿放逻辑混淆。轮盘会**叠在背包界面之上**，不会关闭或替换背包；轮盘打开时，底层**所有 widget**（搜索框、按钮、物品格等）都不再判定 hover/tooltip，也不会请求 I 形文本光标；`ScreenMixin` 把底层的 renderState/deferredElements 鼠标坐标改为离屏并请求 ARROW 光标，关闭后恢复。创造背包的分类页、滚动与搜索也不会抢输入。 点击轮盘选项/取消关闭 overlay 后，同一次物理点击的 `mouseReleased`（以及按住时的 drag）也会被吞掉，不再落到背包界面。
 - 打开时这次点击被消耗；轮盘显示鼠标指针。世界轮盘会把鼠标放到窗口中心；背包轮盘保持呼出前后的真实鼠标位置不变，不把指针拉回中心。松开左 Alt 不会关闭轮盘。
 - 轮盘打开期间世界继续运行；窗口失焦不会关闭轮盘，也不会被原版的“失焦自动暂停”替换。
-- 中心第一行是“当前选中”，下面是准星目标名称（黄色下划线），鼠标移到名称上会显示详细信息（类型、ID、坐标）；没有准星目标时显示“无准星目标”；背包轮盘中心显示 Alt+左键选中物品的名称，悬停显示名称、ID、数量。取消在轮盘正下靠左的“取消”扇区；点它或按 Esc 会取消并回到打开前的游戏。从背包打开时，取消只收走轮盘，原来的背包仍然打开。选中短语发送后也只收走轮盘，背包继续保持打开。
+- 中心第一行是“当前选中”，下面是准星目标名称（黄色下划线），鼠标移到名称上会显示详细信息（类型、ID、坐标）；没有准星目标时显示“无准星目标”；背包轮盘中心显示 Alt+左键选中物品的名称，悬停显示与 `item.general` 相同的原版 ItemStack tooltip。取消在轮盘正下靠左的“取消”扇区；点它或按 Esc 会取消并回到打开前的游戏。从背包打开时，取消只收走轮盘，原来的背包仍然打开。选中短语发送后也只收走轮盘，背包继续保持打开。
 - 用指针悬停扇区、左键单击选择。取消、返回不会发送消息。
 - 选中普通短语后直接通过原版聊天发送，不经过聊天输入框，不需要按 Enter。
 - 最终文字（包括变量替换后）超过游戏的 256 字符上限时：不发送、不截断，在屏幕底部提示长度；替换后为空也不发送并提示。
@@ -388,7 +388,10 @@
 - **修复 `item.custom_name` 被误判为 custom 占位符。** `item.custom` 前缀判断之前用宽松 `startsWith/has`，把合法的 `{item.custom_name}` 当成了 malformed custom placeholder，导致启动时配置加载失败回退内置默认。现改为精确匹配 `item.custom.<id>` / 裸 `item.custom`（同样适用于 `hasCustomFamilyReference` / 嵌套检测），并加回归测试；真实 run/config 验证可加载。JUnit 59 通过，build 成功。
 
 
-- **修复背包轮盘中心仍显示“无准星目标”。** `drawCenterTargetInfo` 原来固定读 `target.name`；现在按 `WheelContext` 分支：world 仍显示瞄准目标，inventory 使用 Alt+左键槽位的 `item.name`（黄色下划线）并悬停显示 `item.id` / `item.count`。日志确认本次启动配置正常加载。
+- **修复背包轮盘中心仍显示“无准星目标”与 tooltip 不出现（2026-12-23）。** `drawCenterTargetInfo` 按 `WheelContext` 分支：world 仍读 `target.name`，inventory 用 Alt+左键槽位的 `item.name`（黄色下划线）。tooltip 改为 `setTooltipForNextFrame(font, ItemStack, mouseX, mouseY)` 的原版 ItemStack tooltip，与 `item.general` 一致（`TemplateVariables` 保存一份打开时的 ItemStack 副本）。另修正 `ScreenMixin`：在 `overlay.renderOverlay(...)` 后补调 `graphics.extractDeferredElements(mouseX, mouseY, delta)`，否则 overlay 设置的 deferred tooltip 永远没有执行机会。
+
+
+- **库存中心悬停改为原版物品 tooltip（2026-12-23）。** `TemplateVariables` 保留打开背包轮盘时的 ItemStack 快照；`WheelScreen` 的 inventory 分支用 `setTooltipForNextFrame(font, stack, mouseX, mouseY)`，与 `item.general` 一致。修复库存 overlay 中 tooltip 不出现：`ScreenMixin` 在 overlay 渲染后调用 `extractDeferredElements(mouseX, mouseY, delta)`（原版 `Screen.extractRenderStateWithTooltipAndSubtitles` 会在 extractRenderState 后做这步）。移除上一轮的自绘 ID/数量行。
 
 ## 路线图
 

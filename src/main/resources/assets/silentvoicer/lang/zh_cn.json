@@ -109,7 +109,5 @@
   "screen.silentvoicer.phrase_edit.error.too_long": "模板与自定义链接展开后约 %s 字符，超过聊天上限 %s；请缩短后再保存。",
   "screen.silentvoicer.custom_links.insert_item": "插入物品",
   "screen.silentvoicer.custom_links.hint_world": "模板中写 {player.custom.<id>} 或 {target.custom.<id>}；选中后可插入占位符。",
-  "screen.silentvoicer.custom_links.hint_inventory": "模板中写 {player.custom.<id>} 或 {item.custom.<id>}；选中后可插入占位符。",
-  "screen.silentvoicer.item_tooltip.id": "ID：%s",
-  "screen.silentvoicer.item_tooltip.count": "数量：%s"
+  "screen.silentvoicer.custom_links.hint_inventory": "模板中写 {player.custom.<id>} 或 {item.custom.<id>}；选中后可插入占位符。"
 }

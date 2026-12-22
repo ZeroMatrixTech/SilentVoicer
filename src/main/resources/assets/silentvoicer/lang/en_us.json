@@ -109,7 +109,5 @@
   "screen.silentvoicer.phrase_edit.error.too_long": "The template and custom links expand to about %s characters, above the %s-character chat limit. Shorten them before saving.",
   "screen.silentvoicer.custom_links.insert_item": "Insert item",
   "screen.silentvoicer.custom_links.hint_world": "Use {player.custom.<id>} or {target.custom.<id>} in the template; select a row to insert it.",
-  "screen.silentvoicer.custom_links.hint_inventory": "Use {player.custom.<id>} or {item.custom.<id>} in the template; select a row to insert it.",
-  "screen.silentvoicer.item_tooltip.id": "ID: %s",
-  "screen.silentvoicer.item_tooltip.count": "Count: %s"
+  "screen.silentvoicer.custom_links.hint_inventory": "Use {player.custom.<id>} or {item.custom.<id>} in the template; select a row to insert it."
 }
