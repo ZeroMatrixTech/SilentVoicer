@@ -29,7 +29,7 @@ import java.util.Map;
 public final class TemplateVariables {
     private static final String[] ITEM_VARIABLE_KEYS = {
             "item.name", "item.id", "item.count", "item.custom_name",
-            "item.damage", "item.max_damage", "item.enchantments", "item.link"
+            "item.damage", "item.max_damage", "item.enchantments", "item.general"
     };
 
     private final Map<String, String> values;
@@ -101,7 +101,7 @@ public final class TemplateVariables {
         values.put("item.max_damage", maxDamage > 0 ? Integer.toString(maxDamage) : "");
         values.put("item.damage", maxDamage > 0 ? Integer.toString(stack.getDamageValue()) : "");
         values.put("item.enchantments", enchantmentsText(stack));
-        values.put("item.link", ItemShareLinks.encode(stack, registries));
+        values.put("item.general", ItemShareLinks.encode(stack, registries));
     }
 
     private static String enchantmentsText(ItemStack stack) {
