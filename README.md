@@ -59,12 +59,30 @@
 | `{target.id}` | 注册表 ID，如 `minecraft:grass_block`、`minecraft:armor_stand` |
 | `{target.x}` / `{target.y}` / `{target.z}` | 目标所在方块坐标（实体用其所在方块） |
 | `{target.kind}` | `方块` / `实体`（英文界面为 `block` / `entity`） |
+| `{target.general}` | 目标的轻量聊天链接：`[目标名]`；悬停显示名称、血量（生物实体）和灰色 ID（见下节） |
 
 例：`我在 {player.x},{player.y},{player.z}，看到 {target.name}（{target.id}）。` → `我在 -6,65,-8，看到 草方块（minecraft:grass_block）。`
 
 - 未知的 `{...}` 原样保留；已知变量没有值时替换为空字符串。不过 `always` 分类的短语不允许引用 `{target.*}`（见下方分类规则），所以无目标时不会出现空参数。
 - 变量值不会再次展开占位符；其中的换行、控制字符和 `§` 会变成空格。
 - 背包轮盘没有准星目标，只显示 inventory 列表里的 `always` 短语；`{player.*}` 仍可用。背包轮盘打开时还会捕获悬停物品快照（第 3 步，见下节）。
+
+### 目标聊天链接（{target.general}）
+
+`{target.general}` 把世界轮盘打开时准星指向的目标做轻量快照，发到聊天里显示成 AQUA 色的 `[目标名]`。它只记录：
+
+- **方块**：本地化名称、注册表 ID（灰色）
+- **生物实体**（`LivingEntity`）：显示名、当前血量 / 最大血量、注册表 ID（灰色）
+- **非生物实体**：显示名、注册表 ID（灰色），没有血量行
+- 不记录方块状态属性、方块实体数据、容器内容或任何服务端权威数据
+
+悬停时用 `HoverEvent.ShowText` 显示原版风格 tooltip：第一行是名称，有血量的下一行是「生命值：x / y」（英文 Health），最后一行 ID 为灰色。它不会复用原版物品 tooltip 的渲染，因为原版 `ShowEntity` 只有 type/UUID/name，没有血量，也没有通用的方块信息 hover。
+
+**图标（可选）：** 名称行前面会尝试加图标——方块用该方块 BlockItem 的物品模型 particle sprite，带刷怪蛋的实体用其刷怪蛋图标；没有对应图标（如玩家、部分非生物实体）、模型解析失败或资源包缺少 sprite 时直接省略图标，不影响文字 tooltip。图标通过原版 `Component.object(AtlasSprite)` 内联显示。
+
+- 和 `{target.*}` 一样，短语分类不能是 `always`：必须用 `target` / `block` / `entity` 分类
+- 通过聊天标记 `[SVT:1:...]`（压缩 JSON）传递；只有装了本模组的客户端解析，未装模组客户端看到原标记
+- 消息总长仍受 256 字符限制；无目标时变量为空，不会显示
 
 ### 背包物品变量（第 3 步）
 
@@ -301,6 +319,9 @@
 - **你要求 `x数量` 不在链接范围内。** 把链接拆成两个并列 Component：`[物品名]` 保留 AQUA + `HoverEvent.ShowItem`；`x数量` 用原消息样式且无 hover，悬停其后缀不再弹物品 tooltip。`linkLabel` 只返回 `[物品名]`，新增 `countSuffix`；单测改为分别断言。JUnit 29 个通过。
 
 - **试运行通过（2026-12-23，Fabulously Optimized）：** 用不限 Fabric Loader / Fabric API 版本约束的测试 jar 在 Fabulously Optimized 中试运行通过：Minecraft 26.3、Fabric Loader 0.20.1、Fabric API 0.169.0+26.3。`silentvoicer 0.1.0` 正常加载，配置正常创建/保存，聊天物品标记可发送；日志没有 Silent Voicer 相关异常。本次只记试运行结果，不作为 Fabric API 最低版本结论。
+
+
+- **你要求增加 `{target.general}` 目标聊天链接（轻量快照）：** 世界轮盘目标打开时捕获；方块只显示名称 + 灰色 ID；生物实体显示名称 + 血量/最大血量 + 灰色 ID；非生物实体无血量行。新增 `TargetShareLinks`（`[SVT:1:...]` 压缩快照 + `HoverEvent.ShowText`）与 `TargetShareIcons`（可选 AtlasSprite 图标：方块 particle sprite / 实体刷怪蛋；没有则省略）。新增 `TargetShareLinksTest` 5 例，JUnit 34 个通过，build 成功；图标与实机显示待用户确认。
 
 ## 路线图
 

@@ -6,7 +6,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.Optional;
 
-/** Registers parsing of item share markers in incoming player chat. */
+/** Registers parsing of item and world-target share markers in incoming player chat. */
 public final class ItemShareChatEvents {
     private ItemShareChatEvents() {
     }
@@ -18,6 +18,9 @@ public final class ItemShareChatEvents {
                 return true;
             }
             Optional<Component> parsed = ItemShareLinks.replaceMarkers(message, client.level.registryAccess());
+            if (parsed.isEmpty()) {
+                parsed = TargetShareLinks.replaceMarkers(message, TargetShareIcons::iconFor);
+            }
             if (parsed.isEmpty()) {
                 return true;
             }

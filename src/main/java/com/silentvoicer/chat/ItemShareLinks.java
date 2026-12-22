@@ -156,7 +156,7 @@ public final class ItemShareLinks {
         }
     }
 
-    private static byte[] deflate(byte[] input) {
+    static byte[] deflate(byte[] input) {
         Deflater deflater = new Deflater(Deflater.BEST_COMPRESSION, true);
         try {
             deflater.setInput(input);
@@ -176,7 +176,7 @@ public final class ItemShareLinks {
         }
     }
 
-    private static byte[] inflate(byte[] input) {
+    static byte[] inflate(byte[] input) {
         Inflater inflater = new Inflater(true);
         try {
             inflater.setInput(input);

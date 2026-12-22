@@ -319,3 +319,4 @@
 - 聊天物品链接（2026-12-23）：`{item.general}` → `[SV:1:...]`（ItemStackTemplate codec+deflate+base64url）；`ClientReceiveMessageEvents.ALLOW_CHAT` 解码并保留样式，生成 `[名称]` + `HoverEvent.ShowItem`。仅装本模组客户端可见；新 ItemShareLinksTest 4 例，JUnit 28 通过。
 - item.general 堆叠标签（2026-12-23）：可堆叠显示 `[name]xcount`，否则只 `[name]`；`stack.isStackable()`。26.3 潜影箱/收纳袋 stacksTo(1)，不加数量。
 - x数量 移出物品链接 hover 范围（2026-12-23）：[物品名] 与 xN 拆成并列 Component。
+- target.general 轻量目标聊天链接（2026-12-23）：方块=名称+灰色ID；LivingEntity=名称+血量/最大血量+灰色ID；SVT 标记 ShowText；可选 AtlasSprite 图标（方块 BlockItem particle sprite；实体刷怪蛋）。JUnit 34 通过；实机待确认。

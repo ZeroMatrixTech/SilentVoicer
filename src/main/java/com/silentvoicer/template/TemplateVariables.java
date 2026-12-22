@@ -2,12 +2,14 @@ package com.silentvoicer.template;
 
 import net.minecraft.core.BlockPos;
 import com.silentvoicer.chat.ItemShareLinks;
+import com.silentvoicer.chat.TargetShareLinks;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +58,7 @@ public final class TemplateVariables {
         String targetName = "";
         String targetId = "";
         String targetKind = "";
+        String targetGeneral = "";
         BlockPos targetPos = null;
         if (hitResult instanceof BlockHitResult blockHit && hitResult.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = blockHit.getBlockPos();
@@ -65,6 +68,7 @@ public final class TemplateVariables {
             targetName = block.getName().getString();
             targetId = BuiltInRegistries.BLOCK.getKey(block).toString();
             targetKind = Component.translatable("screen.silentvoicer.target_kind.block").getString();
+            targetGeneral = TargetShareLinks.encodeBlock(targetId, targetName);
         } else if (hitResult instanceof EntityHitResult entityHit && hitResult.getType() == HitResult.Type.ENTITY) {
             Entity entity = entityHit.getEntity();
             targetPos = entity.blockPosition();
@@ -72,6 +76,11 @@ public final class TemplateVariables {
             targetName = (customName != null ? customName : entity.getType().getDescription()).getString();
             targetId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
             targetKind = Component.translatable("screen.silentvoicer.target_kind.entity").getString();
+            if (entity instanceof LivingEntity living) {
+                targetGeneral = TargetShareLinks.encodeEntity(targetId, targetName, living.getHealth(), living.getMaxHealth());
+            } else {
+                targetGeneral = TargetShareLinks.encodeEntity(targetId, targetName, null, null);
+            }
         }
         values.put("target.name", targetName);
         values.put("target.id", targetId);
@@ -79,6 +88,7 @@ public final class TemplateVariables {
         values.put("target.x", targetPos == null ? "" : Integer.toString(targetPos.getX()));
         values.put("target.y", targetPos == null ? "" : Integer.toString(targetPos.getY()));
         values.put("target.z", targetPos == null ? "" : Integer.toString(targetPos.getZ()));
+        values.put("target.general", targetGeneral);
         captureItem(values, hoveredStack, player.level().registryAccess());
         return new TemplateVariables(values);
     }
