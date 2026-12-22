@@ -1,6 +1,7 @@
 package com.silentvoicer.ui;
 
 import com.silentvoicer.config.CustomAction;
+import com.silentvoicer.config.WheelContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,7 +27,7 @@ public final class CustomLinkListScreen extends Screen {
     private Button editButton;
     private Button deleteButton;
     private Button insertPlayerButton;
-    private Button insertTargetButton;
+    private Button insertContextButton;
 
     CustomLinkListScreen(PhraseEditScreen parent, LinkedHashMap<String, CustomAction> customs) {
         super(Component.translatable("screen.silentvoicer.custom_links.title"));
@@ -104,9 +105,13 @@ public final class CustomLinkListScreen extends Screen {
                 Component.translatable("screen.silentvoicer.custom_links.insert_player"),
                 button -> this.insertPlaceholder("player.custom."))
                 .bounds(x + (actionWidth + gap) * 3, y, actionWidth, 20).build());
-        this.insertTargetButton = this.addRenderableWidget(Button.builder(
-                Component.translatable("screen.silentvoicer.custom_links.insert_target"),
-                button -> this.insertPlaceholder("target.custom."))
+        WheelContext context = this.parent.wheelContext();
+        boolean inventory = context == WheelContext.INVENTORY;
+        this.insertContextButton = this.addRenderableWidget(Button.builder(
+                Component.translatable(inventory
+                        ? "screen.silentvoicer.custom_links.insert_item"
+                        : "screen.silentvoicer.custom_links.insert_target"),
+                button -> this.insertPlaceholder(context.contextCustomPrefix()))
                 .bounds(x + (actionWidth + gap) * 4, y, actionWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.back"),
                 button -> this.onClose()).bounds(x + (actionWidth + gap) * 5, y, actionWidth, 20).build());
@@ -115,7 +120,7 @@ public final class CustomLinkListScreen extends Screen {
         this.editButton.active = selected;
         this.deleteButton.active = selected;
         this.insertPlayerButton.active = selected;
-        this.insertTargetButton.active = selected;
+        this.insertContextButton.active = selected;
     }
 
     private void select(int index) {
@@ -247,7 +252,9 @@ public final class CustomLinkListScreen extends Screen {
         }
         String footer = this.notice != null
                 ? this.shorten(this.notice, this.width - 24)
-                : this.shorten(Component.translatable("screen.silentvoicer.custom_links.hint").getString(), this.width - 24);
+                : this.shorten(Component.translatable(this.parent.wheelContext() == WheelContext.INVENTORY
+                        ? "screen.silentvoicer.custom_links.hint_inventory"
+                        : "screen.silentvoicer.custom_links.hint_world").getString(), this.width - 24);
         graphics.centeredText(this.font, footer, this.width / 2, this.actionY() - 14,
                 this.notice != null && this.noticeIsError ? TEXT_ERROR : TEXT_DIM);
     }

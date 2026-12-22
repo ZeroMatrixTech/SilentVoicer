@@ -13,4 +13,9 @@ public enum WheelContext {
     public String translationKey() {
         return this.translationKey;
     }
+
+    /** The non-player custom action class inserted in this wheel context. */
+    public String contextCustomPrefix() {
+        return this == WORLD ? "target.custom." : "item.custom.";
+    }
 }

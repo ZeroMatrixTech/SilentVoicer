@@ -358,6 +358,63 @@ class ConfigManagerValidationTest {
         assertTrue(error.getMessage().contains("nested braces around a custom placeholder"), error.getMessage());
     }
 
+
+    @Test
+    void inventoryItemCustomLinkLoadsWithItemVariables() throws IOException {
+        Path file = this.write("custom-item-valid.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [],
+                    "inventory": [
+                      {"displayName":"物品链接","icon":"minecraft:paper","template":"{item.custom.info}",
+                       "category":"always","customs":{"info":{"name":"查看{item.name}",
+                       "text":"/say 我有 {item.name} x{item.count}","hover":"物品信息"}}}
+                    ]
+                  }
+                }
+                """);
+        Phrase loaded = ConfigManager.readAndValidate(file).wheels.inventory.get(0);
+        assertEquals("查看{item.name}", loaded.customs().get("info").name());
+        assertTrue(loaded.usesItemVariables());
+    }
+
+    @Test
+    void inventoryRejectsTargetCustomLinks() throws IOException {
+        Path file = this.write("custom-target-inventory.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [],
+                    "inventory": [
+                      {"displayName":"错类","icon":"minecraft:paper","template":"{target.custom.tp}",
+                       "category":"target","customs":{"tp":{"name":"传送","text":"/tp @s 1 2 3"}}}
+                    ]
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains("target custom links are only available in wheels.world"));
+    }
+
+    @Test
+    void worldRejectsItemCustomLinks() throws IOException {
+        Path file = this.write("custom-item-world.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"错类","icon":"minecraft:paper","template":"{item.custom.info}",
+                       "category":"always","customs":{"info":{"name":"查看","text":"/say hi"}}}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains("item variables"));
+    }
+
     private static void assertError(Path file, String expected) throws IOException {
         IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
         assertTrue(error.getMessage().contains(expected),

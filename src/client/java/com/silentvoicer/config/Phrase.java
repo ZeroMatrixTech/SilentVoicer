@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /** One configurable wheel phrase. */
 public record Phrase(String displayName, String icon, String template, PhraseCategory category,
                     Map<String, CustomAction> customs) {
-    private static final Pattern CUSTOM_REFERENCE = Pattern.compile("\\{(?:player|target)\\.custom\\.([a-z0-9_]+)}");
+    private static final Pattern CUSTOM_REFERENCE = Pattern.compile("\\{(?:player|target|item)\\.custom\\.([a-z0-9_]+)}");
 
     public Phrase(String displayName, String icon, String template) {
         this(displayName, icon, template, null, Map.of());

@@ -102,9 +102,12 @@
   "screen.silentvoicer.custom_link_edit.error.name_long": "显示文字不能超过 %s 个字符。",
   "screen.silentvoicer.custom_link_edit.error.text_long": "点击填入的文字不能超过 %s 个字符。",
   "screen.silentvoicer.custom_link_edit.error.hover_long": "悬停提示不能超过 %s 个字符。",
-  "screen.silentvoicer.custom_link_edit.error.nested": "字段中不能再引用 {player.custom.*} 或 {target.custom.*}。",
+  "screen.silentvoicer.custom_link_edit.error.nested": "字段中不能再引用 {player.custom.*}、{target.custom.*} 或 {item.custom.*}。",
   "screen.silentvoicer.custom_links.insert_blocked": "不能在占位符内部插入；请把光标移到占位符外面。",
   "screen.silentvoicer.custom_link_edit.error.item_world": "物品变量只能在背包轮盘中使用；当前短语属于世界轮盘。",
   "screen.silentvoicer.custom_link_edit.error.target_always": "这里使用了目标变量，不能配合“通用”分类；请先把短语分类改为任意目标、方块或实体。",
-  "screen.silentvoicer.phrase_edit.error.too_long": "模板与自定义链接展开后约 %s 字符，超过聊天上限 %s；请缩短后再保存。"
+  "screen.silentvoicer.phrase_edit.error.too_long": "模板与自定义链接展开后约 %s 字符，超过聊天上限 %s；请缩短后再保存。",
+  "screen.silentvoicer.custom_links.insert_item": "插入物品",
+  "screen.silentvoicer.custom_links.hint_world": "模板中写 {player.custom.<id>} 或 {target.custom.<id>}；选中后可插入占位符。",
+  "screen.silentvoicer.custom_links.hint_inventory": "模板中写 {player.custom.<id>} 或 {item.custom.<id>}；选中后可插入占位符。"
 }

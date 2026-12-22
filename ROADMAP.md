@@ -358,3 +358,4 @@
 - 用户实机最小回归通过（2026-12-23）：两种 custom 短语链接 SVC 还原、悬停、点击填入、传送正常；未合并 main。
 - 新增 `{target.above}`（x (y+1) z）用于传送到目标方块上方一格；测试短语 tp.text 改为 `/tp @s {target.above}`；JUnit 54 通过。
 - `target.landing` 实机确认通过：有碰撞方块 y+1；枯叶堆同坐标；实体原坐标；无异常。
+- 新增 `{item.custom.<id>}` 与按轮盘上下文限制可插入类（world: player/target；inventory: player/item，recipe 预留）；JUnit 58 通过。

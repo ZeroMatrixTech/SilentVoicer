@@ -30,6 +30,7 @@ public final class PhraseRenderer {
             String marker = CustomShareLinks.encode(name, text, hover);
             values.put("player.custom." + entry.getKey(), marker);
             values.put("target.custom." + entry.getKey(), marker);
+            values.put("item.custom." + entry.getKey(), marker);
         }
         return TemplateRenderer.render(phrase.template(), values);
     }

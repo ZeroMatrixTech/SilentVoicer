@@ -143,7 +143,8 @@ public final class PhraseEditScreen extends Screen {
             return false;
         }
         String value = this.templateBox.getValue();
-        return value.contains("{player.custom." + id + "}") || value.contains("{target.custom." + id + "}");
+        return value.contains("{player.custom." + id + "}") || value.contains("{target.custom." + id + "}")
+                || value.contains("{item.custom." + id + "}");
     }
 
     /** Keeps existing template placeholders working when a custom action ID is renamed. */
@@ -153,7 +154,8 @@ public final class PhraseEditScreen extends Screen {
         }
         String value = this.templateBox.getValue();
         value = value.replace("{player.custom." + oldId + "}", "{player.custom." + newId + "}")
-                .replace("{target.custom." + oldId + "}", "{target.custom." + newId + "}");
+                .replace("{target.custom." + oldId + "}", "{target.custom." + newId + "}")
+                .replace("{item.custom." + oldId + "}", "{item.custom." + newId + "}");
         this.templateBox.setValue(value);
     }
 

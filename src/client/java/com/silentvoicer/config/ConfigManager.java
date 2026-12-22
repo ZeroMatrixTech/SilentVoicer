@@ -303,6 +303,10 @@ public final class ConfigManager {
                 throw new IOException(name + "[" + i + "].template is empty.");
             }
             validateCustomActions(phrase, name, i);
+            if (name.equals("wheels.inventory") && phrase.template().contains("{target.custom.")) {
+                throw new IOException(name + "[" + i + "] uses target custom links;"
+                        + " target custom links are only available in wheels.world.");
+            }
             if (phrase.category() == PhraseCategory.ALWAYS && phrase.usesTargetVariables()) {
                 throw new IOException(name + "[" + i + "].category 'always' cannot use target variables;"
                         + " use 'target', 'block' or 'entity'.");
@@ -360,7 +364,7 @@ public final class ConfigManager {
             int close = template.indexOf('}', open + 1);
             if (nextOpen >= 0 && (close < 0 || nextOpen < close)) {
                 String suspected = template.substring(open, close < 0 ? template.length() : close);
-                if (suspected.contains("player.custom") || suspected.contains("target.custom")) {
+                if (suspected.contains("player.custom") || suspected.contains("target.custom") || suspected.contains("item.custom")) {
                     throw new IOException(name + "[" + index + "] has nested braces around a custom placeholder;"
                             + " each custom placeholder must be complete.");
                 }
@@ -369,14 +373,15 @@ public final class ConfigManager {
             }
             if (close < 0) {
                 String tail = template.substring(open);
-                if (tail.contains("player.custom") || tail.contains("target.custom")) {
+                if (tail.contains("player.custom") || tail.contains("target.custom") || tail.contains("item.custom")) {
                     throw new IOException(name + "[" + index + "] has an unclosed custom placeholder.");
                 }
                 break;
             }
             String token = template.substring(open + 1, close);
             cursor = close + 1;
-            if (!token.startsWith("player.custom") && !token.startsWith("target.custom")) {
+            if (!token.startsWith("player.custom") && !token.startsWith("target.custom")
+                && !token.startsWith("item.custom")) {
                 continue;
             }
             String prefix;
@@ -384,9 +389,11 @@ public final class ConfigManager {
                 prefix = "player.custom.";
             } else if (token.startsWith("target.custom.")) {
                 prefix = "target.custom.";
+            } else if (token.startsWith("item.custom.")) {
+                prefix = "item.custom.";
             } else {
                 throw new IOException(name + "[" + index + "] uses malformed custom placeholder {" + token
-                        + "}; expected {player.custom.<id>} or {target.custom.<id>}.");
+                        + "}; expected {player.custom.<id>}, {target.custom.<id>} or {item.custom.<id>}.");
             }
             String id = token.substring(prefix.length());
             if (!CUSTOM_ID.matcher(id).matches()) {
@@ -400,7 +407,8 @@ public final class ConfigManager {
     }
 
     private static void rejectNestedCustom(String value, String at) throws IOException {
-        if (value != null && (value.contains("{player.custom") || value.contains("{target.custom"))) {
+        if (value != null && (value.contains("{player.custom") || value.contains("{target.custom")
+                || value.contains("{item.custom"))) {
             throw new IOException(at + " cannot contain another custom placeholder.");
         }
     }

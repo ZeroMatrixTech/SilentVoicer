@@ -79,4 +79,15 @@ class PhraseRendererTest {
         assertEquals("/tp @s -23 69 20", snapshots.getFirst().text());
     }
 
+    @Test
+    void itemCustomLinkUsesItemSnapshotVariables() {
+        Phrase phrase = new Phrase("物品链接", "minecraft:paper", "{item.custom.info}", PhraseCategory.ALWAYS,
+                Map.of("info", new CustomAction("查看{item.name}", "/say 我有 {item.name} x{item.count}", "物品信息")));
+        String rendered = PhraseRenderer.render(phrase,
+                Map.of("item.name", "橡木原木", "item.count", "64"));
+        List<CustomShareLinks.Snapshot> snapshots = snapshots(rendered);
+        assertEquals(1, snapshots.size());
+        assertEquals(new CustomShareLinks.Snapshot("查看橡木原木", "/say 我有 橡木原木 x64", "物品信息"), snapshots.get(0));
+    }
+
 }
