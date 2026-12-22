@@ -3,6 +3,7 @@ package com.silentvoicer.ui;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
+import com.silentvoicer.config.CustomAction;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -10,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
 
 /** Draft editor for one phrase; only Save writes to the live config. */
 public final class PhraseEditScreen extends Screen {
@@ -21,6 +23,7 @@ public final class PhraseEditScreen extends Screen {
     private final int index;
     private final Phrase original;
     private PhraseCategory category;
+    private final LinkedHashMap<String, CustomAction> customsDraft;
     private EditBox nameBox;
     private EditBox templateBox;
     private EditBox iconBox;
@@ -37,6 +40,9 @@ public final class PhraseEditScreen extends Screen {
         this.index = index;
         this.original = original;
         this.category = original != null ? original.category() : PhraseCategory.ALWAYS;
+        this.customsDraft = original != null
+                ? new LinkedHashMap<>(original.customs())
+                : new LinkedHashMap<>();
     }
 
     @Override
@@ -67,10 +73,16 @@ public final class PhraseEditScreen extends Screen {
         this.iconBox.setMaxLength(128);
         this.iconBox.setValue(iconValue);
 
+        int categoryWidth = (this.fieldWidth - 6) / 2;
         this.addRenderableWidget(Button.builder(this.categoryLabel(), button -> {
             this.category = nextCategory(this.category);
             button.setMessage(this.categoryLabel());
-        }).bounds(this.fieldLeft, this.formTop + 138, this.fieldWidth, 20).build());
+        }).bounds(this.fieldLeft, this.formTop + 138, categoryWidth, 20).build());
+        this.addRenderableWidget(Button.builder(
+                Component.translatable("screen.silentvoicer.phrase_edit.custom_links", this.customsDraft.size()),
+                button -> this.minecraft.gui.setScreen(new CustomLinkListScreen(this, this.customsDraft)))
+                .bounds(this.fieldLeft + categoryWidth + 6, this.formTop + 138,
+                        this.fieldWidth - categoryWidth - 6, 20).build());
 
         int buttonWidth = 120;
         int gap = 8;
@@ -81,6 +93,42 @@ public final class PhraseEditScreen extends Screen {
                 button -> this.onClose()).bounds(buttonX + buttonWidth + gap, this.formTop + 192,
                 buttonWidth, 20).build());
         this.setInitialFocus(this.nameBox);
+    }
+
+
+    LinkedHashMap<String, CustomAction> customsDraft() {
+        return this.customsDraft;
+    }
+
+    /** Inserts {variableName} at the current cursor position of the template box. */
+    void insertCustomPlaceholder(String variableName) {
+        if (this.templateBox == null) {
+            return;
+        }
+        String token = "{" + variableName + "}";
+        String value = this.templateBox.getValue();
+        int cursor = Math.max(0, Math.min(this.templateBox.getCursorPosition(), value.length()));
+        this.templateBox.setValue(value.substring(0, cursor) + token + value.substring(cursor));
+        this.templateBox.setCursorPosition(cursor + token.length());
+    }
+
+    boolean templateReferencesCustomId(String id) {
+        if (this.templateBox == null) {
+            return false;
+        }
+        String value = this.templateBox.getValue();
+        return value.contains("{player.custom." + id + "}") || value.contains("{target.custom." + id + "}");
+    }
+
+    /** Keeps existing template placeholders working when a custom action ID is renamed. */
+    void replaceCustomPlaceholderId(String oldId, String newId) {
+        if (this.templateBox == null) {
+            return;
+        }
+        String value = this.templateBox.getValue();
+        value = value.replace("{player.custom." + oldId + "}", "{player.custom." + newId + "}")
+                .replace("{target.custom." + oldId + "}", "{target.custom." + newId + "}");
+        this.templateBox.setValue(value);
     }
 
     private Component categoryLabel() {
@@ -110,7 +158,8 @@ public final class PhraseEditScreen extends Screen {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.icon").getString();
             return;
         }
-        Phrase candidate = new Phrase(name, icon, template, this.category);
+        Phrase candidate = new Phrase(name, icon, template, this.category,
+                new LinkedHashMap<>(this.customsDraft));
         if (candidate.category() == PhraseCategory.ALWAYS && candidate.usesTargetVariables()) {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.always_target").getString();
             return;

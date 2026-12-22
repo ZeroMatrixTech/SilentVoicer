@@ -1,6 +1,7 @@
 package com.silentvoicer.config;
 
 import com.google.gson.Gson;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,4 +39,16 @@ class PhraseCategoryTest {
         Phrase phrase = new Phrase("x", "minecraft:paper", "{target.name}", PhraseCategory.BLOCK);
         assertTrue(new Gson().toJson(phrase).contains("\"category\":\"block\""));
     }
+    @Test
+    void customsSurviveGsonRoundTrip() {
+        Phrase phrase = new Phrase("x", "minecraft:paper", "{player.custom.help}", PhraseCategory.ALWAYS,
+                Map.of("help", new CustomAction("帮助", "/help", "提示")));
+        Gson gson = new Gson();
+        String json = gson.toJson(phrase);
+        assertTrue(json.contains("\"customs\""));
+        Phrase decoded = gson.fromJson(json, Phrase.class);
+        assertEquals(phrase.customs(), decoded.customs());
+        assertEquals("提示", decoded.customs().get("help").hover());
+    }
+
 }

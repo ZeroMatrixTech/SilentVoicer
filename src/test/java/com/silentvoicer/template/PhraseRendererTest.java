@@ -1,0 +1,57 @@
+package com.silentvoicer.template;
+
+import com.silentvoicer.chat.CustomShareLinks;
+import com.silentvoicer.config.CustomAction;
+import com.silentvoicer.config.Phrase;
+import com.silentvoicer.config.PhraseCategory;
+import net.minecraft.SharedConstants;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PhraseRendererTest {
+    private static final Pattern MARKER = Pattern.compile("\\[SVC:1:([A-Za-z0-9_-]+)]");
+
+    @Test
+    void resolvesMultipleCustomActionsWithContextVariables() {
+        Map<String, CustomAction> customs = new LinkedHashMap<>();
+        customs.put("help", new CustomAction("帮助", "/help", "玩家帮助"));
+        customs.put("tp", new CustomAction("传送到{target.name}", "/tp @s {target.x} {target.y} {target.z}", "去{target.name}"));
+        Phrase phrase = new Phrase("快捷动作", "minecraft:paper", "{player.custom.help} / {target.custom.tp}",
+                PhraseCategory.TARGET, customs);
+        Map<String, String> vars = Map.of(
+                "target.name", "猪", "target.x", "5", "target.y", "65", "target.z", "6");
+        String rendered = PhraseRenderer.render(phrase, vars);
+        List<CustomShareLinks.Snapshot> snapshots = snapshots(rendered);
+        assertEquals(2, snapshots.size());
+        assertEquals(new CustomShareLinks.Snapshot("帮助", "/help", "玩家帮助"), snapshots.get(0));
+        assertEquals(new CustomShareLinks.Snapshot("传送到猪", "/tp @s 5 65 6", "去猪"), snapshots.get(1));
+        assertTrue(rendered.length() <= SharedConstants.MAX_CHAT_LENGTH,
+                "rendered length exceeds chat limit: " + rendered.length());
+    }
+
+    @Test
+    void ordinaryTemplateWithoutCustomsIsUnchanged() {
+        Phrase phrase = new Phrase("x", "minecraft:paper", "看到{target.name}。", PhraseCategory.TARGET);
+        assertEquals("看到牛。", PhraseRenderer.render(phrase, Map.of("target.name", "牛")));
+        assertEquals("看到{target.name}。", PhraseRenderer.render(phrase, Map.of()));
+    }
+
+    private static List<CustomShareLinks.Snapshot> snapshots(String rendered) {
+        List<CustomShareLinks.Snapshot> result = new ArrayList<>();
+        Matcher matcher = MARKER.matcher(rendered);
+        while (matcher.find()) {
+            result.add(CustomShareLinks.decode(matcher.group(1)));
+        }
+        assertTrue(rendered.contains("[SVC:1:"));
+        return result;
+    }
+}

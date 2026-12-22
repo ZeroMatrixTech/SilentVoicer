@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 /** Single entry point for all chat-link marker formats. */
 public final class ChatLinkRegistry {
-    private static final List<ChatLinkCodec> CODECS = List.of(ItemShareLinks.CODEC, TargetShareLinks.CODEC);
+    private static final List<ChatLinkCodec> CODECS = List.of(ItemShareLinks.CODEC, TargetShareLinks.CODEC, CustomShareLinks.CODEC);
     private static final Pattern MARKER = Pattern.compile("\\[([A-Z]{2,8}):(\\d+):([A-Za-z0-9_-]+)]");
 
     private ChatLinkRegistry() {

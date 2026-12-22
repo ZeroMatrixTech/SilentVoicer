@@ -82,6 +82,32 @@
 - 通过聊天标记 `[SVT:1:...]`（压缩 JSON）传递；只有装了本模组的客户端解析，未装模组客户端看到原标记
 - 消息总长仍受 256 字符限制；无目标时变量为空，不会显示
 
+### 自定义动作链接（`feature/custom-action-links` 分支预览）
+
+> 此功能在 `feature/custom-action-links` 分支，尚未合并 `main`。
+
+短语可以按 ID 定义多个自定义动作：
+
+```json
+"template": "{player.custom.help} / {target.custom.tp}",
+"category": "target",
+"customs": {
+  "help": {"name": "帮助", "text": "/help"},
+  "tp": {"name": "传送到{target.name}", "text": "/tp @s {target.x} {target.y} {target.z}", "hover": "左键点击将传送命令填入聊天框"}
+}
+```
+
+- 只有带 ID 的 `{player.custom.<id>}` / `{target.custom.<id>}`；不带 ID 的 `{player.custom}` / `{target.custom}` 是无效写法
+- ID 为 1–32 个小写字母、数字或下划线；`name`（显示文字，≤64 字符）和 `text`（点击填入的文本，≤256 字符）必填，`hover`（≤512 字符）可选
+- 同一模板可放多个同级的 custom 占位符；相同 ID 多次出现就是相同链接。模板引用了不存在的 ID 会在保存/加载校验时报错
+- `name` / `text` / `hover` 里可以引用普通快照变量（只展开一层，如 `{target.x}`）；不能再引用 `{player.custom.*}` / `{target.custom.*}`（禁止递归）
+- 被引用的 custom 字段也参与现有上下文校验：字段里出现 `{target.*}` 时分类不能是 `always`；`wheels.world` 的字段里不能用 `{item.*}`
+- 发送端会为每个动作生成 `[SVC:1:...]` 压缩快照标记；接收端重建 AQUA 色 `[显示文字]`，`HoverEvent.ShowText` + `ClickEvent.SuggestCommand(text)`
+- 左键只是把 `text` 填入聊天栏，不自动执行；悬停显示自定义 hover（如有）、系统提示、灰色的填入文字和“不会自动执行；按 Enter 发送。”
+- 只有装了 Silent Voicer 的客户端能还原；普通客户端看到 `[SVC:1:...]` 原标记。最终消息仍受 256 字符限制，多个链接都会计入
+
+**编辑器：** 在短语编辑页点「自定义链接（N）…」进入列表；列表可新增、编辑、删除、选择一行后「插入玩家 / 插入目标」把占位符插到模板输入框光标处。单项编辑页填写 ID、显示文字、点击填入的文字、可选悬停提示。删除仍被模板引用的动作会被阻止；修改 ID 时模板里对应的占位符也会同步更新。所有修改只属于短语草稿：在短语编辑页点保存才写入配置，取消则全部丢弃。
+
 ### 背包物品变量（第 3 步）
 
 在背包轮盘成功打开时（点击的是**非空悬停槽位**），捕获该槽位 `ItemStack` 的一份拷贝作为快照；之后槽位变化不影响已打开的轮盘。空槽位仍不能打开轮盘。
@@ -329,6 +355,9 @@
 
 
 - **你要求先做模块化第 1、2 步（不改行为）。** 新增 `ChatLinkCodec` / `ChatLinkContext` / `ChatLinkRegistry` 统一 marker 解析，`ItemShareLinks` 与 `TargetShareLinks` 实现同一 codec 接口并删除各自重复的 `replaceMarkers`；`ALLOW_CHAT` 只有一个入口 `ChatLinkEvents`，一个消息里多种 marker 可一起还原。新增 `PlayerVariables` / `TargetVariables` / `ItemVariables` 三个来源类，`TemplateVariables.capture` 只做聚合与冻结。`[SV:1:]` / `[SVT:1:]` 格式、变量值、样式和 256 检查保持不变。新增混合坏物品标记+有效目标标记的 registry 测试；JUnit 35 个通过，build 成功。
+
+
+- **分支 `feature/custom-action-links`：自定义动作链接（未合并 main）。** 新增 `CustomAction` 与 `Phrase.customs`（兼容旧配置，缺省空 map）；新增 `[SVC:1:...]` `CustomShareLinks`（AQUA `[name]` + `ClickEvent.SuggestCommand(text)` + `HoverEvent.ShowText`，左键只填入聊天栏）；`PhraseRenderer` 把 custom 字段按快照渲染并注入 `{player.custom.<id>}`/`{target.custom.<id>}`。ConfigManager 校验 ID、必填/长度、引用存在、禁止递归、target/item 上下文；新增自定义链接列表/编辑屏幕，并在短语编辑页加入口及草稿 map。新增 CustomShareLinksTest、PhraseRendererTest 与 5 个校验用例，JUnit 47 个通过，build 成功；实机 UI/点击效果待用户确认。
 
 ## 路线图
 

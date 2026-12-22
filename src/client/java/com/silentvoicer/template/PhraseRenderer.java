@@ -1,0 +1,35 @@
+package com.silentvoicer.template;
+
+import com.silentvoicer.chat.CustomShareLinks;
+import com.silentvoicer.config.CustomAction;
+import com.silentvoicer.config.Phrase;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Renders a phrase template, resolving each custom action into its SVC marker. */
+public final class PhraseRenderer {
+    private PhraseRenderer() {
+    }
+
+    public static String render(Phrase phrase, TemplateVariables variables) {
+        return render(phrase, variables.asMap());
+    }
+
+    public static String render(Phrase phrase, Map<String, String> variables) {
+        if (phrase.customs().isEmpty()) {
+            return TemplateRenderer.render(phrase.template(), variables);
+        }
+        Map<String, String> values = new HashMap<>(variables);
+        for (Map.Entry<String, CustomAction> entry : phrase.customs().entrySet()) {
+            CustomAction action = entry.getValue();
+            String name = TemplateRenderer.render(action.name(), variables);
+            String text = TemplateRenderer.render(action.text(), variables);
+            String hover = action.hover() == null ? null : TemplateRenderer.render(action.hover(), variables);
+            String marker = CustomShareLinks.encode(name, text, hover);
+            values.put("player.custom." + entry.getKey(), marker);
+            values.put("target.custom." + entry.getKey(), marker);
+        }
+        return TemplateRenderer.render(phrase.template(), values);
+    }
+}

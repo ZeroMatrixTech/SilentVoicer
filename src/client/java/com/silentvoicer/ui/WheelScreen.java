@@ -5,7 +5,7 @@ import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
 import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.input.WheelController;
-import com.silentvoicer.template.TemplateRenderer;
+import com.silentvoicer.template.PhraseRenderer;
 import com.silentvoicer.template.TemplateVariables;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
@@ -210,7 +210,7 @@ public final class WheelScreen extends Screen {
     }
 
     private void usePhrase(Phrase phrase) {
-        String text = TemplateRenderer.render(phrase.template(), this.variables.asMap());
+        String text = PhraseRenderer.render(phrase, this.variables);
         if (text.isBlank()) {
             this.errorMessage = Component.translatable("screen.silentvoicer.empty_after_variables").getString();
             return;

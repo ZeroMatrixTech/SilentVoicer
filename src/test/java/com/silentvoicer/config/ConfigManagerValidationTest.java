@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -85,6 +86,7 @@ class ConfigManagerValidationTest {
         SilentVoicerConfig loaded = ConfigManager.readAndValidate(file);
         assertEquals(PhraseCategory.TARGET, loaded.wheels.world.get(0).category());
         assertEquals(PhraseCategory.ALWAYS, loaded.wheels.world.get(1).category());
+        assertTrue(loaded.wheels.world.get(0).customs().isEmpty());
         assertTrue(loaded.showCategoryTooltips);
     }
 
@@ -222,4 +224,108 @@ class ConfigManagerValidationTest {
         SilentVoicerConfig loaded = ConfigManager.readAndValidate(inventoryFile);
         assertTrue(loaded.wheels.inventory.get(0).usesItemVariables());
     }
+    @Test
+    void customActionsLoadWithTheirNamedFields() throws IOException {
+        Path file = this.write("custom-valid.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"动作","icon":"minecraft:paper",
+                       "template":"{target.custom.tp} 和 {player.custom.help}","category":"target",
+                       "customs":{
+                         "tp":{"name":"传送到{target.name}","text":"/tp @s {target.x} {target.y} {target.z}","hover":"去{target.name}"},
+                         "help":{"name":"帮助","text":"/help"}
+                       }}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        Phrase loaded = ConfigManager.readAndValidate(file).wheels.world.get(0);
+        assertEquals(Map.of("tp", new CustomAction("传送到{target.name}",
+                        "/tp @s {target.x} {target.y} {target.z}", "去{target.name}"),
+                "help", new CustomAction("帮助", "/help")), loaded.customs());
+    }
+
+    @Test
+    void customPlaceholderMustReferenceAnExistingId() throws IOException {
+        Path file = this.write("custom-unknown.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"坏引用","icon":"minecraft:paper",
+                       "template":"{player.custom.missing}","category":"always",
+                       "customs":{"help":{"name":"帮助","text":"/help"}}}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains("undefined custom link 'missing'"));
+    }
+
+    @Test
+    void targetVariablesInsideReferencedCustomFieldsStillRequireTargetCategory() throws IOException {
+        Path file = this.write("custom-target-hidden.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"隐藏目标变量","icon":"minecraft:paper",
+                       "template":"{player.custom.help}","category":"always",
+                       "customs":{"help":{"name":"帮助","text":"去{target.x}"}}}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains("target variables"));
+        assertTrue(error.getMessage().contains("always"));
+    }
+
+    @Test
+    void itemVariablesInsideCustomFieldsRemainInventoryOnly() throws IOException {
+        Path file = this.write("custom-item-world.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"坏物品变量","icon":"minecraft:paper",
+                       "template":"{player.custom.help}","category":"always",
+                       "customs":{"help":{"name":"帮助","text":"{item.name}"}}}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains("item variables"));
+    }
+
+    @Test
+    void malformedCustomDefinitionsAreRejected() throws IOException {
+        String base = "{\"schemaVersion\":1,\"wheels\":{\"world\":[{\"displayName\":\"x\",\"icon\":\"minecraft:paper\","
+                + "\"template\":%s,\"category\":\"always\",\"customs\":%s}],\"inventory\":[]}}";
+        String help = "{\"help\":{\"name\":\"帮助\",\"text\":\"/help\"}}";
+        assertError(this.write("custom-bare.json", base.formatted("\"{player.custom}\"", help)), "malformed custom placeholder");
+        assertError(this.write("custom-nested.json", base.formatted("\"{player.custom.help}\"",
+                "{\"help\":{\"name\":\"帮助\",\"text\":\"/say {player.custom.help}\"}}")), "another custom placeholder");
+        assertError(this.write("custom-empty-name.json", base.formatted("\"{player.custom.help}\"",
+                "{\"help\":{\"name\":\" \",\"text\":\"/help\"}}")), "name is empty");
+        assertError(this.write("custom-invalid-id.json", base.formatted("\"{player.custom.help}\"",
+                "{\"Help\":{\"name\":\"帮助\",\"text\":\"/help\"}}")), "invalid id");
+        assertError(this.write("custom-missing-text.json", base.formatted("\"{player.custom.help}\"",
+                "{\"help\":{\"name\":\"帮助\"}}")), "text is empty");
+    }
+
+    private static void assertError(Path file, String expected) throws IOException {
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains(expected),
+                "Expected error containing '" + expected + "', got: " + error.getMessage());
+    }
+
 }

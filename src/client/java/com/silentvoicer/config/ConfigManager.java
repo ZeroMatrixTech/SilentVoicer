@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonDeserializer;
 import com.silentvoicer.SilentVoicerClient;
+import com.silentvoicer.chat.CustomShareLinks;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -22,6 +23,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class ConfigManager {
     private static final Gson GSON = new GsonBuilder()
@@ -43,6 +47,8 @@ public final class ConfigManager {
             .create();
     private static final String FILE_NAME = "silentvoicer.json";
     private static final String DEFAULT_RESOURCE = "/assets/silentvoicer/default_config.json";
+    private static final Pattern CUSTOM_ID = Pattern.compile("[a-z0-9_]{1,32}");
+    private static final Pattern BRACED_TOKEN = Pattern.compile("\\{([^{}]*)}");
 
     private static SilentVoicerConfig config = new SilentVoicerConfig();
     private static Path configPath;
@@ -297,6 +303,7 @@ public final class ConfigManager {
             if (phrase.template() == null || phrase.template().isBlank()) {
                 throw new IOException(name + "[" + i + "].template is empty.");
             }
+            validateCustomActions(phrase, name, i);
             if (phrase.category() == PhraseCategory.ALWAYS && phrase.usesTargetVariables()) {
                 throw new IOException(name + "[" + i + "].category 'always' cannot use target variables;"
                         + " use 'target', 'block' or 'entity'.");
@@ -307,4 +314,75 @@ public final class ConfigManager {
             }
         }
     }
+
+    private static void validateCustomActions(Phrase phrase, String name, int index) throws IOException {
+        String where = name + "[" + index + "].customs";
+        Map<String, CustomAction> customs = phrase.customs();
+        for (Map.Entry<String, CustomAction> entry : customs.entrySet()) {
+            String id = entry.getKey();
+            String at = where + "." + id;
+            if (id == null || !CUSTOM_ID.matcher(id).matches()) {
+                throw new IOException(where + " has an invalid id; expected 1-32 lowercase letters, digits or underscores.");
+            }
+            CustomAction action = entry.getValue();
+            if (action == null) {
+                throw new IOException(at + " is null.");
+            }
+            if (action.name() == null || action.name().isBlank()) {
+                throw new IOException(at + ".name is empty.");
+            }
+            if (action.text() == null || action.text().isBlank()) {
+                throw new IOException(at + ".text is empty.");
+            }
+            if (action.name().length() > CustomShareLinks.MAX_NAME_LENGTH) {
+                throw new IOException(at + ".name is longer than " + CustomShareLinks.MAX_NAME_LENGTH + " characters.");
+            }
+            if (action.text().length() > CustomShareLinks.MAX_TEXT_LENGTH) {
+                throw new IOException(at + ".text is longer than " + CustomShareLinks.MAX_TEXT_LENGTH + " characters.");
+            }
+            if (action.hover() != null && action.hover().length() > CustomShareLinks.MAX_HOVER_LENGTH) {
+                throw new IOException(at + ".hover is longer than " + CustomShareLinks.MAX_HOVER_LENGTH + " characters.");
+            }
+            rejectNestedCustom(action.name(), at + ".name");
+            rejectNestedCustom(action.text(), at + ".text");
+            if (action.hover() != null) {
+                rejectNestedCustom(action.hover(), at + ".hover");
+            }
+        }
+        Matcher matcher = BRACED_TOKEN.matcher(phrase.template());
+        while (matcher.find()) {
+            String token = matcher.group(1);
+            if (!token.startsWith("player.custom") && !token.startsWith("target.custom")) {
+                continue;
+            }
+            String prefix;
+            if (token.startsWith("player.custom.")) {
+                prefix = "player.custom.";
+            } else if (token.startsWith("target.custom.")) {
+                prefix = "target.custom.";
+            } else {
+                throw new IOException(name + "[" + index + "] uses malformed custom placeholder {" + token
+                        + "}; expected {player.custom.<id>} or {target.custom.<id>}.");
+            }
+            String id = token.substring(prefix.length());
+            if (!CUSTOM_ID.matcher(id).matches()) {
+                throw new IOException(name + "[" + index + "] uses invalid custom link id '" + id
+                        + "'; expected 1-32 lowercase letters, digits or underscores.");
+            }
+            if (!customs.containsKey(id)) {
+                throw new IOException(name + "[" + index + "] references undefined custom link '" + id + "'.");
+            }
+        }
+    }
+
+    private static void rejectNestedCustom(String value, String at) throws IOException {
+        Matcher matcher = BRACED_TOKEN.matcher(value);
+        while (matcher.find()) {
+            String token = matcher.group(1);
+            if (token.startsWith("player.custom") || token.startsWith("target.custom")) {
+                throw new IOException(at + " cannot contain another custom placeholder.");
+            }
+        }
+    }
+
 }
