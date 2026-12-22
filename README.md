@@ -384,6 +384,9 @@
 
 - **`item.custom` 与按轮盘上下文限制插入类（2026-12-23）。** 新增 `{item.custom.<id>}`，`PhraseRenderer` 同时注入 player/target/item 三种 custom 值；配置校验接受三种前缀，并拒绝 inventory 的 `target.custom`（world 的 `item.custom` 由已有 item 变量校验拒绝）。编辑器按 `WheelContext`：world 显示「插入玩家 / 插入目标」，inventory 显示「插入玩家 / 插入物品」（recipe 留待以后）。确认背包物品快照来自 Alt+左键事件坐标的 `getHoveredSlot`，不是后续鼠标悬停。本地 `wheels.inventory` 新增「物品自定义」测试短语。新增 4 个测试，JUnit 58 通过，build 成功。
 
+
+- **修复 `item.custom_name` 被误判为 custom 占位符。** `item.custom` 前缀判断之前用宽松 `startsWith/has`，把合法的 `{item.custom_name}` 当成了 malformed custom placeholder，导致启动时配置加载失败回退内置默认。现改为精确匹配 `item.custom.<id>` / 裸 `item.custom`（同样适用于 `hasCustomFamilyReference` / 嵌套检测），并加回归测试；真实 run/config 验证可加载。JUnit 59 通过，build 成功。
+
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。

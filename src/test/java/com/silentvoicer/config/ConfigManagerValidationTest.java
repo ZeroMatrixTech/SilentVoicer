@@ -415,6 +415,24 @@ class ConfigManagerValidationTest {
         assertTrue(error.getMessage().contains("item variables"));
     }
 
+    @Test
+    void itemCustomNameVariableIsNotMistakenForCustomPlaceholder() throws IOException {
+        Path file = this.write("item-custom-name-variable.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [],
+                    "inventory": [
+                      {"displayName":"物品信息","icon":"minecraft:name_tag",
+                       "template":"自定义名={item.custom_name}","category":"always"}
+                    ]
+                  }
+                }
+                """);
+        SilentVoicerConfig loaded = ConfigManager.readAndValidate(file);
+        assertTrue(loaded.wheels.inventory.get(0).usesItemVariables());
+    }
+
     private static void assertError(Path file, String expected) throws IOException {
         IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
         assertTrue(error.getMessage().contains(expected),

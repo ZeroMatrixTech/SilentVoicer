@@ -303,7 +303,7 @@ public final class ConfigManager {
                 throw new IOException(name + "[" + i + "].template is empty.");
             }
             validateCustomActions(phrase, name, i);
-            if (name.equals("wheels.inventory") && phrase.template().contains("{target.custom.")) {
+            if (name.equals("wheels.inventory") && Pattern.compile("\\{target\\.custom\\.[a-z0-9_]+}").matcher(phrase.template()).find()) {
                 throw new IOException(name + "[" + i + "] uses target custom links;"
                         + " target custom links are only available in wheels.world.");
             }
@@ -364,7 +364,7 @@ public final class ConfigManager {
             int close = template.indexOf('}', open + 1);
             if (nextOpen >= 0 && (close < 0 || nextOpen < close)) {
                 String suspected = template.substring(open, close < 0 ? template.length() : close);
-                if (suspected.contains("player.custom") || suspected.contains("target.custom") || suspected.contains("item.custom")) {
+                if (hasCustomFamilyReference(suspected)) {
                     throw new IOException(name + "[" + index + "] has nested braces around a custom placeholder;"
                             + " each custom placeholder must be complete.");
                 }
@@ -373,15 +373,14 @@ public final class ConfigManager {
             }
             if (close < 0) {
                 String tail = template.substring(open);
-                if (tail.contains("player.custom") || tail.contains("target.custom") || tail.contains("item.custom")) {
+                if (hasCustomFamilyReference(tail)) {
                     throw new IOException(name + "[" + index + "] has an unclosed custom placeholder.");
                 }
                 break;
             }
             String token = template.substring(open + 1, close);
             cursor = close + 1;
-            if (!token.startsWith("player.custom") && !token.startsWith("target.custom")
-                && !token.startsWith("item.custom")) {
+            if (!isCustomFamilyToken(token)) {
                 continue;
             }
             String prefix;
@@ -406,9 +405,23 @@ public final class ConfigManager {
         }
     }
 
+    private static boolean hasCustomFamilyReference(String text) {
+        if (text == null) {
+            return false;
+        }
+        return text.contains("{player.custom.") || text.contains("{player.custom}")
+                || text.contains("{target.custom.") || text.contains("{target.custom}")
+                || text.contains("{item.custom.") || text.contains("{item.custom}");
+    }
+
+    private static boolean isCustomFamilyToken(String token) {
+        return token.equals("player.custom") || token.startsWith("player.custom.")
+                || token.equals("target.custom") || token.startsWith("target.custom.")
+                || token.equals("item.custom") || token.startsWith("item.custom.");
+    }
+
     private static void rejectNestedCustom(String value, String at) throws IOException {
-        if (value != null && (value.contains("{player.custom") || value.contains("{target.custom")
-                || value.contains("{item.custom"))) {
+        if (hasCustomFamilyReference(value)) {
             throw new IOException(at + " cannot contain another custom placeholder.");
         }
     }

@@ -161,8 +161,9 @@ public final class CustomLinkEditScreen extends Screen {
     }
 
     private static boolean containsCustomPlaceholder(String value) {
-        return value.contains("{player.custom") || value.contains("{target.custom")
-                || value.contains("{item.custom");
+        return value.contains("{player.custom.") || value.contains("{player.custom}")
+                || value.contains("{target.custom.") || value.contains("{target.custom}")
+                || value.contains("{item.custom.") || value.contains("{item.custom}");
     }
 
     private static boolean containsVariable(String value, String prefix) {
