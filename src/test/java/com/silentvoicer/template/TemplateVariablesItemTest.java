@@ -12,8 +12,8 @@ class TemplateVariablesItemTest {
     @Test
     void noItemLeavesEveryItemVariableEmpty() {
         Map<String, String> values = new HashMap<>();
-        TemplateVariables.captureItem(values, ItemStack.EMPTY);
-        for (String key : new String[]{"name", "id", "count", "custom_name", "damage", "max_damage", "enchantments"}) {
+        TemplateVariables.captureItem(values, ItemStack.EMPTY, null);
+        for (String key : new String[]{"name", "id", "count", "custom_name", "damage", "max_damage", "enchantments", "link"}) {
             assertEquals("", values.get("item." + key), key);
         }
     }

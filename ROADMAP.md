@@ -316,3 +316,4 @@
 
 用户确认：第 3 步物品变量、点击 release 修复、统一 Screen hover/tooltip/cursor 隔离以及后续冗余清理的回归测试正常。
 - 背包轮盘鼠标位置保持（2026-12-23）：startOverlay 不再调用 warpPointerToCenter；init 只在非 overlay 世界轮盘置中。JUnit 24 个通过，build 成功；实机待用户确认。
+- 聊天物品链接（2026-12-23）：`{item.link}` → `[SV:1:...]`（ItemStackTemplate codec+deflate+base64url）；`ClientReceiveMessageEvents.ALLOW_CHAT` 解码并保留样式，生成 `[名称]` + `HoverEvent.ShowItem`。仅装本模组客户端可见；新 ItemShareLinksTest 4 例，JUnit 28 通过。

@@ -78,6 +78,7 @@
 | `{item.custom_name}` | 自定义名原文；没有自定义名时为空 |
 | `{item.damage}` / `{item.max_damage}` | 可损坏物品的当前损耗 / 最大耐久；不适用时为空 |
 | `{item.enchantments}` | 可读附魔列表（含等级），如“锋利 V、耐久 III”；没有时为空 |
+| `{item.link}` | 可分享的 `[物品名]` 链接；在聊天中由装了本模组的客户端解析，悬停显示原版物品悬浮窗（见下节） |
 
 例：`我有 {item.name} ×{item.count}。` / `损耗：{item.damage}/{item.max_damage}`
 
@@ -86,6 +87,20 @@
 - 这是**白名单摘要**，不开放 SNBT / 任意数据组件转储。
 - `{item.*}` 只能用在 `wheels.inventory`；`wheels.world` 中出现 item 变量会在配置校验时报错。背包轮盘打开时必然有悬停物品快照，所以 inventory 的 `always` 短语可直接使用 item 变量；inventory 的 `target/block/entity` 分类仍不会显示。
 - 变量值先快照再替换：替换时统一做单行清理（见上节），未知变量原样保留。
+
+### 分享物品到聊天（物品链接）
+
+`{item.link}` 发送一个背包悬停物品的可悬停链接。它必须配合游戏内的聊天显示使用，**不能像普通变量那样独立显示**：
+
+- 发送者点击含 `{item.link}` 的短语时，聊天内容仍是普通文本，但里面带 `[SV:1:<压缩数据>]` 标记；原版客户端（或未装本模组的客户端）看到原始标记
+- **装了 Silent Voicer 的客户端**收到消息时，用 Fabric 的 `ClientReceiveMessageEvents.ALLOW_CHAT` 解析标记：完整物品快照（种类、数量、所有已存数据组件）解码后生成青色 `[物品名]`（例如 `[钻石剑]`）；鼠标悬停时是原版 `HoverEvent.ShowItem` 悬浮窗，内容、颜色等与原版物品 tooltip 一致
+- 快照来自背包轮盘打开时的 `ItemStack`，包含附魔、自定义名、损耗、存储附魔（附魔书）等；不是只发注册表 ID
+- 原始聊天的用户名/颜色等样式会保留；无法解码的标记原样显示，不会让游戏报错
+- 消息总长仍受原版 256 字符上限限制（含标记）；当前压缩后的典型值：改名钻石剑约 121、三附魔改名下界合金剑约 165、三附魔书约 130 字符。物品组件过多时可能放不下，此时沿用超长提示、不发送
+- `{item.link}` 属于 `item.*`，和其余 item 变量一样只在 `wheels.inventory` 中合法；`wheels.world` 使用会被配置校验拒绝
+- 这是**装本模组的客户端**才能解析的链接（和 JEI 的聊天物品链接同样思路）；不能把它变成所有原版玩家的 server Component，纯客户端没有那种聊天协议能力
+
+配置示例：`{"displayName":"分享物品","icon":"minecraft:book","template":"{item.link}","category":"always"}`
 
 ### 短语分类与显示条件（第 2 步）
 
@@ -207,7 +222,7 @@
 
 ### 背包物品变量（第 3 步）怎么验证
 
-当前测试配置在 `wheels.inventory` 中插入了 `物品信息`、`物品名称`、`物品损耗`、`物品附魔` 四条 `always` 短语：
+当前测试配置在 `wheels.inventory` 中插入了 `分享物品`（`{item.link}`，新聊天链接）、`物品信息`、`物品名称`、`物品损耗`、`物品附魔` 五条 `always` 短语：
 
 1. 普通物品 / 64 个堆叠：`{item.name}`、`{item.id}` 正确；`{item.count}` 只显示这一格的数量。
 2. 重命名物品（例如改过名的剑）：`item.name` 与 `item.custom_name` 使用自定义名；无自定义名时 `item.custom_name` 为空。
@@ -216,6 +231,7 @@
 5. 生存背包与创造分类背包各打开一次；空槽位仍不能打开。打开轮盘后再改变槽位，已打开的轮盘仍使用打开时快照。
 6. 在 `wheels.world` 的短语里写 `{item.name}`：保存/加载校验应拒绝，并提示 item 变量只在 `wheels.inventory` 可用。
 7. 第 2 步的 `{player.*}` 仍可用；未知变量、超长替换、`displayName` 不解析等规则照旧。
+8. 点 `分享物品`（或任意含 `{item.link}` 的短语）→ 聊天里显示 `[物品名]`；把鼠标移到上面应出现与原版物品完全一致的工具提示。另开一个未装本模组的客户端应只看到 `[SV:1:...]` 原始标记。检查发送者和其他装本模组玩家的显示都要正常。
 ### 实测与修复记录（2026-12-22）
 
 - 本机已实机看到：`runClient` 到标题并进入测试世界；按 K 打开设置页并把受伤取消开关 ON→OFF→ON 写入配置；轮盘 8 条布局、9 条的 7 条加“全部（9）”布局、“全部短语（9）”页和 Esc 关闭都能显示（以上为当时的旧阈值规则）。
@@ -272,6 +288,8 @@
 - **实机确认（2026-12-23）：** 第 3 步物品变量、点击 release 修复、统一 Screen hover/tooltip/cursor 隔离以及后续清理的回归测试正常。
 
 - **你反馈：背包轮盘呼出时鼠标会被拉到窗口中心。** 原因：`WheelScreen.init()` 和 `startOverlay(...)` 都调用 `warpPointerToCenter()`（SDL_WarpMouseInWindow）。修复：overlay 的 `startOverlay` 不再 warp，`init()` 仅在非 overlay 世界轮盘时置中；背包 overlay 保持呼出前后真实鼠标位置。世界轮盘行为不变。24 个 JUnit 通过，build 成功；实机待用户确认。
+
+- **你要求像 JEI 的“分享物品到聊天”一样：聊天里只显示 `[物品名]`，悬停才显示和原版完全一致的物品 tooltip。** 新增 `{item.link}` 与 `ItemShareLinks`：`ItemStackTemplate.CODEC`（带完整 DataComponents）→ JSON → raw deflate → URL-safe Base64 → `[SV:1:<...>]` 标记；`ALLOW_CHAT` 在接收端解码并保留原消息样式，替换成青色 `[物品名]` + `HoverEvent.ShowItem`。未装本模组客户端看到原标记；只有 item.link 在 inventory 合法。测试：真实动态附魔注册表下的多附魔剑（5级锋利+3级耐久+3级抢夺、改名、损耗6）与附魔书 codec 往返通过；长度分别为 165/130（普通改名剑 121），均低于 256；新增 ItemShareLinksTest 4 例，JUnit 28 个通过，build 成功。悬停渲染实机待用户确认。
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。

@@ -1,6 +1,7 @@
 package com.silentvoicer;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.silentvoicer.chat.ItemShareChatEvents;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.ui.SettingsScreen;
@@ -35,6 +36,7 @@ public final class SilentVoicerClient implements ClientModInitializer {
                 "key.silentvoicer.open_settings", InputConstants.KEY_K, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(SilentVoicerClient::onEndTick);
+        ItemShareChatEvents.register();
         LOGGER.info("Silent Voicer client initialized.");
     }
 
