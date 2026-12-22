@@ -15,6 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PhraseRendererTest {
@@ -36,6 +37,9 @@ class PhraseRendererTest {
         assertEquals(new CustomShareLinks.Snapshot("传送到猪", "/tp @s 5 65 6", "去猪"), snapshots.get(1));
         assertTrue(rendered.length() <= SharedConstants.MAX_CHAT_LENGTH,
                 "rendered length exceeds chat limit: " + rendered.length());
+        int staticPreview = PhraseRenderer.staticPreviewLength(phrase);
+        assertTrue(staticPreview <= SharedConstants.MAX_CHAT_LENGTH,
+                "static preview length exceeds chat limit: " + staticPreview);
     }
 
     @Test
@@ -54,4 +58,14 @@ class PhraseRendererTest {
         assertTrue(rendered.contains("[SVC:1:"));
         return result;
     }
+    @Test
+    void staticPreviewCatchesOverlongTemplateBeforeSend() {
+        Phrase tooLong = new Phrase("x", "minecraft:paper", "x".repeat(SharedConstants.MAX_CHAT_LENGTH + 1),
+                PhraseCategory.ALWAYS);
+        assertTrue(PhraseRenderer.exceedsStaticLimit(tooLong));
+        Phrase fine = new Phrase("x", "minecraft:paper", "普通文字。", PhraseCategory.ALWAYS);
+        assertFalse(PhraseRenderer.exceedsStaticLimit(fine));
+        assertEquals(5, PhraseRenderer.staticPreviewLength(fine));
+    }
+
 }

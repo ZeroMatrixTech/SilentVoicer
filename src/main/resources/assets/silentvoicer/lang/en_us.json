@@ -102,5 +102,9 @@
   "screen.silentvoicer.custom_link_edit.error.name_long": "Display text cannot exceed %s characters.",
   "screen.silentvoicer.custom_link_edit.error.text_long": "Text to put in chat cannot exceed %s characters.",
   "screen.silentvoicer.custom_link_edit.error.hover_long": "Hover text cannot exceed %s characters.",
-  "screen.silentvoicer.custom_link_edit.error.nested": "Fields cannot reference {player.custom.*} or {target.custom.*}."
+  "screen.silentvoicer.custom_link_edit.error.nested": "Fields cannot reference {player.custom.*} or {target.custom.*}.",
+  "screen.silentvoicer.custom_links.insert_blocked": "Cannot insert inside a placeholder. Move the cursor outside it first.",
+  "screen.silentvoicer.custom_link_edit.error.item_world": "Item variables are only available in the inventory wheel; this phrase is in the world wheel.",
+  "screen.silentvoicer.custom_link_edit.error.target_always": "This uses target variables, which cannot be used with the General category. Change the phrase category to Any target, Block or Entity first.",
+  "screen.silentvoicer.phrase_edit.error.too_long": "The template and custom links expand to about %s characters, above the %s-character chat limit. Shorten them before saving."
 }

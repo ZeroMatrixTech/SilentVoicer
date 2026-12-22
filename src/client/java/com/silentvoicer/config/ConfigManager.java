@@ -24,7 +24,6 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class ConfigManager {
@@ -349,9 +348,34 @@ public final class ConfigManager {
                 rejectNestedCustom(action.hover(), at + ".hover");
             }
         }
-        Matcher matcher = BRACED_TOKEN.matcher(phrase.template());
-        while (matcher.find()) {
-            String token = matcher.group(1);
+
+        int cursor = 0;
+        String template = phrase.template();
+        while (cursor < template.length()) {
+            int open = template.indexOf('{', cursor);
+            if (open < 0) {
+                break;
+            }
+            int nextOpen = template.indexOf('{', open + 1);
+            int close = template.indexOf('}', open + 1);
+            if (nextOpen >= 0 && (close < 0 || nextOpen < close)) {
+                String suspected = template.substring(open, close < 0 ? template.length() : close);
+                if (suspected.contains("player.custom") || suspected.contains("target.custom")) {
+                    throw new IOException(name + "[" + index + "] has nested braces around a custom placeholder;"
+                            + " each custom placeholder must be complete.");
+                }
+                cursor = open + 1;
+                continue;
+            }
+            if (close < 0) {
+                String tail = template.substring(open);
+                if (tail.contains("player.custom") || tail.contains("target.custom")) {
+                    throw new IOException(name + "[" + index + "] has an unclosed custom placeholder.");
+                }
+                break;
+            }
+            String token = template.substring(open + 1, close);
+            cursor = close + 1;
             if (!token.startsWith("player.custom") && !token.startsWith("target.custom")) {
                 continue;
             }
@@ -376,13 +400,8 @@ public final class ConfigManager {
     }
 
     private static void rejectNestedCustom(String value, String at) throws IOException {
-        Matcher matcher = BRACED_TOKEN.matcher(value);
-        while (matcher.find()) {
-            String token = matcher.group(1);
-            if (token.startsWith("player.custom") || token.startsWith("target.custom")) {
-                throw new IOException(at + " cannot contain another custom placeholder.");
-            }
+        if (value != null && (value.contains("{player.custom") || value.contains("{target.custom"))) {
+            throw new IOException(at + " cannot contain another custom placeholder.");
         }
     }
-
 }

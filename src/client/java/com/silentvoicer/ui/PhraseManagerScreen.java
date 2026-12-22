@@ -247,6 +247,10 @@ public final class PhraseManagerScreen extends Screen {
         this.scrollOffset = Math.max(0, Math.min(this.maxScroll(), this.scrollOffset));
     }
 
+    WheelContext context() {
+        return this.context;
+    }
+
     private List<Phrase> phrases() {
         return ConfigManager.get().phrases(this.context);
     }

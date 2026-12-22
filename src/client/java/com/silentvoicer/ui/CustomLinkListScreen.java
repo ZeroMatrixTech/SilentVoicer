@@ -158,7 +158,11 @@ public final class CustomLinkListScreen extends Screen {
         if (!this.hasSelection()) {
             return;
         }
-        this.parent.insertCustomPlaceholder(prefix + this.ids().get(this.selectedIndex));
+        if (!this.parent.insertCustomPlaceholder(prefix + this.ids().get(this.selectedIndex))) {
+            this.notice = Component.translatable("screen.silentvoicer.custom_links.insert_blocked").getString();
+            this.noticeIsError = true;
+            return;
+        }
         this.minecraft.gui.setScreen(this.parent);
     }
 

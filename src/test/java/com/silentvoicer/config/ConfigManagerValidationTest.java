@@ -338,6 +338,26 @@ class ConfigManagerValidationTest {
                 "hover is longer than 128 characters");
     }
 
+
+    @Test
+    void nestedCustomPlaceholderFromBrokenInsertionIsRejected() throws IOException {
+        Path file = this.write("custom-nested-template.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"broken","icon":"minecraft:paper",
+                       "template":"{player.custom.h{player.custom.help}ello}","category":"always",
+                       "customs":{"help":{"name":"帮助","text":"/help"}}}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+        assertTrue(error.getMessage().contains("nested braces around a custom placeholder"), error.getMessage());
+    }
+
     private static void assertError(Path file, String expected) throws IOException {
         IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
         assertTrue(error.getMessage().contains(expected),

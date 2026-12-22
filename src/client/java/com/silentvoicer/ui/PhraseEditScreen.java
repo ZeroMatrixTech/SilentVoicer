@@ -3,7 +3,11 @@ package com.silentvoicer.ui;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
+import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.config.CustomAction;
+import com.silentvoicer.template.PhraseRenderer;
+import com.silentvoicer.template.TemplatePlaceholders;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -12,6 +16,7 @@ import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** Draft editor for one phrase; only Save writes to the live config. */
 public final class PhraseEditScreen extends Screen {
@@ -31,6 +36,7 @@ public final class PhraseEditScreen extends Screen {
     private int fieldLeft;
     private int fieldWidth;
     private String errorMessage;
+    private int pendingTemplateCursor = -1;
 
     public PhraseEditScreen(PhraseManagerScreen parent, int index, Phrase original) {
         super(Component.translatable(index < 0
@@ -92,7 +98,13 @@ public final class PhraseEditScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.cancel"),
                 button -> this.onClose()).bounds(buttonX + buttonWidth + gap, this.formTop + 192,
                 buttonWidth, 20).build());
-        this.setInitialFocus(this.nameBox);
+        if (this.pendingTemplateCursor >= 0) {
+            this.templateBox.setCursorPosition(Math.min(this.pendingTemplateCursor, templateValue.length()));
+            this.pendingTemplateCursor = -1;
+            this.setInitialFocus(this.templateBox);
+        } else {
+            this.setInitialFocus(this.nameBox);
+        }
     }
 
 
@@ -100,16 +112,30 @@ public final class PhraseEditScreen extends Screen {
         return this.customsDraft;
     }
 
-    /** Inserts {variableName} at the current cursor position of the template box. */
-    void insertCustomPlaceholder(String variableName) {
+    /** Inserts {variableName} at the current cursor unless an existing placeholder would be split. */
+    boolean insertCustomPlaceholder(String variableName) {
         if (this.templateBox == null) {
-            return;
+            return false;
         }
         String token = "{" + variableName + "}";
         String value = this.templateBox.getValue();
         int cursor = Math.max(0, Math.min(this.templateBox.getCursorPosition(), value.length()));
+        if (TemplatePlaceholders.isCaretInsidePlaceholder(value, cursor)) {
+            return false;
+        }
         this.templateBox.setValue(value.substring(0, cursor) + token + value.substring(cursor));
-        this.templateBox.setCursorPosition(cursor + token.length());
+        int nextCursor = cursor + token.length();
+        this.templateBox.setCursorPosition(nextCursor);
+        this.pendingTemplateCursor = nextCursor;
+        return true;
+    }
+
+    WheelContext wheelContext() {
+        return this.parent.context();
+    }
+
+    PhraseCategory categoryForCustomValidation() {
+        return this.category;
     }
 
     boolean templateReferencesCustomId(String id) {
@@ -162,6 +188,12 @@ public final class PhraseEditScreen extends Screen {
                 new LinkedHashMap<>(this.customsDraft));
         if (candidate.category() == PhraseCategory.ALWAYS && candidate.usesTargetVariables()) {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.always_target").getString();
+            return;
+        }
+        int previewLength = PhraseRenderer.staticPreviewLength(candidate);
+        if (previewLength > SharedConstants.MAX_CHAT_LENGTH) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.too_long",
+                    previewLength, SharedConstants.MAX_CHAT_LENGTH).getString();
             return;
         }
         try {

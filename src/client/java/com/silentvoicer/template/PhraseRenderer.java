@@ -3,6 +3,7 @@ package com.silentvoicer.template;
 import com.silentvoicer.chat.CustomShareLinks;
 import com.silentvoicer.config.CustomAction;
 import com.silentvoicer.config.Phrase;
+import net.minecraft.SharedConstants;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,4 +33,14 @@ public final class PhraseRenderer {
         }
         return TemplateRenderer.render(phrase.template(), values);
     }
+
+    /** Preview length with ordinary variable placeholders left unexpanded (send still checks the final text). */
+    public static int staticPreviewLength(Phrase phrase) {
+        return render(phrase, Map.of()).length();
+    }
+
+    public static boolean exceedsStaticLimit(Phrase phrase) {
+        return staticPreviewLength(phrase) > SharedConstants.MAX_CHAT_LENGTH;
+    }
+
 }

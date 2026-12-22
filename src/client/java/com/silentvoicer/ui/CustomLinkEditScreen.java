@@ -2,6 +2,8 @@ package com.silentvoicer.ui;
 
 import com.silentvoicer.chat.CustomShareLinks;
 import com.silentvoicer.config.CustomAction;
+import com.silentvoicer.config.PhraseCategory;
+import com.silentvoicer.config.WheelContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -126,6 +128,18 @@ public final class CustomLinkEditScreen extends Screen {
             this.errorMessage = Component.translatable("screen.silentvoicer.custom_link_edit.error.nested").getString();
             return;
         }
+        if (this.parent.parent().wheelContext() == WheelContext.WORLD
+                && (containsVariable(name, "{item.") || containsVariable(text, "{item.")
+                || containsVariable(hoverText, "{item."))) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.custom_link_edit.error.item_world").getString();
+            return;
+        }
+        if (this.parent.parent().categoryForCustomValidation() == PhraseCategory.ALWAYS
+                && (containsVariable(name, "{target.") || containsVariable(text, "{target.")
+                || containsVariable(hoverText, "{target."))) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.custom_link_edit.error.target_always").getString();
+            return;
+        }
         CustomAction action = new CustomAction(name, text, hoverText.isEmpty() ? null : hoverText);
         LinkedHashMap<String, CustomAction> customs = this.parent.customs();
         if (this.originalId != null && !this.originalId.equals(id)) {
@@ -148,6 +162,10 @@ public final class CustomLinkEditScreen extends Screen {
 
     private static boolean containsCustomPlaceholder(String value) {
         return value.contains("{player.custom") || value.contains("{target.custom");
+    }
+
+    private static boolean containsVariable(String value, String prefix) {
+        return value != null && value.contains(prefix);
     }
 
     @Override
