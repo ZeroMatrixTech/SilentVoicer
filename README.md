@@ -92,6 +92,10 @@
 
 `{item.general}` 发送一个背包悬停物品的可悬停链接。它必须配合游戏内的聊天显示使用，**不能像普通变量那样独立显示**：
 
+标签规则：**可堆叠物品**（`ItemStack.isStackable()`）显示 `[物品名]x数量`，如 `[橡木原木]x64`（数量为 1 时也显示 `x1`）；**不可堆叠物品**（工具、武器、盔甲、潜影箱、收纳袋等）只显示 `[物品名]`。
+
+在 26.3 中，潜影箱与收纳袋的物品定义都是 `stacksTo(1)`，无论是否装有内容物都不可堆叠，因此不会显示 `xN`；它们的内容物组件仍会随快照保存，悬浮窗仍显示原版 tooltip。
+
 - 发送者点击含 `{item.general}` 的短语时，聊天内容仍是普通文本，但里面带 `[SV:1:<压缩数据>]` 标记；原版客户端（或未装本模组的客户端）看到原始标记
 - **装了 Silent Voicer 的客户端**收到消息时，用 Fabric 的 `ClientReceiveMessageEvents.ALLOW_CHAT` 解析标记：完整物品快照（种类、数量、所有已存数据组件）解码后生成青色 `[物品名]`（例如 `[钻石剑]`）；鼠标悬停时是原版 `HoverEvent.ShowItem` 悬浮窗，内容、颜色等与原版物品 tooltip 一致
 - 快照来自背包轮盘打开时的 `ItemStack`，包含附魔、自定义名、损耗、存储附魔（附魔书）等；不是只发注册表 ID
@@ -289,7 +293,10 @@
 
 - **你反馈：背包轮盘呼出时鼠标会被拉到窗口中心。** 原因：`WheelScreen.init()` 和 `startOverlay(...)` 都调用 `warpPointerToCenter()`（SDL_WarpMouseInWindow）。修复：overlay 的 `startOverlay` 不再 warp，`init()` 仅在非 overlay 世界轮盘时置中；背包 overlay 保持呼出前后真实鼠标位置。世界轮盘行为不变。24 个 JUnit 通过，build 成功；实机待用户确认。
 
-- **你要求像 JEI 的“分享物品到聊天”一样：聊天里只显示 `[物品名]`，悬停才显示和原版完全一致的物品 tooltip。** 新增 `{item.general}` 与 `ItemShareLinks`：`ItemStackTemplate.CODEC`（带完整 DataComponents）→ JSON → raw deflate → URL-safe Base64 → `[SV:1:<...>]` 标记；`ALLOW_CHAT` 在接收端解码并保留原消息样式，替换成青色 `[物品名]` + `HoverEvent.ShowItem`。未装本模组客户端看到原标记；只有 item.general 在 inventory 合法。测试：真实动态附魔注册表下的多附魔剑（5级锋利+3级耐久+3级抢夺、改名、损耗6）与附魔书 codec 往返通过；长度分别为 165/130（普通改名剑 121），均低于 256；新增 ItemShareLinksTest 4 例，JUnit 28 个通过，build 成功。悬停渲染实机待用户确认。
+- **你要求像 JEI 的“分享物品到聊天”一样：聊天里只显示 `[物品名]`，悬停才显示和原版完全一致的物品 tooltip。** 新增 `{item.general}` 与 `ItemShareLinks`：`ItemStackTemplate.CODEC`（带完整 DataComponents）→ JSON → raw deflate → URL-safe Base64 → `[SV:1:<...>]` 标记；`ALLOW_CHAT` 在接收端解码并保留原消息样式，替换成青色 `[物品名]` + `HoverEvent.ShowItem`。未装本模组客户端看到原标记；只有 item.general 在 inventory 合法。测试：新增 `linkLabel` 可堆叠/不可堆叠规则测试（含潜影箱、收纳袋、数量1），真实动态附魔注册表下的多附魔剑（5级锋利+3级耐久+3级抢夺、改名、损耗6）与附魔书 codec 往返通过；长度分别为 165/130（普通改名剑 121），均低于 256；新增 ItemShareLinksTest 4 例，JUnit 28 个通过，build 成功。悬停渲染实机待用户确认。
+
+- **你要求 `{item.general}` 按可堆叠性显示数量。** 现在 `linkLabel`：`stack.isStackable()` 为真时显示 `[物品名]x数量`（即使 1 也显示 x1）；否则只显示 `[物品名]`。核对 26.3：潜影箱、收纳袋物品均 `stacksTo(1)`，`getMaxStackSize()` 只读 MAX_STACK_SIZE，无内容物动态放宽，因此两者不可堆叠 → 不加 xN；contents 组件照常保留在 ShowItem 快照里。新增规则单测，JUnit 29 个通过。
+
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。

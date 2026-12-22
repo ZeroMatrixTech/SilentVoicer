@@ -102,9 +102,14 @@ public final class ItemShareLinks {
         return replaced ? Optional.of(rebuilt) : Optional.empty();
     }
 
+    static String linkLabel(String hoverName, boolean stackable, int count) {
+        return "[" + hoverName + "]" + (stackable ? "x" + count : "");
+    }
+
     private static MutableComponent link(ItemStack stack, Style originalStyle) {
         HoverEvent hover = new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(stack));
-        return Component.literal("[" + stack.getHoverName().getString() + "]")
+        String label = linkLabel(stack.getHoverName().getString(), stack.isStackable(), stack.getCount());
+        return Component.literal(label)
                 .withStyle(originalStyle)
                 .withStyle(ChatFormatting.AQUA)
                 .withStyle(style -> style.withHoverEvent(hover));

@@ -58,6 +58,15 @@ class ItemShareLinksTest {
     }
 
     @Test
+    void stackableLabelsShowCountAndUnstackableOnesDoNot() {
+        assertEquals("[橡木原木]x64", ItemShareLinks.linkLabel("橡木原木", true, 64));
+        assertEquals("[泥土]x1", ItemShareLinks.linkLabel("泥土", true, 1));
+        assertEquals("[钻石剑]", ItemShareLinks.linkLabel("钻石剑", false, 1));
+        assertEquals("[潜影箱]", ItemShareLinks.linkLabel("潜影箱", false, 1));
+        assertEquals("[收纳袋]", ItemShareLinks.linkLabel("收纳袋", false, 1));
+    }
+
+    @Test
     void multiEnchantSwordAndStoredBookStayWithinChatBudget() {
         var enchantments = registries.lookupOrThrow(Registries.ENCHANTMENT);
         Holder<Enchantment> sharpness = enchantments.getOrThrow(Enchantments.SHARPNESS);
