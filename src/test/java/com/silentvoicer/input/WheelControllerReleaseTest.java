@@ -3,19 +3,20 @@ package com.silentvoicer.input;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
-import sun.misc.Unsafe;
-
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WheelControllerReleaseTest {
     private static Screen dummyScreen() throws Exception {
-        Field field = Unsafe.class.getDeclaredField("theUnsafe");
+        Class<?> unsafeType = Class.forName("sun.misc.Unsafe");
+        Field field = unsafeType.getDeclaredField("theUnsafe");
         field.setAccessible(true);
-        Unsafe unsafe = (Unsafe) field.get(null);
-        return (Screen) unsafe.allocateInstance(DummyScreen.class);
+        Object unsafe = field.get(null);
+        Method allocate = unsafeType.getMethod("allocateInstance", Class.class);
+        return (Screen) allocate.invoke(unsafe, DummyScreen.class);
     }
 
     private static final class DummyScreen extends Screen {
