@@ -355,3 +355,4 @@
 - 自定义动作链接分支（2026-12-23，feature/custom-action-links）：`Phrase.customs` 固定 schema（name/text/可选 hover）、带 ID 的 `{player.custom.<id>}`/`{target.custom.<id>}`、`SVC:1` codec（SuggestCommand + ShowText）、PhraseRenderer、校验与 custom 链接列表/编辑界面。JUnit 47 通过，build 成功；未合并 main，实机待确认。
 - custom hover 上限由 512 降至 128 字符（实测 512 会让 tooltip 铺满屏幕）；补边界测试，JUnit 48 通过。
 - custom 第二轮实测修复：占位符内部禁止插入、插入后焦点保持模板框、嵌套/未闭合 custom 语法校验、custom 编辑页即使上下文校验、短语保存时静态 256 检查。JUnit 52 通过。
+- 用户实机最小回归通过（2026-12-23）：两种 custom 短语链接 SVC 还原、悬停、点击填入、传送正常；未合并 main。

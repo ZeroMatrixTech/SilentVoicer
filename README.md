@@ -369,6 +369,9 @@
 
 - **第二轮实测反馈后的修复。** ① 光标位于 `{...}` 占位符内部时禁止插入并提示（`TemplatePlaceholders` 边界判断），不会再把原占位符切开；② 插入返回后焦点/光标回到模板输入框的插入点后；③ 花括号扫描校验能识别 `{player.custom.h{player.custom.help}ello}` 这类嵌套破坏和未闭合 custom 占位符；④ custom 编辑页保存时立即校验 `{item.*}` 在 world / `{target.*}` 在 always 的上下文错误；⑤ `PhraseEditScreen` 保存前用 `PhraseRenderer.staticPreviewLength` 做静态 256 检查（变量占位符未展开按字面计）。新增 TemplatePlaceholdersTest 2 例、嵌套模板与静态超长测试，JUnit 52 通过，build 成功。
 
+
+- **用户实机最小回归通过（2026-12-23）。** 日志确认两轮 SVC 正确还原为 `[Say Hello] / [I Need Help]` 与 `[自我介绍] / [传送到草方块]`，悬停提示/点击填入和传送均正常、无 Silent Voicer 异常；前一则报告中的回归记录也确认正常。分支 `feature/custom-action-links` 完成，等待是否合并 main。
+
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。
