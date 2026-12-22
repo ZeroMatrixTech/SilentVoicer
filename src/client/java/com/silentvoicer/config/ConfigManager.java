@@ -185,6 +185,10 @@ public final class ConfigManager {
             if (phrase.template() == null || phrase.template().isBlank()) {
                 throw new IOException(name + "[" + i + "].template is empty.");
             }
+            if (phrase.category() == PhraseCategory.ALWAYS && phrase.usesTargetVariables()) {
+                throw new IOException(name + "[" + i + "].category 'always' cannot use target variables;"
+                        + " use 'target', 'block' or 'entity'.");
+            }
         }
     }
 }

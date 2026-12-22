@@ -10,84 +10,100 @@
       {
         "displayName": "我在这里",
         "icon": "minecraft:compass",
-        "template": "我在这里。"
+        "template": "我在这里。",
+        "category": "always"
       },
       {
         "displayName": "需要帮助",
         "icon": "minecraft:bell",
-        "template": "需要帮助！"
+        "template": "需要帮助！",
+        "category": "always"
       },
       {
         "displayName": "等一下",
         "icon": "minecraft:clock",
-        "template": "等一下。"
+        "template": "等一下。",
+        "category": "always"
       },
       {
         "displayName": "马上来",
         "icon": "minecraft:feather",
-        "template": "马上来。"
+        "template": "马上来。",
+        "category": "always"
       },
       {
         "displayName": "跟我来",
         "icon": "minecraft:lead",
-        "template": "跟我来。"
+        "template": "跟我来。",
+        "category": "always"
       },
       {
         "displayName": "小心",
         "icon": "minecraft:shield",
-        "template": "小心！"
+        "template": "小心！",
+        "category": "always"
       },
       {
         "displayName": "集合",
         "icon": "minecraft:spyglass",
-        "template": "到我这里集合。"
+        "template": "到我这里集合。",
+        "category": "always"
       },
       {
         "displayName": "谢谢",
         "icon": "minecraft:emerald",
-        "template": "谢谢！"
+        "template": "谢谢！",
+        "category": "always"
       }
     ],
     "inventory": [
       {
         "displayName": "我有这个",
         "icon": "minecraft:chest",
-        "template": "我有这个。"
+        "template": "我有这个。",
+        "category": "always"
       },
       {
         "displayName": "需要更多",
         "icon": "minecraft:hopper",
-        "template": "我需要更多。"
+        "template": "我需要更多。",
+        "category": "always"
       },
       {
         "displayName": "这些够吗",
         "icon": "minecraft:oak_sign",
-        "template": "这些够吗？"
+        "template": "这些够吗？",
+        "category": "always"
       },
       {
         "displayName": "这些给你",
         "icon": "minecraft:emerald",
-        "template": "这些给你。"
+        "template": "这些给你。",
+        "category": "always"
       },
       {
         "displayName": "背包满了",
         "icon": "minecraft:shulker_box",
-        "template": "背包满了。"
+        "template": "背包满了。",
+        "category": "always"
       },
       {
         "displayName": "我拿走了",
         "icon": "minecraft:shears",
-        "template": "我拿走了。"
+        "template": "我拿走了。",
+        "category": "always"
       },
       {
         "displayName": "我放这里",
         "icon": "minecraft:barrel",
-        "template": "我放这里。"
+        "template": "我放这里。",
+        "category": "always"
       },
       {
         "displayName": "准备好了",
         "icon": "minecraft:clock",
-        "template": "准备好了。"
+        "template": "准备好了。",
+        "category": "always"
       }
     ]
   }

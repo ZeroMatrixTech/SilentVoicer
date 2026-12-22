@@ -27,15 +27,14 @@ public final class WheelController {
         if (client.player == null || client.level == null) {
             return false;
         }
-        HitResult target = client.hitResult;
-        if (target == null || target.getType() == HitResult.Type.MISS) {
-            return false;
-        }
-        if (!(target instanceof BlockHitResult) && !(target instanceof EntityHitResult)) {
-            return false;
-        }
+        HitResult hit = client.hitResult;
+        boolean blockTarget = hit != null && hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult;
+        boolean entityTarget = hit != null && hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult;
+        // An Alt+right-click with nothing under the crosshair still opens the wheel, but only
+        // phrases whose category is available without a target are shown.
+        HitResult target = blockTarget || entityTarget ? hit : null;
         TemplateVariables variables = TemplateVariables.capture(client.player, target);
-        List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(WheelContext.WORLD));
+        List<Phrase> phrases = filterPhrases(ConfigManager.get().phrases(WheelContext.WORLD), blockTarget, entityTarget);
         client.gui.setScreen(new WheelScreen(null, WheelContext.WORLD, phrases, variables));
         return true;
     }
@@ -53,12 +52,19 @@ public final class WheelController {
             return false;
         }
         TemplateVariables variables = TemplateVariables.capture(client.player, null);
-        List<Phrase> phrases = List.copyOf(ConfigManager.get().phrases(WheelContext.INVENTORY));
+        List<Phrase> phrases = filterPhrases(ConfigManager.get().phrases(WheelContext.INVENTORY), false, false);
         WheelScreen overlay = new WheelScreen(null, WheelContext.INVENTORY, phrases, variables, true);
         overlay.startOverlay(parentScreen.width, parentScreen.height);
         inventoryOverlay = overlay;
         inventoryOverlayOwner = parentScreen;
         return true;
+    }
+
+    /** Uses the phrase's explicit category to decide whether it belongs in the current situation. */
+    static List<Phrase> filterPhrases(List<Phrase> source, boolean blockTarget, boolean entityTarget) {
+        return source.stream()
+                .filter(phrase -> phrase.category().isAvailable(blockTarget, entityTarget))
+                .toList();
     }
 
     /** Both the survival inventory and the creative item picker can host the wheel overlay. */

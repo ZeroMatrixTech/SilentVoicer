@@ -23,5 +23,10 @@
   "screen.silentvoicer.no_target": "无准星目标",
   "screen.silentvoicer.target_tooltip.kind": "类型：%s",
   "screen.silentvoicer.target_tooltip.id": "ID：%s",
-  "screen.silentvoicer.target_tooltip.coords": "坐标：%s"
+  "screen.silentvoicer.target_tooltip.coords": "坐标：%s",
+  "screen.silentvoicer.current_context": "当前选中",
+  "screen.silentvoicer.phrase_category.always": "通用",
+  "screen.silentvoicer.phrase_category.target": "任意目标",
+  "screen.silentvoicer.phrase_category.block": "方块",
+  "screen.silentvoicer.phrase_category.entity": "实体"
 }

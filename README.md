@@ -2,24 +2,24 @@
 
 给能听但没法或不想开麦的玩家用的 Minecraft Java 版 Fabric **纯客户端**模组：用上下文感知的快捷短语，通过原版玩家聊天发送文字。不做语音合成，不依赖 Simple Voice Chat。
 
-> 当前进度：**第 2 步已完成**——在世界轮盘上加入了准星实体/方块与坐标变量。还没有背包物品变量、配方缺口计算、服务端伴侣或图形化编辑器。
+> 当前进度：**第 2 步已完成**——世界轮盘支持准星实体/方块与坐标变量、目标分类筛选，以及中心目标名称与悬停详情。还没有背包物品变量、配方缺口计算、服务端伴侣或图形化编辑器。
 >
 > 完整的设计路线图（范围、变量约定、每步验收和待确认决策）见 [ROADMAP.md](ROADMAP.md)：第 1–2 步已实现，第 3–6 步继续按稿评审。
 
 ![World 轮盘：8 条默认短语](docs/screenshots/step1-wheel-8.png)
 
-*截图都是中文界面。四滑块设置页见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，轮盘背景不透明度设为 0% 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。游戏内/背包界面分别设成 0/10 与 60/80 的透明度对比见 [第 7 张](docs/screenshots/step1-context-opacity-world.png) 和 [第 8 张](docs/screenshots/step1-context-opacity-inventory.png)。第 2 步轮盘中心只显示目标名称见 [第 9 张](docs/screenshots/step2-wheel-name-only.png)，悬停名称的详情窗见 [第 10 张](docs/screenshots/step2-wheel-name-tooltip.png)。*
+*截图都是中文界面。四滑块设置页见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，轮盘背景不透明度设为 0% 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。游戏内/背包界面分别设成 0/10 与 60/80 的透明度对比见 [第 7 张](docs/screenshots/step1-context-opacity-world.png) 和 [第 8 张](docs/screenshots/step1-context-opacity-inventory.png)。第 2 步轮盘中心“当前选中 + 黄色下划线名称”见 [第 9 张](docs/screenshots/step2-wheel-name-only.png)，悬停名称的详情窗见 [第 10 张](docs/screenshots/step2-wheel-name-tooltip.png)，无目标轮盘见 [第 11 张](docs/screenshots/step2-no-target-wheel.png)，短语分类标签见 [第 12 张](docs/screenshots/step2-phrase-categories.png)。*
 
 ## 现在能做什么（第 1–2 步）
 
 ### 轮盘样式
 
 - 一个圆形轮盘被**八条独立分割线**切成 8 个等角度扇区。
-- 八条分割线是各自独立的径向线段，沿**水平、垂直和两条 45° 对角线**方向；线的内端与中心圆环、外端与轮盘外缘都留出 4px 间隙（两端都不贴边）；圆环和分割线使用同一种颜色。短语从**右上扇区**开始顺时针摆放，但会跳过被固定占用的扇区：正下靠左是“取消”，正下靠右在 8 条及以上时变成“全部短语（N）”（N 为短语总数）。
+- 八条分割线是各自独立的径向线段，沿**水平、垂直和两条 45° 对角线**方向；线的内端与中心圆环、外端与轮盘外缘都留出 4px 间隙（两端都不贴边）；圆环和分割线使用同一种颜色。短语从**右上扇区**开始顺时针摆放，但会跳过被固定占用的扇区：正下靠左是“取消”，正下靠右在 8 条及以上时变成“全部短语（N）”（N 为当前条件下可见的短语数）。
 - 每个扇区里图标在名称上方；标签的位置会按扇区几何计算，只有确实放不下时才显示省略号。指针悬停的扇区高亮；高亮会按中心圆半径挖空，与可点击的环形扇区范围一致，不会覆盖中心圆。
 - 轮盘半径为屏幕短边的 34%；不绘制最外圈描边。
 - 四个透明度滑块，按上下文分开（设置页）：**游戏内 · 界面背景不透明度**（默认 30）和**背包界面 · 界面背景不透明度**（默认 30）分别控制两种轮盘背后的全屏暗幕；**游戏内 · 轮盘背景不透明度**（默认 65）和**背包界面 · 轮盘背景不透明度**（默认 65）分别控制两种轮盘扇区与中心圆的底色（0–100；0 时只剩分割线、圆环、文字和图标）。
-- 中心圆形 hub 平时只显示准星目标的名称（如“橡木原木”），不再显示“当前选中 / 世界目标”等上下文文字；把鼠标移到名称上会弹出原生悬浮窗，显示名称、类型、完整 ID 和坐标。背包轮盘没有准星目标时显示“无准星目标”。圆环比上一版再缩小 1px，并改用像素中心绘制，去掉了上下左右各 1px 的毛刺；圆环与八条分割线之间仍留有小间隙。
+- 中心圆形 hub 第一行显示“当前选中”，下面显示准星目标的名称（例如“橡木原木”，**黄色带下划线**）；把鼠标移到名称上会弹出原生悬浮窗，显示名称、类型、完整 ID 和坐标。没有准星目标（或背包轮盘）时第二行显示“无准星目标”。圆环比上一版再缩小 1px，并改用像素中心绘制，去掉了上下左右各 1px 的毛刺；圆环与八条分割线之间仍留有小间隙。
 
 ### 快捷键（可在 选项 → 控制 → 按键绑定 → Silent Voicer 修改）
 
@@ -28,11 +28,11 @@
 
 ### 打开轮盘
 
-- 在游戏世界中：**按住左 Alt + 对实体或方块右键**。准星没有指向实体或方块时不开轮盘，原版行为照旧。
+- 在游戏世界中：**按住左 Alt 再按右键**。准星指到实体或方块时显示相应分类的短语；**没有指向任何物体时也照常开轮盘**，但只显示 `always`（通用）短语。原本要被这一下右键触发的原版交互被轮盘消耗。
 - 在自己的背包界面（生存背包或创造模式的分类背包均可）：**按住左 Alt + 左键点击非空物品格**。光标上正拿着物品时不开轮盘，以免和原版拿放逻辑混淆。轮盘会**叠在背包界面之上**，不会关闭或替换背包；轮盘打开时，创造背包的分类页、滚动与搜索也不会抢输入。
 - 打开时这次点击被消耗；轮盘显示鼠标指针并放到中心。松开左 Alt 不会关闭轮盘。
 - 轮盘打开期间世界继续运行；窗口失焦不会关闭轮盘，也不会被原版的“失焦自动暂停”替换。
-- 中心显示准星目标名称，鼠标移到名称上会显示详细信息（类型、ID、坐标）；背包轮盘没有准星目标时显示“无准星目标”。取消在轮盘正下靠左的“取消”扇区；点它或按 Esc 会取消并回到打开前的游戏。从背包打开时，取消只收走轮盘，原来的背包仍然打开。选中短语发送后也只收走轮盘，背包继续保持打开。
+- 中心第一行是“当前选中”，下面是准星目标名称（黄色下划线），鼠标移到名称上会显示详细信息（类型、ID、坐标）；没有准星目标时显示“无准星目标”。取消在轮盘正下靠左的“取消”扇区；点它或按 Esc 会取消并回到打开前的游戏。从背包打开时，取消只收走轮盘，原来的背包仍然打开。选中短语发送后也只收走轮盘，背包继续保持打开。
 - 用指针悬停扇区、左键单击选择。取消、返回不会发送消息。
 - 选中普通短语后直接通过原版聊天发送，不经过聊天输入框，不需要按 Enter。
 - 最终文字（包括变量替换后）超过游戏的 256 字符上限时：不发送、不截断，在屏幕底部提示长度；替换后为空也不发送并提示。
@@ -51,13 +51,29 @@
 
 例：`我在 {player.x},{player.y},{player.z}，看到 {target.name}（{target.id}）。` → `我在 -6,65,-8，看到 草方块（minecraft:grass_block）。`
 
-- 未知的 `{...}` 原样保留；已知变量没有值时（例如背包轮盘里的 `{target.name}`）替换为空字符串。
+- 未知的 `{...}` 原样保留；已知变量没有值时替换为空字符串。不过 `always` 分类的短语不允许引用 `{target.*}`（见下方分类规则），所以无目标时不会出现空参数。
 - 变量值不会再次展开占位符；其中的换行、控制字符和 `§` 会变成空格。
-- 背包轮盘没有准星目标，所以 `{target.*}` 为空，`{player.*}` 仍可用。背包悬停物品变量尚未实现（第 3 步）。
+- 背包轮盘没有准星目标，只显示 inventory 列表里的 `always` 短语；`{player.*}` 仍可用。背包悬停物品变量尚未实现（第 3 步）。
+
+### 短语分类与显示条件（第 2 步）
+
+每条短语有 `category`：
+
+| category | 中文标签 | 何时显示 |
+| --- | --- | --- |
+| `always` | 通用 | 无目标也能显示（世界无目标 / 背包轮盘） |
+| `target` | 任意目标 | 准星命中方块或实体 |
+| `block` | 方块 | 准星命中方块 |
+| `entity` | 实体 | 准星命中实体 |
+
+- 世界轮盘按当前目标筛选：无目标（MISS）→ `always`；方块 → `always + target + block`；实体 → `always + target + entity`。
+- 背包轮盘没有准星目标，只显示 `always`；语境本身仍由 `wheels.world` / `wheels.inventory` 两个列表分开。
+- 旧配置未写 `category` 时自动推断：模板包含 `{target.` → `target`，否则 `always`。含目标变量却显式设为 `always` 的短语会在配置校验时报错，请改为 `target` / `block` / `entity`。
+- `全部短语（N）` 的 N 是**当前条件下可见的短语数**；全部短语页每行右侧显示 `[通用]` / `[任意目标]` / `[方块]` / `[实体]` 标签。
 
 ### 选项数量与“全部短语”
 
-每个上下文（世界 / 自己的背包）各有一个独立的有序短语列表。轮盘固定：**正下靠左**扇区是“取消”；**正下靠右**扇区在 8 条及以上时变成“全部短语（N）”（N 为总数）。短语从右上扇区开始顺时针摆放，跳过被固定占用的扇区。
+每个上下文（世界 / 自己的背包）各有一个独立的有序短语列表。轮盘固定：**正下靠左**扇区是“取消”；**正下靠右**扇区在 8 条及以上时变成“全部短语（N）”（N 为当前条件下可见的短语数）。短语从右上扇区开始顺时针摆放，跳过被固定占用的扇区。以下数量均按目标类型筛选后的可见短语计。
 
 - **7 条以内**：全部短语直接显示，最多填满除“取消”外的 7 个扇区；不足 7 条时剩余短语扇区留空、不可选。
 - **8 条及以上**：6 个短语扇区显示前 6 条；正下靠右扇区变为 **全部短语（N）**，点击进入可滚动列表页（标题同为“全部短语（N）”，能看到全部 N 条）。从列表选一条会走同样的发送流程；列表页的“返回”或 Esc 回到轮盘，轮盘里按 Esc 取消。
@@ -78,10 +94,10 @@
   "inventorySurfaceOpacity": 65,
   "wheels": {
     "world": [
-      { "displayName": "我在这里", "icon": "minecraft:compass", "template": "我在 {player.x}, {player.y}, {player.z}，看到 {target.name}。" }
+      { "displayName": "我在这里", "icon": "minecraft:compass", "template": "我在 {player.x}, {player.y}, {player.z}，看到 {target.name}。", "category": "target" }
     ],
     "inventory": [
-      { "displayName": "我有这个", "icon": "minecraft:chest", "template": "我有这个。" }
+      { "displayName": "我有这个", "icon": "minecraft:chest", "template": "我有这个。", "category": "always" }
     ]
   }
 }
@@ -89,6 +105,7 @@
 
 - `wheels.world` / `wheels.inventory` 的顺序就是轮盘顺序；两个列表各自决定是否出现“全部短语”。7 条以内全部直接显示；8 条起只在轮盘直接显示前 6 条，右下变成“全部短语（N）”（显示总数）。
 - `displayName`：轮盘上显示的名字，不解析变量。`icon`：原版物品 ID（例如 `minecraft:compass`），无效图标会退回纸图标。`template`：发送的文字，支持上面的第 2 步变量。
+- `category`：显示条件（`always` / `target` / `block` / `entity`，含义见上）。省略时按模板自动推断；`always` 引用 `{target.*}` 会在加载校验时报错。
 - 未知 `{...}` 原样保留；已知变量没有值时为空字符串；变量值不递归展开。替换后才检查 256 字符；替换后为空也会提示并且不发送。
 - `worldBackdropOpacity` / `inventoryBackdropOpacity`：0–100 的整数，默认都是 30。分别控制**游戏内** / **背包界面**轮盘背后整屏暗幕的不透明度；0 完全透明，100 全黑。
 - `worldSurfaceOpacity` / `inventorySurfaceOpacity`：0–100 的整数，默认都是 65。分别控制**游戏内** / **背包界面**轮盘扇区与中心圆的底色不透明度；0 时只剩分割线、圆环、文字和图标。
@@ -120,12 +137,13 @@
 
 ### 变量（第 2 步）怎么验证
 
-1. 把 `wheels.world[0].template` 填成 `玩家({player.x},{player.y},{player.z}) 目标[{target.kind}] {target.name} id={target.id} 坐标({target.x},{target.y},{target.z})。`，重启后用准星对着一个方块（如草方块）再按 Alt+右键并选第 1 条：聊天应出现对应的坐标、`草方块`、`minecraft:grass_block`、`方块`。
+1. 用 `category: target` 的样例短语（`目标名称` / `目标坐标`，或在 `wheels.world` 新建一条 `category: target` 的 `{target.*}` 模板），重启后用准星对着草方块再按 Alt+右键并选它：聊天应出现对应的坐标、`草方块`、`minecraft:grass_block`、`方块`。
 2. 对着普通实体和改过自定义名的实体各测一次：`{target.name}` 优先自定义名（没有则类型名），`{target.id}` 是实体 ID，`{target.kind}` 是“实体”，坐标是实体所在方块。
-3. 在背包轮盘里用只含 `{target.name}` 的模板：替换为空字符串，应显示“这条短语替换变量后为空，未发送。”，没有聊天消息。`{player.*}` 在背包里仍有值。
-4. 未知占位符（如 `{foo}`）保持原样；`displayName` 里的花括号不替换；替换后超过 256 字符会提示超长且不发送。
+3. 抬头看天空（无准星目标）按 Alt+右键：轮盘也能打开，中心是“当前选中 / 无准星目标”，`全部短语（N）` 只计可见的 `always` 短语；`target` / `block` / `entity` 短语不显示，所以不会出现空参数。
+4. 分类筛选：对准方块时应看到 `方块专用`，看不到 `实体专用`；对准实体时相反；两类目标都应看到 `目标名称/目标坐标` 和 `always` 短语。打开“全部短语”页，每行右侧应有 `[通用]` / `[任意目标]` / `[方块]` / `[实体]` 标签。
+5. 未知占位符（如 `{foo}`）保持原样；`displayName` 里的花括号不替换；替换后超过 256 字符会提示超长且不发送。
 
-第 2 步变量实测截图：[实体目标轮盘](docs/screenshots/step2-entity-variable-wheel.png)（准星对自定义名盔甲架）、[替换后为空错误](docs/screenshots/step2-empty-variable-error.png)。
+第 2 步变量实测截图：[实体目标轮盘](docs/screenshots/step2-entity-variable-wheel.png)（准星对自定义名盔甲架）、[替换后为空错误](docs/screenshots/step2-empty-variable-error.png)。本轮分类实测：[无目标轮盘](docs/screenshots/step2-no-target-wheel.png)、[全部短语的分类标签](docs/screenshots/step2-phrase-categories.png)、[黄色下划线名称 + 悬停详情](docs/screenshots/step2-wheel-name-tooltip.png)。
 
 ### 实测与修复记录（2026-12-22）
 
@@ -155,8 +173,10 @@
 - **第 2 步实现（2026-12-22）**：`Phrase.template` 现在先经 `TemplateRenderer` 渲染再检查/发送。新增 `TemplateVariables` 快照：`WheelController.openFromWorld` / `openFromInventory` 在打开轮盘时捕获 `{player.x/y/z}`、`{target.name/id/x/y/z/kind}`；`displayName` 不解析。未知占位符原样保留，已知变量无值（背包没有准星目标）时为空字符串；变量值清理换行/控制字符/`§`，且不递归展开。替换后为空显示新提示 `screen.silentvoicer.empty_after_variables` 且不发送，超长则仍由既有 256 保护拒绝发送。
 - 第 2 步验证：新增 6 个 `TemplateRendererTest` JUnit 用例全通过（替换、已知空值、未知/残缺占位符、不递归、清理控制字符、美元符号和反斜杠的安全替换）；`gradlew test build` 通过。最大窗口实机：准星对草方块得到 `玩家(-6,65,-8) 目标[方块] 草方块 id=minecraft:grass_block 坐标(-6,64,-7)`；在高空玻璃平台上对自定义名盔甲架得到 `玩家(-6,106,-9) 目标[实体] "Step2 Target" id=minecraft:armor_stand 坐标(-6,107,-6)`；创造背包 overlay 中只含 `{target.name}` 的模板显示“这条短语替换变量后为空，未发送。”且没有聊天记录。
 - 第 2 步实机中还发现并修复了既有 bug：`WheelController.openFromWorld` 原来只检查 `instanceof BlockHitResult`，会接受 `HitResult.Type.MISS` 的 BlockHitResult（没指到东西也开轮盘，目标名读到 `minecraft:air`）。现在先拒绝 `MISS`，再接受真正的 BLOCK / ENTITY 结果。调试钩子已删除，用户测试前配置（0/100/0/100）原样恢复。
-- **你随后要求：轮盘中心只显示指向物名称，悬停名称时再用悬浮窗显示具体信息。** 中心改为只画 `target.name` 一行（略高于轮心，避免打开时鼠标默认居中而自动弹出 tooltip）；鼠标在名称文字矩形内时显示原生悬浮窗：名称、类型、完整 ID、坐标。背包中心无目标显示“无准星目标”。实机草方块：中心“草方块”，悬停显示 `类型：方块`、`ID：minecraft:grass_block`、`坐标：-41, 68, 11`；截图见 [仅名称](docs/screenshots/step2-wheel-name-only.png) 和 [悬停详情](docs/screenshots/step2-wheel-name-tooltip.png)。
+- **你随后要求：轮盘中心只显示指向物名称，悬停名称时再用悬浮窗显示具体信息。** 中心改为只画 `target.name` 一行（略高于轮心，避免打开时鼠标默认居中而自动弹出 tooltip）；鼠标在名称文字矩形内时显示原生悬浮窗：名称、类型、完整 ID、坐标。背包中心无目标显示“无准星目标”。实机草方块：中心“草方块”，悬停显示 `类型：方块`、`ID：minecraft:grass_block`、`坐标：-41, 68, 11`；截图见 [仅名称](docs/screenshots/step2-wheel-name-only.png) 和 [悬停详情](docs/screenshots/step2-wheel-name-tooltip.png)。（这一轮后又恢复了“当前选中”并把目标名改为黄色下划线，见下方最新记录。）
 
+- **你随后要求：中心保留“当前选中”四个字，目标名改黄色带下划线；无准星目标按 Alt+右键也能开轮盘，并给短语分类。** 中心恢复 `current_context` 标题，`target.name` 用 `ChatFormatting.YELLOW + UNDERLINE`，仍只有悬停名称才显示 类型/完整 ID/坐标 的 tooltip；布局上移避免打开时鼠标在轮心自动触发。新增 `PhraseCategory`：`always`（通用）/`target`（任意目标）/`block`（仅方块）/`entity`（仅实体）；`WheelController.openFromWorld` 在无目标时也打开并对 `wheels.world` 做类别过滤，`openFromInventory` 按无目标筛选；`全部短语（N）` 是筛选后的数量，列表行右侧显示分类标签。旧配置缺 `category` 时含 `{target.` 推断为 `target`、否则 `always`；`always` 引用目标变量在配置校验报错。
+- 分类与无目标实机验证（最大化，临时 debug 已删）：抬头看到 `hit=MISS` 仍打开世界轮盘，中心“当前选中 / 无准星目标”，`全部短语（10）`，仅 `always`（我的坐标、未知变量、我在这里、需要帮助、等一下、马上来）；看方块（枯叶堆 `minecraft:leaf_litter`）时 `全部短语（13）` = always 10 + target 2 + block 1，`实体专用` 未显示。中心显示“当前选中”+黄色下划线“枯叶堆”，悬停 tooltip 为 `枯叶堆 / 类型：方块 / ID：minecraft:leaf_litter / 坐标：-49, 69, 22`；全部短语页逐行显示 `[通用]`、`[方块]`、`[任意目标]`。JUnit 共 12 个用例通过（原 TemplateRenderer 6 + PhraseCategory 3 + 筛选 3）。本机测试配置新增 `方块专用`(block)、`实体专用`(entity) 并给所有短语补了显式分类，用户原设置保留。
 - 请再用真实鼠标确认：标准方向扇区的悬停/点击；中心目标名称的显示和悬停后的详情悬浮窗；左下“取消”和右下“全部短语（N）”；四个透明度滑块分别生效；创造背包的 Alt+左键；以及背包内 K 无反应、无界面时 K 才打开设置。
 
 ## 路线图

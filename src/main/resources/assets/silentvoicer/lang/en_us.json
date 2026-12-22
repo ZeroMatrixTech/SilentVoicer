@@ -23,5 +23,10 @@
   "screen.silentvoicer.no_target": "No aimed target",
   "screen.silentvoicer.target_tooltip.kind": "Type: %s",
   "screen.silentvoicer.target_tooltip.id": "ID: %s",
-  "screen.silentvoicer.target_tooltip.coords": "Coordinates: %s"
+  "screen.silentvoicer.target_tooltip.coords": "Coordinates: %s",
+  "screen.silentvoicer.current_context": "Selected",
+  "screen.silentvoicer.phrase_category.always": "General",
+  "screen.silentvoicer.phrase_category.target": "Any target",
+  "screen.silentvoicer.phrase_category.block": "Block",
+  "screen.silentvoicer.phrase_category.entity": "Entity"
 }

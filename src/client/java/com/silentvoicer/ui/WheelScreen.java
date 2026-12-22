@@ -6,6 +6,7 @@ import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.template.TemplateRenderer;
 import com.silentvoicer.template.TemplateVariables;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -290,21 +291,26 @@ public final class WheelScreen extends Screen {
         }
     }
 
-    /** Shows only the aimed target's name in the hub; hovering the name opens a details tooltip. */
+    /** Shows '当前选中' and the aimed target's name; hovering the name opens a details tooltip. */
     private void drawCenterTargetInfo(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int cx, int cy, int cr) {
         var variables = this.variables.asMap();
+        int nameTop = cy - this.font.lineHeight - 1;
+        int headingTop = nameTop - this.font.lineHeight - 1;
+        graphics.centeredText(this.font,
+                Component.translatable("screen.silentvoicer.current_context").getString(),
+                cx, headingTop, TEXT_DIM);
         String name = variables.getOrDefault("target.name", "");
         if (name.isEmpty()) {
             graphics.centeredText(this.font,
                     Component.translatable("screen.silentvoicer.no_target").getString(),
-                    cx, cy - this.font.lineHeight / 2, TEXT_DIM);
+                    cx, nameTop, TEXT_DIM);
             return;
         }
         String shownName = this.shorten(name, cr * 2 - 8);
         int nameWidth = this.font.width(shownName);
-        // Sit one pixel above the opening cursor position so the wheel does not start with a tooltip open.
-        int nameTop = cy - this.font.lineHeight - 1;
-        graphics.centeredText(this.font, shownName, cx, nameTop, TEXT_WHITE);
+        Component nameText = Component.literal(shownName)
+                .withStyle(ChatFormatting.YELLOW, ChatFormatting.UNDERLINE);
+        graphics.centeredText(this.font, nameText, cx, nameTop, TEXT_WHITE);
         Rect nameRect = new Rect(cx - nameWidth / 2, nameTop, nameWidth, this.font.lineHeight);
         if (nameRect.contains(mouseX, mouseY)) {
             String coords = variables.getOrDefault("target.x", "") + ", "
@@ -467,7 +473,7 @@ public final class WheelScreen extends Screen {
             }
             Phrase phrase = this.phrases.get(index);
             Rect rect = this.rowRect(row);
-            this.drawPhrasePlate(graphics, rect, phrase.displayName(), phrase.icon(), rect.contains(mouseX, mouseY));
+            this.drawPhrasePlate(graphics, rect, phrase, rect.contains(mouseX, mouseY));
         }
         if (this.phrases.size() > visible) {
             this.drawScrollbar(graphics, visible);
@@ -505,11 +511,16 @@ public final class WheelScreen extends Screen {
         }
     }
 
-    private void drawPhrasePlate(GuiGraphicsExtractor graphics, Rect rect, String label, String iconId, boolean hovered) {
+    private void drawPhrasePlate(GuiGraphicsExtractor graphics, Rect rect, Phrase phrase, boolean hovered) {
         this.drawPlate(graphics, rect, hovered);
-        graphics.item(this.resolveIcon(iconId), rect.x() + 4, rect.y() + (rect.h() - 16) / 2);
-        graphics.text(this.font, this.shorten(label, rect.w() - 28), rect.x() + 24,
-                rect.y() + (rect.h() - this.font.lineHeight) / 2, TEXT_WHITE);
+        graphics.item(this.resolveIcon(phrase.icon()), rect.x() + 4, rect.y() + (rect.h() - 16) / 2);
+        int textY = rect.y() + (rect.h() - this.font.lineHeight) / 2;
+        String categoryLabel = "[" + Component.translatable(phrase.category().translationKey()).getString() + "]";
+        int categoryWidth = this.font.width(categoryLabel);
+        int categoryX = rect.x() + rect.w() - 8 - categoryWidth;
+        graphics.text(this.font, categoryLabel, categoryX, textY, TEXT_DIM);
+        int labelMaxWidth = Math.max(0, categoryX - 8 - (rect.x() + 24));
+        graphics.text(this.font, this.shorten(phrase.displayName(), labelMaxWidth), rect.x() + 24, textY, TEXT_WHITE);
     }
 
     private void drawPlate(GuiGraphicsExtractor graphics, Rect rect, boolean hovered) {

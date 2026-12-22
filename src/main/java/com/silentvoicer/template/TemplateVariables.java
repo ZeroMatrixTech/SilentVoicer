@@ -38,7 +38,7 @@ public final class TemplateVariables {
         String targetId = "";
         String targetKind = "";
         BlockPos targetPos = null;
-        if (hitResult instanceof BlockHitResult blockHit) {
+        if (hitResult instanceof BlockHitResult blockHit && hitResult.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = blockHit.getBlockPos();
             BlockState state = player.level().getBlockState(pos);
             Block block = state.getBlock();
@@ -46,7 +46,7 @@ public final class TemplateVariables {
             targetName = block.getName().getString();
             targetId = BuiltInRegistries.BLOCK.getKey(block).toString();
             targetKind = Component.translatable("screen.silentvoicer.target_kind.block").getString();
-        } else if (hitResult instanceof EntityHitResult entityHit) {
+        } else if (hitResult instanceof EntityHitResult entityHit && hitResult.getType() == HitResult.Type.ENTITY) {
             Entity entity = entityHit.getEntity();
             targetPos = entity.blockPosition();
             Component customName = entity.getCustomName();
