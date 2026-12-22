@@ -300,6 +300,8 @@
 
 - **你要求 `x数量` 不在链接范围内。** 把链接拆成两个并列 Component：`[物品名]` 保留 AQUA + `HoverEvent.ShowItem`；`x数量` 用原消息样式且无 hover，悬停其后缀不再弹物品 tooltip。`linkLabel` 只返回 `[物品名]`，新增 `countSuffix`；单测改为分别断言。JUnit 29 个通过。
 
+- **试运行通过（2026-12-23，Fabulously Optimized）：** 用不限 Fabric Loader / Fabric API 版本约束的测试 jar 在 Fabulously Optimized 中试运行通过：Minecraft 26.3、Fabric Loader 0.20.1、Fabric API 0.169.0+26.3。`silentvoicer 0.1.0` 正常加载，配置正常创建/保存，聊天物品标记可发送；日志没有 Silent Voicer 相关异常。本次只记试运行结果，不作为 Fabric API 最低版本结论。
+
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。
