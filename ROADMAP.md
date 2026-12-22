@@ -363,3 +363,4 @@
 - 修复背包轮盘中心：按上下文使用 item.name；悬停显示物品名称/ID/数量。
 - 库存中心悬停改为原版 ItemStack tooltip；ScreenMixin 在 overlay 后补 extractDeferredElements。
 - 用户实机确认世界轮盘/背包轮盘 tooltip 均正常。
+- 用户实机确认 item.custom 端到端与上下文插入按钮。
