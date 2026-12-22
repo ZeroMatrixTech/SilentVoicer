@@ -74,5 +74,6 @@
   "screen.silentvoicer.load_failed.settings_line2": "原文件未修改；本次修改仅在本会话生效，不会保存。",
   "screen.silentvoicer.load_failed.settings_line3": "请修复 config/silentvoicer.json 后点“重新读取配置”或重启。",
   "screen.silentvoicer.load_failed.session_only": "配置加载失败：修改仅在本会话生效，不会保存。",
-  "screen.silentvoicer.save_failed": "保存失败：%s"
+  "screen.silentvoicer.save_failed": "保存失败：%s",
+  "screen.silentvoicer.item_enchantment_separator": "、"
 }

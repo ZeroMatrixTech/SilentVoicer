@@ -64,7 +64,7 @@ public abstract class AbstractContainerScreenMixin {
             return;
         }
         Minecraft client = Minecraft.getInstance();
-        if (WheelController.openFromInventory(client, (Screen) (Object) this)) {
+        if (WheelController.openFromInventory(client, (Screen) (Object) this, hovered)) {
             cir.setReturnValue(true);
         }
     }

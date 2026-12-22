@@ -2,15 +2,15 @@
 
 给能听但没法或不想开麦的玩家用的 Minecraft Java 版 Fabric **纯客户端**模组：用上下文感知的快捷短语，通过原版玩家聊天发送文字。不做语音合成，不依赖 Simple Voice Chat。
 
-> 当前进度：**第 2 步已完成，第 6 步已有最小可用版的游戏内短语管理。** 世界轮盘支持准星实体/方块与坐标变量、目标分类筛选，以及中心目标名称与悬停详情。还没有背包物品变量、配方缺口计算、服务端伴侣，也还没有第 6 步的图标选择器、变量插入和样例预览。
+> 当前进度：**第 2–3 步已完成，第 6 步已有最小可用版的游戏内短语管理。** 世界轮盘支持准星实体/方块与坐标变量、目标分类筛选，以及中心目标名称与悬停详情；背包轮盘支持悬停物品与常用数据组件变量。还没有配方缺口计算、服务端伴侣，也还没有第 6 步的图标选择器、变量插入和样例预览。
 >
-> 完整的设计路线图（范围、变量约定、每步验收和待确认决策）见 [ROADMAP.md](ROADMAP.md)：第 1–2 步已实现，第 3–6 步继续按稿评审。
+> 完整的设计路线图（范围、变量约定、每步验收和待确认决策）见 [ROADMAP.md](ROADMAP.md)：第 1–3 步已实现，第 4–6 步继续按稿评审。
 
 ![World 轮盘：8 条默认短语](docs/screenshots/step1-wheel-8.png)
 
 *截图都是中文界面。四滑块设置页（旧截图，当时尚无“分类标签提示”开关）见 [第 2 张](docs/screenshots/step1-settings-opacity.png)，轮盘背景不透明度设为 0% 的轮盘见 [第 3 张](docs/screenshots/step1-wheel-surface-0.png)；7 条时全部填充见 [第 4 张](docs/screenshots/step1-wheel-7-phrases.png)，8 条时“全部短语”页见 [第 5 张](docs/screenshots/step1-all-phrases-8.png)，悬停的环形高亮见 [第 6 张](docs/screenshots/step1-wheel-hover-annular.png)。游戏内/背包界面分别设成 0/10 与 60/80 的透明度对比见 [第 7 张](docs/screenshots/step1-context-opacity-world.png) 和 [第 8 张](docs/screenshots/step1-context-opacity-inventory.png)。第 2 步轮盘中心“当前选中 + 黄色下划线名称”见 [第 9 张](docs/screenshots/step2-wheel-name-only.png)，悬停名称的详情窗见 [第 10 张](docs/screenshots/step2-wheel-name-tooltip.png)，无目标轮盘见 [第 11 张](docs/screenshots/step2-no-target-wheel.png)，短语分类标签见 [第 12 张](docs/screenshots/step2-phrase-categories.png)。*
 
-## 现在能做什么（第 1–2 步）
+## 现在能做什么（第 1–3 步）
 
 ### 轮盘样式
 
@@ -64,7 +64,28 @@
 
 - 未知的 `{...}` 原样保留；已知变量没有值时替换为空字符串。不过 `always` 分类的短语不允许引用 `{target.*}`（见下方分类规则），所以无目标时不会出现空参数。
 - 变量值不会再次展开占位符；其中的换行、控制字符和 `§` 会变成空格。
-- 背包轮盘没有准星目标，只显示 inventory 列表里的 `always` 短语；`{player.*}` 仍可用。背包悬停物品变量尚未实现（第 3 步）。
+- 背包轮盘没有准星目标，只显示 inventory 列表里的 `always` 短语；`{player.*}` 仍可用。背包轮盘打开时还会捕获悬停物品快照（第 3 步，见下节）。
+
+### 背包物品变量（第 3 步）
+
+在背包轮盘成功打开时（点击的是**非空悬停槽位**），捕获该槽位 `ItemStack` 的一份拷贝作为快照；之后槽位变化不影响已打开的轮盘。空槽位仍不能打开轮盘。
+
+| 变量 | 值 |
+| --- | --- |
+| `{item.name}` | 物品显示名；有自定义名时优先自定义名 |
+| `{item.id}` | 物品注册表 ID，如 `minecraft:iron_pickaxe` |
+| `{item.count}` | 这一个物品堆的数量（单件为 1；不跨格合并） |
+| `{item.custom_name}` | 自定义名原文；没有自定义名时为空 |
+| `{item.damage}` / `{item.max_damage}` | 可损坏物品的当前损耗 / 最大耐久；不适用时为空 |
+| `{item.enchantments}` | 可读附魔列表（含等级），如“锋利 V、耐久 III”；没有时为空 |
+
+例：`我有 {item.name} ×{item.count}。` / `损耗：{item.damage}/{item.max_damage}`
+
+- 只用客户端能读到的数据组件；缺组件、物品不适用时该变量为空。
+- `item.damage/max_damage` 只在最大耐久大于 0 时填值；附魔同时读取普通附魔和附魔书的存储附魔，名称与等级用发送方客户端语言，按名称排序后用本地化分隔符连接。
+- 这是**白名单摘要**，不开放 SNBT / 任意数据组件转储。
+- `{item.*}` 只能用在 `wheels.inventory`；`wheels.world` 中出现 item 变量会在配置校验时报错。背包轮盘打开时必然有悬停物品快照，所以 inventory 的 `always` 短语可直接使用 item 变量；inventory 的 `target/block/entity` 分类仍不会显示。
+- 变量值先快照再替换：替换时统一做单行清理（见上节），未知变量原样保留。
 
 ### 短语分类与显示条件（第 2 步）
 
@@ -184,6 +205,17 @@
 3. 这一局仍可切换设置、编辑短语并在当前会话生效；但日志出现 `Skipped config save: the config failed to load; changes are session-only.`，不应出现 `Saved config`，坏文件的修改时间/内容不变。
 4. 修复原文件后，在设置页点“重新读取配置”（或重启）：成功后警告消失，再修改/保存才重新写盘。
 
+### 背包物品变量（第 3 步）怎么验证
+
+当前测试配置在 `wheels.inventory` 中插入了 `物品信息`、`物品名称`、`物品损耗`、`物品附魔` 四条 `always` 短语：
+
+1. 普通物品 / 64 个堆叠：`{item.name}`、`{item.id}` 正确；`{item.count}` 只显示这一格的数量。
+2. 重命名物品（例如改过名的剑）：`item.name` 与 `item.custom_name` 使用自定义名；无自定义名时 `item.custom_name` 为空。
+3. 有损耗的工具：`item.damage` 为当前损耗，`item.max_damage` 为最大耐久；石头等无耐久物品两个都为空。
+4. 附魔工具、附魔书：`item.enchantments` 是“名称 等级”的可读列表，多个附魔可读地分隔；没有附魔时为空。
+5. 生存背包与创造分类背包各打开一次；空槽位仍不能打开。打开轮盘后再改变槽位，已打开的轮盘仍使用打开时快照。
+6. 在 `wheels.world` 的短语里写 `{item.name}`：保存/加载校验应拒绝，并提示 item 变量只在 `wheels.inventory` 可用。
+7. 第 2 步的 `{player.*}` 仍可用；未知变量、超长替换、`displayName` 不解析等规则照旧。
 ### 实测与修复记录（2026-12-22）
 
 - 本机已实机看到：`runClient` 到标题并进入测试世界；按 K 打开设置页并把受伤取消开关 ON→OFF→ON 写入配置；轮盘 8 条布局、9 条的 7 条加“全部（9）”布局、“全部短语（9）”页和 Esc 关闭都能显示（以上为当时的旧阈值规则）。
@@ -232,13 +264,14 @@
 - **你问“临时文件 + 原子替换”是否合理，确认后已实现。** ConfigManager.save() 现在写同目录 `.tmp` → FileChannel.force(true) → Files.move(REPLACE_EXISTING, ATOMIC_MOVE)；不支持原子移动则记录 warning 并降级普通替换。写失败删除临时文件、保留旧文件并重新抛出 IOException：SettingsScreen 显示“保存失败：…”，两个开关由 setter 回滚，滑块保存失败留在设置页可重试；replacePhrases 写盘失败会恢复旧短语列表并让编辑/管理页捕获。新增 ConfigManagerAtomicSaveTest 2 例（成功原子替换/无 .tmp 残留；目标目录冲突使替换失败后旧目标与内存均保留），JUnit 共 20 个通过，build 成功。实机待用户测试。
 
 - **你报告：背包轮盘 overlay 打开时，底层物品仍会悬停高亮并显示物品 tooltip。** 根因是 `AbstractContainerScreen.extractContents` 每帧调用 `getHoveredSlot(mouseX,mouseY)` 更新 `hoveredSlot`，而轮盘整屏渲染排在底层之后。修复：`AbstractContainerScreenMixin` 注入 `getHoveredSlot` HEAD，overlay 活跃时返回 null；关闭后自动恢复。同时补上 `AbstractRecipeBookScreenMixin` 的 `charTyped` / `mouseDragged` 拦截（上一轮已解释的生存配方书输入漏口）。JUnit 20 个通过，实机待用户确认。
+- **第 3 步（2026-12-23）：** `TemplateVariables.capture(player, hit, hoveredStack)` 新增 item 变量快照；`openFromInventory` 接收已命中的非空 `Slot`，复制 `ItemStack`。新增 `item.name/id/count/custom_name/damage/max_damage/enchantments`；伤害/耐久仅 maxDamage>0 时填值，附魔合并 `ENCHANTMENTS` + `STORED_ENCHANTMENTS` 并用 `Enchantment.getFullname` 格式化排序，分隔符本地化。配置校验禁止 world 列表引用 `{item.*}`，inventory 的 always 短语可用；测试配置新增 4 条物品短语。新增 `TemplateVariablesItemTest`（空物品变量全空）与 item 变量上下文校验 JUnit；JUnit 22 个通过，build 成功。实机待用户测试。
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。
 
 - [x] 第 1 步：轮盘、配置短语、按键、设置页、256 保护
 - [x] 第 2 步：准星实体/方块与坐标变量（2026-12-22 完成）
-- [ ] 第 3 步：背包悬停物品、数量与数据组件变量
+- [x] 第 3 步：背包悬停物品、数量与数据组件变量（2026-12-23 完成）
 - [ ] 第 4 步：原版工作台单配方的直接原料缺口
 - [ ] 第 5 步：服务端伴侣（握手、自定义通道、系统消息、预设、有限编辑、上限）
 - [ ] 第 6 步：图形化自定义界面和完整游戏内设置（2026-12-22：最小可用版短语管理已完成；其余待做）

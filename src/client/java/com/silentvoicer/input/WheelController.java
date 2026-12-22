@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.inventory.Slot;
 
 import java.util.List;
 
@@ -44,14 +45,17 @@ public final class WheelController {
      * Keeping the inventory screen active prevents its container from being closed
      * and leaves the inventory visibly behind the wheel.
      */
-    public static boolean openFromInventory(Minecraft client, Screen parentScreen) {
+    public static boolean openFromInventory(Minecraft client, Screen parentScreen, Slot hoveredSlot) {
         if (client.player == null || client.level == null || inventoryOverlay != null) {
             return false;
         }
         if (!isSupportedInventoryScreen(parentScreen)) {
             return false;
         }
-        TemplateVariables variables = TemplateVariables.capture(client.player, null);
+        if (hoveredSlot == null || !hoveredSlot.hasItem()) {
+            return false;
+        }
+        TemplateVariables variables = TemplateVariables.capture(client.player, null, hoveredSlot.getItem());
         List<Phrase> phrases = filterPhrases(ConfigManager.get().phrases(WheelContext.INVENTORY), false, false);
         WheelScreen overlay = new WheelScreen(null, WheelContext.INVENTORY, phrases, variables, true);
         overlay.startOverlay(parentScreen.width, parentScreen.height);

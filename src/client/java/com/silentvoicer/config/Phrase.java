@@ -21,4 +21,8 @@ public record Phrase(String displayName, String icon, String template, PhraseCat
     public boolean usesTargetVariables() {
         return this.template != null && this.template.contains("{target.");
     }
+
+    public boolean usesItemVariables() {
+        return this.template != null && this.template.contains("{item.");
+    }
 }

@@ -188,4 +188,38 @@ class ConfigManagerValidationTest {
             configField.set(null, oldConfig);
         }
     }
+
+    @Test
+    void itemVariablesAreOnlyAllowedInInventoryPhrases() throws IOException {
+        Path worldFile = this.write("item-world.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [
+                      {"displayName":"bad","icon":"minecraft:paper",
+                       "template":"{item.name}","category":"always"}
+                    ],
+                    "inventory": []
+                  }
+                }
+                """);
+        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(worldFile));
+        assertTrue(error.getMessage().contains("item variables"));
+        assertTrue(error.getMessage().contains("wheels.inventory"));
+
+        Path inventoryFile = this.write("item-inventory.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [],
+                    "inventory": [
+                      {"displayName":"item","icon":"minecraft:paper",
+                       "template":"{item.name} ×{item.count}（{item.id}）","category":"always"}
+                    ]
+                  }
+                }
+                """);
+        SilentVoicerConfig loaded = ConfigManager.readAndValidate(inventoryFile);
+        assertTrue(loaded.wheels.inventory.get(0).usesItemVariables());
+    }
 }

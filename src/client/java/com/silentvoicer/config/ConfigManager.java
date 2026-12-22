@@ -301,6 +301,10 @@ public final class ConfigManager {
                 throw new IOException(name + "[" + i + "].category 'always' cannot use target variables;"
                         + " use 'target', 'block' or 'entity'.");
             }
+            if (name.equals("wheels.world") && phrase.usesItemVariables()) {
+                throw new IOException(name + "[" + i + "] uses item variables;"
+                        + " item variables are only available in wheels.inventory.");
+            }
         }
     }
 }

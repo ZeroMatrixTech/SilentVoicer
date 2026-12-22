@@ -114,11 +114,11 @@
 
 ### 第 3 步：背包悬停物品、数量与数据组件变量
 
-**状态：未实现。** 目标：从背包轮盘打开时记下鼠标所指的 `ItemStack`，让短语能说出物品、数量和常用数据组件。
+**状态：已完成（2026-12-23）。** 目标：从背包轮盘打开时记下鼠标所指的 `ItemStack`，让短语能说出物品、数量和常用数据组件。
 
 例子：`我有 {item.name} ×{item.count}。` / `这把{item.name}已损耗 {item.damage}/{item.max_damage}。`
 
-建议变量：
+变量（按 D3 默认范围实现）：
 
 | 变量 | 值 | 说明 |
 | --- | --- | --- |
@@ -258,7 +258,7 @@
 
 - **D1（第 2 步，已采用）变量表和命名**：采用上面 `{player.x/y/z}`、`{target.name/id/x/y/z/kind}` 吗？要不要改成 `{x}` 等短名或另行增删？
 - **D2（第 2–4 步，已采用）缺失值/未知变量**：已知变量无值 → 空字符串，未知 `{...}` → 原样保留，值用发送方语言。第 2 步已按此实现，后续沿用。
-- **D3（第 3 步）数据组件范围**：先做 `item.custom_name/damage/max_damage/enchantments` 这几个可读摘要，不做任意 SNBT/通用组件转储，是否接受？还需要哪些？
+- **D3（第 3 步，已采用）数据组件范围**：已做 `item.custom_name/damage/max_damage/enchantments` 这几个可读摘要，不做任意 SNBT/通用组件转储。
 - **D4（第 4 步）工作台入口与上下文**：是否新增 `wheels.crafting` + 第 3 个上下文，沿用背包界面的透明度；`recipe.missing` 无缺口时返回“无（材料齐全）”；计数包含主背包/快捷栏/3×3 合成格；替代原料按类别名显示。
 - **D5（第 5 步）服务端行为**：系统消息的显示前缀；服务器预设是追加还是替换本地；OP 如何有限编辑；默认冷却/每分钟上限/文本上限。建议先给默认值，再允许服务端配置。
 - **D6（第 6 步）GUI 范围**：短语增删改排序 + 图标 picker + 模板/变量说明/预览 + 四项透明度 + 开关 + 按键绑定入口；是否还需要“恢复默认”或其他功能？
@@ -300,3 +300,10 @@
 - 原子保存与失败回滚（2026-12-23）：ConfigManager.save() 改为同目录临时文件 + fsync + ATOMIC_MOVE（降级普通替换并记 warning），失败抛 IOException 并由 SettingsScreen/PhraseEditScreen/PhraseManagerScreen 显示；短语列表与两个即时开关回滚，滑块保存失败留在设置页可重试。新增 ConfigManagerAtomicSaveTest 2 例，JUnit 20 个通过；实机待用户测试。
 
 - 背包 overlay 悬停隔离（2026-12-23）：`AbstractContainerScreen.extractContents` 每帧用 getHoveredSlot 计算 hoveredSlot；给 getHoveredSlot 的 HEAD 加 overlay 时返回 null，使底层物品不高亮/不弹 tooltip，关闭后恢复。同时补 AbstractRecipeBookScreen charTyped / mouseDragged 的 overlay 拦截。JUnit 20 个通过，实机待用户确认。
+
+
+## 第 3 步完成记录（2026-12-23）
+
+- TemplateVariables 新增带 ItemStack 的 capture，捕获物品快照：name/id/count/custom_name/damage/max_damage/enchantments；附魔合并 ENCHANTMENTS 与 STORED_ENCHANTMENTS，本地化 fullname、排序、语言分隔符。
+- WheelController.openFromInventory 接收 Slot 并验证非空；openFromInventory 捕获悬停 ItemStack 副本。配置校验禁止 world 列表使用 item 变量。
+- 测试配置新增 4 条物品短语；新增 TemplateVariablesItemTest（空物品时 item 变量全空）与 item 变量上下文校验；JUnit 22 个通过，build 成功。实机待用户测试。
