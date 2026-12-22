@@ -8,7 +8,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +21,7 @@ public final class SilentVoicerClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static KeyMapping openWheelKey;
     public static KeyMapping openSettingsKey;
+    private static boolean loadFailureNoticeShown;
 
     @Override
     public void onInitializeClient() {
@@ -42,6 +45,20 @@ public final class SilentVoicerClient implements ClientModInitializer {
             }
         }
         WheelController.tickInventoryOverlay(client);
+        showLoadFailureNoticeOnce(client);
+    }
+
+    private static void showLoadFailureNoticeOnce(Minecraft client) {
+        if (!ConfigManager.hasLoadFailure() || client.player == null) {
+            loadFailureNoticeShown = false;
+            return;
+        }
+        if (loadFailureNoticeShown) {
+            return;
+        }
+        client.player.sendSystemMessage(
+                Component.translatable("screen.silentvoicer.load_failed.chat").withStyle(ChatFormatting.RED));
+        loadFailureNoticeShown = true;
     }
 
     /**

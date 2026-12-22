@@ -326,11 +326,19 @@ public final class PhraseManagerScreen extends Screen {
         if (this.maxScroll() > 0) {
             this.drawScrollbar(graphics);
         }
-        String footer = this.notice != null
-                ? this.shorten(this.notice, this.width - 24)
-                : Component.translatable("screen.silentvoicer.manager.hint").getString();
-        graphics.centeredText(this.font, footer, this.width / 2, this.actionY() - 14,
-                this.notice != null && this.noticeIsError ? TEXT_ERROR : TEXT_DIM);
+        String footer;
+        int footerColor;
+        if (ConfigManager.hasLoadFailure()) {
+            footer = this.shorten(Component.translatable("screen.silentvoicer.load_failed.session_only").getString(),
+                    this.width - 24);
+            footerColor = TEXT_ERROR;
+        } else {
+            footer = this.notice != null
+                    ? this.shorten(this.notice, this.width - 24)
+                    : Component.translatable("screen.silentvoicer.manager.hint").getString();
+            footerColor = this.notice != null && this.noticeIsError ? TEXT_ERROR : TEXT_DIM;
+        }
+        graphics.centeredText(this.font, footer, this.width / 2, this.actionY() - 14, footerColor);
     }
 
     private void drawScrollbar(GuiGraphicsExtractor graphics) {

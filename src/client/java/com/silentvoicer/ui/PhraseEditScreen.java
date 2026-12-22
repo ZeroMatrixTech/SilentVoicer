@@ -1,5 +1,6 @@
 package com.silentvoicer.ui;
 
+import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -149,9 +150,12 @@ public final class PhraseEditScreen extends Screen {
             graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
                     this.width / 2, this.formTop + 224, TEXT_ERROR);
         }
+        boolean loadFailed = ConfigManager.hasLoadFailure();
         graphics.centeredText(this.font,
-                Component.translatable("screen.silentvoicer.phrase_edit.hint").getString(),
-                this.width / 2, this.height - 16, TEXT_DIM);
+                Component.translatable(loadFailed
+                        ? "screen.silentvoicer.load_failed.session_only"
+                        : "screen.silentvoicer.phrase_edit.hint").getString(),
+                this.width / 2, this.height - 16, loadFailed ? TEXT_ERROR : TEXT_DIM);
     }
 
     private void drawLabel(GuiGraphicsExtractor graphics, String translationKey, int y) {

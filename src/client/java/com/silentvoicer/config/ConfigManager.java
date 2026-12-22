@@ -42,6 +42,7 @@ public final class ConfigManager {
 
     private static SilentVoicerConfig config = new SilentVoicerConfig();
     private static Path configPath;
+    private static boolean loadFailed;
 
     private ConfigManager() {
     }
@@ -55,10 +56,12 @@ public final class ConfigManager {
                 SilentVoicerClient.LOGGER.info("Created default config at {}", configPath);
             }
             config = readAndValidate(configPath);
+            loadFailed = false;
             SilentVoicerClient.LOGGER.info("Loaded config from {}", configPath);
         } catch (Exception e) {
             SilentVoicerClient.LOGGER.error("Could not load {}; using built-in defaults for this session.", configPath, e);
             config = loadBuiltInDefaults();
+            loadFailed = true;
         }
     }
 
@@ -68,6 +71,11 @@ public final class ConfigManager {
 
     public static Path path() {
         return configPath;
+    }
+
+    /** True when the startup config failed to load and defaults are only a session fallback. */
+    public static boolean hasLoadFailure() {
+        return loadFailed;
     }
 
     public static void setCancelOnDamage(boolean value) {
@@ -105,6 +113,7 @@ public final class ConfigManager {
         try {
             SilentVoicerConfig loaded = readAndValidate(configPath);
             config = loaded;
+            loadFailed = false;
             SilentVoicerClient.LOGGER.info("Reloaded config from {}", configPath);
         } catch (IOException e) {
             SilentVoicerClient.LOGGER.error("Could not reload {}; keeping current in-memory config.", configPath, e);
@@ -129,6 +138,10 @@ public final class ConfigManager {
     }
 
     public static void save() {
+        if (loadFailed) {
+            SilentVoicerClient.LOGGER.warn("Skipped config save: the config failed to load; changes are session-only.");
+            return;
+        }
         try {
             Files.createDirectories(configPath.getParent());
             Files.writeString(configPath, GSON.toJson(config), StandardCharsets.UTF_8);

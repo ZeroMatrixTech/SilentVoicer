@@ -8,7 +8,9 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -145,6 +147,43 @@ class ConfigManagerValidationTest {
             assertThrows(IOException.class, ConfigManager::reloadFromDisk);
             assertSame(reloaded, ConfigManager.get());
         } finally {
+            pathField.set(null, oldPath);
+            configField.set(null, oldConfig);
+        }
+    }
+
+    @Test
+    void loadFailureBlocksDiskWritesButKeepsSessionChanges() throws Exception {
+        Path file = this.write("blocked.json", "{\"sentinel\":true}");
+        byte[] before = Files.readAllBytes(file);
+        Field loadField = ConfigManager.class.getDeclaredField("loadFailed");
+        Field pathField = ConfigManager.class.getDeclaredField("configPath");
+        Field configField = ConfigManager.class.getDeclaredField("config");
+        loadField.setAccessible(true);
+        pathField.setAccessible(true);
+        configField.setAccessible(true);
+        boolean oldLoad = loadField.getBoolean(null);
+        Object oldPath = pathField.get(null);
+        SilentVoicerConfig oldConfig = ConfigManager.get();
+        try {
+            configField.set(null, new SilentVoicerConfig());
+            pathField.set(null, file);
+            loadField.setBoolean(null, true);
+            assertTrue(ConfigManager.hasLoadFailure());
+
+            ConfigManager.setCancelOnDamage(false);
+            assertFalse(ConfigManager.get().cancelOnDamage);
+            assertArrayEquals(before, Files.readAllBytes(file));
+
+            ConfigManager.replacePhrases(WheelContext.WORLD,
+                    List.of(new Phrase("临时短语", "minecraft:paper", "仅本次会话。", PhraseCategory.ALWAYS)));
+            assertEquals(1, ConfigManager.get().wheels.world.size());
+            assertArrayEquals(before, Files.readAllBytes(file));
+
+            ConfigManager.save();
+            assertArrayEquals(before, Files.readAllBytes(file));
+        } finally {
+            loadField.setBoolean(null, oldLoad);
             pathField.set(null, oldPath);
             configField.set(null, oldConfig);
         }

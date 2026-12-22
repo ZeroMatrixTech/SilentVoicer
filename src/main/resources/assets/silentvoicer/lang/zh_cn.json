@@ -68,5 +68,10 @@
   "screen.silentvoicer.reload_failed": "重新读取失败，仍在使用当前配置：%s",
   "screen.silentvoicer.reload_confirm_title": "重新读取配置？",
   "screen.silentvoicer.reload_confirm_message": "当前有尚未保存的滑块改动。重新读取会丢弃这些改动，并读取磁盘上的配置。继续吗？",
-  "screen.silentvoicer.reload_confirm_yes": "重新读取"
+  "screen.silentvoicer.reload_confirm_yes": "重新读取",
+  "screen.silentvoicer.load_failed.chat": "配置加载失败，已临时使用内置默认短语。原文件未修改；本次修改仅在本会话生效，不会保存。请修复 config/silentvoicer.json 后重启或点“重新读取配置”。详情见日志。",
+  "screen.silentvoicer.load_failed.settings_line1": "配置加载失败：当前使用内置默认短语。",
+  "screen.silentvoicer.load_failed.settings_line2": "原文件未修改；本次修改仅在本会话生效，不会保存。",
+  "screen.silentvoicer.load_failed.settings_line3": "请修复 config/silentvoicer.json 后点“重新读取配置”或重启。",
+  "screen.silentvoicer.load_failed.session_only": "配置加载失败：修改仅在本会话生效，不会保存。"
 }

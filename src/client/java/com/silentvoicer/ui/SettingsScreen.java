@@ -82,12 +82,28 @@ public final class SettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
+        this.drawLoadFailureWarning(graphics);
         graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.settings_hint").getString(),
                 this.width / 2, this.height - 30, 0xFFA0A0A0);
         if (this.reloadMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.reloadMessage, this.width - 24),
                     this.width / 2, this.height - 46, this.reloadMessageIsError ? 0xFFFF5555 : 0xFFA0FFA0);
         }
+    }
+
+    private void drawLoadFailureWarning(GuiGraphicsExtractor graphics) {
+        if (!ConfigManager.hasLoadFailure()) {
+            return;
+        }
+        graphics.centeredText(this.font,
+                this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line1").getString(), this.width - 24),
+                this.width / 2, 38, 0xFFFF5555);
+        graphics.centeredText(this.font,
+                this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line2").getString(), this.width - 24),
+                this.width / 2, 52, 0xFFFFB0B0);
+        graphics.centeredText(this.font,
+                this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line3").getString(), this.width - 24),
+                this.width / 2, 66, 0xFFE0E0E0);
     }
 
     private void requestReload() {
