@@ -102,17 +102,26 @@ public final class ItemShareLinks {
         return replaced ? Optional.of(rebuilt) : Optional.empty();
     }
 
-    static String linkLabel(String hoverName, boolean stackable, int count) {
-        return "[" + hoverName + "]" + (stackable ? "x" + count : "");
+    static String linkLabel(String hoverName) {
+        return "[" + hoverName + "]";
     }
 
-    private static MutableComponent link(ItemStack stack, Style originalStyle) {
+    static String countSuffix(boolean stackable, int count) {
+        return stackable ? "x" + count : "";
+    }
+
+    private static Component link(ItemStack stack, Style originalStyle) {
         HoverEvent hover = new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(stack));
-        String label = linkLabel(stack.getHoverName().getString(), stack.isStackable(), stack.getCount());
-        return Component.literal(label)
+        MutableComponent link = Component.empty();
+        link.append(Component.literal(linkLabel(stack.getHoverName().getString()))
                 .withStyle(originalStyle)
                 .withStyle(ChatFormatting.AQUA)
-                .withStyle(style -> style.withHoverEvent(hover));
+                .withStyle(style -> style.withHoverEvent(hover)));
+        String suffix = countSuffix(stack.isStackable(), stack.getCount());
+        if (!suffix.isEmpty()) {
+            link.append(Component.literal(suffix).withStyle(originalStyle));
+        }
+        return link;
     }
 
     private static ItemStack decode(String payload, HolderLookup.Provider registries) {

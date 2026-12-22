@@ -318,3 +318,4 @@
 - 背包轮盘鼠标位置保持（2026-12-23）：startOverlay 不再调用 warpPointerToCenter；init 只在非 overlay 世界轮盘置中。JUnit 24 个通过，build 成功；实机待用户确认。
 - 聊天物品链接（2026-12-23）：`{item.general}` → `[SV:1:...]`（ItemStackTemplate codec+deflate+base64url）；`ClientReceiveMessageEvents.ALLOW_CHAT` 解码并保留样式，生成 `[名称]` + `HoverEvent.ShowItem`。仅装本模组客户端可见；新 ItemShareLinksTest 4 例，JUnit 28 通过。
 - item.general 堆叠标签（2026-12-23）：可堆叠显示 `[name]xcount`，否则只 `[name]`；`stack.isStackable()`。26.3 潜影箱/收纳袋 stacksTo(1)，不加数量。
+- x数量 移出物品链接 hover 范围（2026-12-23）：[物品名] 与 xN 拆成并列 Component。
