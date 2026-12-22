@@ -2,10 +2,12 @@ package com.silentvoicer.chat;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -44,10 +46,24 @@ public final class TargetShareIcons {
                 return null;
             }
             TextureAtlasSprite sprite = material.sprite();
-            return Component.object(new AtlasSprite(sprite.atlasLocation(), sprite.contents().name()));
+            return Component.object(new AtlasSprite(toAtlasId(sprite.atlasLocation()), sprite.contents().name()));
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** Object-component atlases use keys (minecraft:blocks), while TextureAtlasSprite still exposes old texture paths. */
+    static Identifier toAtlasId(Identifier atlasLocation) {
+        if (atlasLocation.equals(TextureAtlas.LOCATION_BLOCKS)) {
+            return AtlasIds.BLOCKS;
+        }
+        if (atlasLocation.equals(TextureAtlas.LOCATION_ITEMS)) {
+            return AtlasIds.ITEMS;
+        }
+        if (atlasLocation.equals(TextureAtlas.LOCATION_PARTICLES)) {
+            return AtlasIds.PARTICLES;
+        }
+        return atlasLocation;
     }
 
     private static ItemStack iconStack(TargetShareLinks.Snapshot snapshot) {

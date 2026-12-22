@@ -71,6 +71,14 @@ class TargetShareLinksTest {
     }
 
     @Test
+    void atlasLocationsAreConvertedToObjectComponentAtlasKeys() {
+        assertEquals(net.minecraft.data.AtlasIds.BLOCKS,
+                TargetShareIcons.toAtlasId(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
+        assertEquals(net.minecraft.data.AtlasIds.ITEMS,
+                TargetShareIcons.toAtlasId(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_ITEMS));
+    }
+
+    @Test
     void optionalIconProviderIsPrependedAndInvalidMarkerIsUntouched() {
         var snapshot = new TargetShareLinks.Snapshot("block", "minecraft:oak_log", "橡木原木", null, null);
         String marker = TargetShareLinks.encode(snapshot);

@@ -323,6 +323,9 @@
 
 - **你要求增加 `{target.general}` 目标聊天链接（轻量快照）：** 世界轮盘目标打开时捕获；方块只显示名称 + 灰色 ID；生物实体显示名称 + 血量/最大血量 + 灰色 ID；非生物实体无血量行。新增 `TargetShareLinks`（`[SVT:1:...]` 压缩快照 + `HoverEvent.ShowText`）与 `TargetShareIcons`（可选 AtlasSprite 图标：方块 particle sprite / 实体刷怪蛋；没有则省略）。新增 `TargetShareLinksTest` 5 例，JUnit 34 个通过，build 成功；图标与实机显示待用户确认。
 
+
+- **你反馈 `target.general` 图标显示为空心占位矩形。** 原因：`TextureAtlasSprite.atlasLocation()` 是旧纹理路径（`minecraft:textures/atlas/blocks.png`），而 `AtlasSprite` object 组件需要 atlas 键（`minecraft:blocks`）。修复：按 atlas 映射 `TextureAtlas.LOCATION_BLOCKS/ITEMS/PARTICLES` → `AtlasIds.BLOCKS/ITEMS/PARTICLES`。新增映射单测。
+
 ## 路线图
 
 完整设计、通用规则、逐步验收标准和待确认决策见 [ROADMAP.md](ROADMAP.md)。
