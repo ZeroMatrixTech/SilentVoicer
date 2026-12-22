@@ -293,7 +293,7 @@ public final class WheelScreen extends Screen {
         }
     }
 
-    /** Shows '当前选中' and the aimed target's name; hovering the name opens a details tooltip. */
+    /** Shows '当前选中' and the aimed target's (or selected inventory item's) name with a details tooltip. */
     private void drawCenterTargetInfo(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int cx, int cy, int cr) {
         var variables = this.variables.asMap();
         int nameTop = cy - this.font.lineHeight - 1;
@@ -301,7 +301,8 @@ public final class WheelScreen extends Screen {
         graphics.centeredText(this.font,
                 Component.translatable("screen.silentvoicer.current_context").getString(),
                 cx, headingTop, TEXT_DIM);
-        String name = variables.getOrDefault("target.name", "");
+        boolean inventory = this.context == WheelContext.INVENTORY;
+        String name = variables.getOrDefault(inventory ? "item.name" : "target.name", "");
         if (name.isEmpty()) {
             graphics.centeredText(this.font,
                     Component.translatable("screen.silentvoicer.no_target").getString(),
@@ -315,17 +316,27 @@ public final class WheelScreen extends Screen {
         graphics.centeredText(this.font, nameText, cx, nameTop, TEXT_WHITE);
         Rect nameRect = new Rect(cx - nameWidth / 2, nameTop, nameWidth, this.font.lineHeight);
         if (nameRect.contains(mouseX, mouseY)) {
-            String coords = variables.getOrDefault("target.x", "") + ", "
-                    + variables.getOrDefault("target.y", "") + ", "
-                    + variables.getOrDefault("target.z", "");
-            graphics.setComponentTooltipForNextFrame(this.font, List.of(
-                    Component.literal(name),
-                    Component.translatable("screen.silentvoicer.target_tooltip.kind",
-                            variables.getOrDefault("target.kind", "")),
-                    Component.translatable("screen.silentvoicer.target_tooltip.id",
-                            variables.getOrDefault("target.id", "")),
-                    Component.translatable("screen.silentvoicer.target_tooltip.coords", coords)
-            ), mouseX, mouseY);
+            if (inventory) {
+                graphics.setComponentTooltipForNextFrame(this.font, List.of(
+                        Component.literal(name),
+                        Component.translatable("screen.silentvoicer.item_tooltip.id",
+                                variables.getOrDefault("item.id", "")),
+                        Component.translatable("screen.silentvoicer.item_tooltip.count",
+                                variables.getOrDefault("item.count", ""))
+                ), mouseX, mouseY);
+            } else {
+                String coords = variables.getOrDefault("target.x", "") + ", "
+                        + variables.getOrDefault("target.y", "") + ", "
+                        + variables.getOrDefault("target.z", "");
+                graphics.setComponentTooltipForNextFrame(this.font, List.of(
+                        Component.literal(name),
+                        Component.translatable("screen.silentvoicer.target_tooltip.kind",
+                                variables.getOrDefault("target.kind", "")),
+                        Component.translatable("screen.silentvoicer.target_tooltip.id",
+                                variables.getOrDefault("target.id", "")),
+                        Component.translatable("screen.silentvoicer.target_tooltip.coords", coords)
+                ), mouseX, mouseY);
+            }
         }
     }
 
