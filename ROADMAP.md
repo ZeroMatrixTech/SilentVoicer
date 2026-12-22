@@ -308,3 +308,5 @@
 - WheelController.openFromInventory 接收 Slot 并验证非空；openFromInventory 捕获悬停 ItemStack 副本。配置校验禁止 world 列表使用 item 变量。
 - 测试配置新增 4 条物品短语；新增 TemplateVariablesItemTest（空物品时 item 变量全空）与 item 变量上下文校验；JUnit 22 个通过，build 成功。实机待用户测试。
 - 轮盘点击 release 穿透修复（2026-12-23）：点击选择/取消关闭 overlay 后 `mouseReleased` 会落回背包；新增 suppressedReleaseScreen，点击后记录 Screen，在容器/配方书/创造背包 Mixin 的 mouseReleased/mouseDragged HEAD 消费，同屏一次。新增 WheelControllerReleaseTest 2 例，JUnit 24 个通过。
+
+- 统一 Screen hover 隔离（2026-12-23）：用户截图显示搜索框仍弹 tooltip、指针变 I-beam。ScreenMixin 改为 overlay 活跃时 HEAD 接管 extractRenderStateWithTooltipAndSubtitles：background 用真鼠标，extractRenderState/extractDeferredElements 用离屏坐标（-10000），requestCursor(ARROW)，最后 overlay.renderOverlay 用真鼠标；原有 getHoveredSlot 防护保留。JUnit 24 个通过，实机待用户确认。
