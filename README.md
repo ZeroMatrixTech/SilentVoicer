@@ -98,7 +98,7 @@
 ```
 
 - 只有带 ID 的 `{player.custom.<id>}` / `{target.custom.<id>}`；不带 ID 的 `{player.custom}` / `{target.custom}` 是无效写法
-- ID 为 1–32 个小写字母、数字或下划线；`name`（显示文字，≤64 字符）和 `text`（点击填入的文本，≤256 字符）必填，`hover`（≤512 字符）可选
+- ID 为 1–32 个小写字母、数字或下划线；`name`（显示文字，≤64 字符）和 `text`（点击填入的文本，≤256 字符）必填，`hover`（≤128 字符）可选
 - 同一模板可放多个同级的 custom 占位符；相同 ID 多次出现就是相同链接。模板引用了不存在的 ID 会在保存/加载校验时报错
 - `name` / `text` / `hover` 里可以引用普通快照变量（只展开一层，如 `{target.x}`）；不能再引用 `{player.custom.*}` / `{target.custom.*}`（禁止递归）
 - 被引用的 custom 字段也参与现有上下文校验：字段里出现 `{target.*}` 时分类不能是 `always`；`wheels.world` 的字段里不能用 `{item.*}`
@@ -358,6 +358,9 @@
 
 
 - **分支 `feature/custom-action-links`：自定义动作链接（未合并 main）。** 新增 `CustomAction` 与 `Phrase.customs`（兼容旧配置，缺省空 map）；新增 `[SVC:1:...]` `CustomShareLinks`（AQUA `[name]` + `ClickEvent.SuggestCommand(text)` + `HoverEvent.ShowText`，左键只填入聊天栏）；`PhraseRenderer` 把 custom 字段按快照渲染并注入 `{player.custom.<id>}`/`{target.custom.<id>}`。ConfigManager 校验 ID、必填/长度、引用存在、禁止递归、target/item 上下文；新增自定义链接列表/编辑屏幕，并在短语编辑页加入口及草稿 map。新增 CustomShareLinksTest、PhraseRendererTest 与 5 个校验用例，JUnit 47 个通过，build 成功；实机 UI/点击效果待用户确认。
+
+
+- **实测反馈：填满 512 字符 hover 会让 tooltip 铺满屏幕。** 将有上限的 hover 从 512 降到 128 字符（编辑器输入、配置校验、解码共用 `CustomShareLinks.MAX_HOVER_LENGTH`）；本地测试配置里那 512 个 `1` 已清为正常提示。补 128 通过 / 129 被拒的边界测试，JUnit 48 通过。
 
 ## 路线图
 

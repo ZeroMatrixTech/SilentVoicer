@@ -353,3 +353,4 @@
 - target.general 图标尝试已撤销（草方块粒子纹理不对/树叶灰度未染色）；只保留纯文字 tooltip。
 - 模块化第 1–2 步（2026-12-23）：`ChatLinkCodec`/`ChatLinkContext`/`ChatLinkRegistry` 统一 marker 解析与单入口 `ChatLinkEvents`；`PlayerVariables`/`TargetVariables`/`ItemVariables` 拆分，`TemplateVariables` 只聚合。行为不变；JUnit 35 通过、build 成功。
 - 自定义动作链接分支（2026-12-23，feature/custom-action-links）：`Phrase.customs` 固定 schema（name/text/可选 hover）、带 ID 的 `{player.custom.<id>}`/`{target.custom.<id>}`、`SVC:1` codec（SuggestCommand + ShowText）、PhraseRenderer、校验与 custom 链接列表/编辑界面。JUnit 47 通过，build 成功；未合并 main，实机待确认。
+- custom hover 上限由 512 降至 128 字符（实测 512 会让 tooltip 铺满屏幕）；补边界测试，JUnit 48 通过。

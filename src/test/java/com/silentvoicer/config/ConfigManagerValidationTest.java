@@ -1,5 +1,6 @@
 package com.silentvoicer.config;
 
+import com.silentvoicer.chat.CustomShareLinks;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -320,6 +321,21 @@ class ConfigManagerValidationTest {
                 "{\"Help\":{\"name\":\"帮助\",\"text\":\"/help\"}}")), "invalid id");
         assertError(this.write("custom-missing-text.json", base.formatted("\"{player.custom.help}\"",
                 "{\"help\":{\"name\":\"帮助\"}}")), "text is empty");
+    }
+
+
+    @Test
+    void customHoverLengthBoundaryIsEnforced() throws IOException {
+        String prefix = "{\"schemaVersion\":1,\"wheels\":{\"world\":[{\"displayName\":\"x\",\"icon\":\"minecraft:paper\","
+                + "\"template\":\"{player.custom.help}\",\"category\":\"always\",\"customs\":{\"help\":{\"name\":\"帮助\","
+                + "\"text\":\"/help\",\"hover\":\"";
+        String suffix = "\"}}}],\"inventory\":[]}}";
+        String okayHover = "1".repeat(CustomShareLinks.MAX_HOVER_LENGTH);
+        SilentVoicerConfig loaded = ConfigManager.readAndValidate(
+                this.write("custom-hover-128.json", prefix + okayHover + suffix));
+        assertEquals(128, loaded.wheels.world.get(0).customs().get("help").hover().length());
+        assertError(this.write("custom-hover-129.json", prefix + "1".repeat(129) + suffix),
+                "hover is longer than 128 characters");
     }
 
     private static void assertError(Path file, String expected) throws IOException {

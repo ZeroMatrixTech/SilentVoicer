@@ -22,7 +22,7 @@ public final class CustomShareLinks implements ChatLinkCodec {
     public static final String PREFIX = "[SVC:1:";
     public static final int MAX_NAME_LENGTH = 64;
     public static final int MAX_TEXT_LENGTH = 256;
-    public static final int MAX_HOVER_LENGTH = 512;
+    public static final int MAX_HOVER_LENGTH = 128;
     private static final int MAX_PAYLOAD_CHARS = 512;
     private static final Logger LOGGER = LoggerFactory.getLogger("silentvoicer");
 
