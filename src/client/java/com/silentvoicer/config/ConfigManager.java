@@ -280,6 +280,7 @@ public final class ConfigManager {
         candidate.inventoryBackdropOpacity = clampOpacity(candidate.inventoryBackdropOpacity);
         candidate.worldSurfaceOpacity = clampOpacity(candidate.worldSurfaceOpacity);
         candidate.inventorySurfaceOpacity = clampOpacity(candidate.inventorySurfaceOpacity);
+        migrateInventoryCategories(candidate);
         validatePhrases(candidate.wheels.world, "wheels.world");
         validatePhrases(candidate.wheels.inventory, "wheels.inventory");
     }
@@ -307,13 +308,48 @@ public final class ConfigManager {
                 throw new IOException(name + "[" + i + "] uses target custom links;"
                         + " target custom links are only available in wheels.world.");
             }
-            if (phrase.category() == PhraseCategory.ALWAYS && phrase.usesTargetVariables()) {
-                throw new IOException(name + "[" + i + "].category 'always' cannot use target variables;"
-                        + " use 'target', 'block' or 'entity'.");
-            }
-            if (name.equals("wheels.world") && phrase.usesItemVariables()) {
-                throw new IOException(name + "[" + i + "] uses item variables;"
-                        + " item variables are only available in wheels.inventory.");
+            PhraseCategory category = phrase.category();
+            if (name.equals("wheels.world")) {
+                if (category == PhraseCategory.ITEM || category == PhraseCategory.RECIPE) {
+                    throw new IOException(name + "[" + i + "].category '" + category.configName()
+                            + "' is not valid for wheels.world.");
+                }
+                if (category == PhraseCategory.ALWAYS && phrase.usesTargetVariables()) {
+                    throw new IOException(name + "[" + i + "].category 'always' cannot use target variables;"
+                            + " use 'target', 'block' or 'entity'.");
+                }
+                if (phrase.usesItemVariables()) {
+                    throw new IOException(name + "[" + i + "] uses item variables;"
+                            + " item variables are only available in wheels.inventory.");
+                }
+                if (phrase.usesRecipeVariables()) {
+                    throw new IOException(name + "[" + i + "] uses recipe variables;"
+                            + " recipe variables are only available in wheels.inventory recipe phrases.");
+                }
+            } else if (name.equals("wheels.inventory")) {
+                if (category == PhraseCategory.TARGET || category == PhraseCategory.BLOCK
+                        || category == PhraseCategory.ENTITY) {
+                    throw new IOException(name + "[" + i + "].category '" + category.configName()
+                            + "' is not valid for wheels.inventory; use always, item or recipe.");
+                }
+                if (phrase.usesTargetVariables()) {
+                    throw new IOException(name + "[" + i + "] uses target variables;"
+                            + " target variables are only available in wheels.world.");
+                }
+                if (category == PhraseCategory.ALWAYS && phrase.usesItemVariables()) {
+                    throw new IOException(name + "[" + i + "].category 'always' cannot use item variables;"
+                            + " use 'item' for an inventory item snapshot.");
+                }
+                if (category == PhraseCategory.ALWAYS && phrase.usesRecipeVariables()) {
+                    throw new IOException(name + "[" + i + "].category 'always' cannot use recipe variables;"
+                            + " use 'recipe' for a recipe snapshot.");
+                }
+                if (category == PhraseCategory.ITEM && phrase.usesRecipeVariables()) {
+                    throw new IOException(name + "[" + i + "].category 'item' cannot use recipe variables.");
+                }
+                if (category == PhraseCategory.RECIPE && phrase.usesItemVariables()) {
+                    throw new IOException(name + "[" + i + "].category 'recipe' cannot use item variables.");
+                }
             }
         }
     }
@@ -425,4 +461,18 @@ public final class ConfigManager {
             throw new IOException(at + " cannot contain another custom placeholder.");
         }
     }
+    /** Existing inventory phrases did not distinguish item snapshots; keep them visible. */
+    private static void migrateInventoryCategories(SilentVoicerConfig candidate) {
+        if (candidate.wheels == null || candidate.wheels.inventory == null) {
+            return;
+        }
+        for (int i = 0; i < candidate.wheels.inventory.size(); i++) {
+            Phrase phrase = candidate.wheels.inventory.get(i);
+            if (phrase != null && phrase.category() == PhraseCategory.ALWAYS && phrase.usesItemVariables()) {
+                candidate.wheels.inventory.set(i, new Phrase(phrase.displayName(), phrase.icon(),
+                        phrase.template(), PhraseCategory.ITEM, phrase.customs()));
+            }
+        }
+    }
+
 }

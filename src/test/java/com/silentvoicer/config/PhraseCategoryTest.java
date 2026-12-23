@@ -51,4 +51,14 @@ class PhraseCategoryTest {
         assertEquals("提示", decoded.customs().get("help").hover());
     }
 
+    @Test
+    void inventoryAvailabilityUsesNewCategories() {
+        assertTrue(PhraseCategory.ALWAYS.isAvailableInInventory(false, false));
+        assertFalse(PhraseCategory.ITEM.isAvailableInInventory(false, false));
+        assertTrue(PhraseCategory.ITEM.isAvailableInInventory(true, false));
+        assertFalse(PhraseCategory.ITEM.isAvailableInInventory(false, true));
+        assertTrue(PhraseCategory.RECIPE.isAvailableInInventory(false, true));
+        assertFalse(PhraseCategory.TARGET.isAvailableInInventory(true, true));
+    }
+
 }

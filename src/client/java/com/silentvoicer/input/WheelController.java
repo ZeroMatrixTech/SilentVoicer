@@ -57,7 +57,7 @@ public final class WheelController {
         }
         suppressedReleaseScreen = null;
         TemplateVariables variables = TemplateVariables.capture(client.player, null, hoveredSlot.getItem());
-        List<Phrase> phrases = filterPhrases(ConfigManager.get().phrases(WheelContext.INVENTORY), false, false);
+        List<Phrase> phrases = filterInventoryPhrases(ConfigManager.get().phrases(WheelContext.INVENTORY), true, false);
         WheelScreen overlay = new WheelScreen(null, WheelContext.INVENTORY, phrases, variables, true);
         overlay.startOverlay(parentScreen.width, parentScreen.height);
         inventoryOverlay = overlay;
@@ -65,10 +65,32 @@ public final class WheelController {
         return true;
     }
 
+    /** Opens a phrase wheel over the inventory after a recipe snapshot has been captured. */
+    public static boolean openRecipeWheel(Minecraft client, Screen inventoryScreen, TemplateVariables variables) {
+        if (client.player == null || client.level == null || inventoryOverlay != null) {
+            return false;
+        }
+        List<Phrase> phrases = filterInventoryPhrases(ConfigManager.get().phrases(WheelContext.INVENTORY), false, true);
+        WheelScreen overlay = new WheelScreen(inventoryScreen, WheelContext.INVENTORY, phrases, variables, true);
+        overlay.startOverlay(inventoryScreen.width, inventoryScreen.height);
+        inventoryOverlay = overlay;
+        inventoryOverlayOwner = inventoryScreen;
+        suppressedReleaseScreen = null;
+        client.gui.setScreen(inventoryScreen);
+        return true;
+    }
+
     /** Uses the phrase's explicit category to decide whether it belongs in the current situation. */
     static List<Phrase> filterPhrases(List<Phrase> source, boolean blockTarget, boolean entityTarget) {
         return source.stream()
                 .filter(phrase -> phrase.category().isAvailable(blockTarget, entityTarget))
+                .toList();
+    }
+
+    /** Inventory-wheel filter: item and recipe modes are distinct snapshots. */
+    static List<Phrase> filterInventoryPhrases(List<Phrase> source, boolean hasItem, boolean hasRecipe) {
+        return source.stream()
+                .filter(phrase -> phrase.category().isAvailableInInventory(hasItem, hasRecipe))
                 .toList();
     }
 

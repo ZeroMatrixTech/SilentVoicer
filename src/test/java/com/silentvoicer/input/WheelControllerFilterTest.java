@@ -46,4 +46,24 @@ class WheelControllerFilterTest {
     private static List<String> names(List<Phrase> phrases) {
         return phrases.stream().map(Phrase::displayName).toList();
     }
+    @Test
+    void inventoryWheelShowsGeneralAndItemOnly() {
+        List<Phrase> source = List.of(
+                phrase("general", PhraseCategory.ALWAYS),
+                phrase("item", PhraseCategory.ITEM),
+                phrase("recipe", PhraseCategory.RECIPE),
+                phrase("target", PhraseCategory.TARGET));
+        assertEquals(List.of("general", "item"), names(WheelController.filterInventoryPhrases(source, true, false)));
+    }
+
+    @Test
+    void recipeWheelShowsGeneralAndRecipeOnly() {
+        List<Phrase> source = List.of(
+                phrase("general", PhraseCategory.ALWAYS),
+                phrase("item", PhraseCategory.ITEM),
+                phrase("recipe", PhraseCategory.RECIPE),
+                phrase("target", PhraseCategory.TARGET));
+        assertEquals(List.of("general", "recipe"), names(WheelController.filterInventoryPhrases(source, false, true)));
+    }
+
 }

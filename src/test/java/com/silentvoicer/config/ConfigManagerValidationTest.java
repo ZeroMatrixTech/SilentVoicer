@@ -439,4 +439,70 @@ class ConfigManagerValidationTest {
                 "Expected error containing '" + expected + "', got: " + error.getMessage());
     }
 
+    private Path oneInventoryPhrase(String category, String template) throws IOException {
+        String json = "{\"schemaVersion\":1,\"wheels\":{\"world\":[],\"inventory\":["
+                + "{\"displayName\":\"p\",\"icon\":\"minecraft:paper\",\"template\":"
+                + com.google.gson.JsonParser.parseString("\"" + template.replace("\"", "\\\"") + "\"")
+                + ",\"category\":\"" + category + "\"}]}}";
+        return this.write("category-" + category + "-" + template.hashCode() + ".json", json);
+    }
+
+    @Test
+    void inventoryAlwaysCannotUseItemVariables() throws IOException {
+        List<Phrase> invalid = List.of(new Phrase("p", "minecraft:paper", "{item.name}", PhraseCategory.ALWAYS));
+        IOException e = assertThrows(IOException.class,
+                () -> ConfigManager.replacePhrases(WheelContext.INVENTORY, invalid));
+        assertTrue(e.getMessage().contains("always") && e.getMessage().contains("item"));
+    }
+
+    @Test
+    void inventoryItemCannotUseRecipeVariables() throws IOException {
+        IOException e = assertThrows(IOException.class,
+                () -> ConfigManager.readAndValidate(this.oneInventoryPhrase("item", "{recipe.missing}")));
+        assertTrue(e.getMessage().contains("item") && e.getMessage().contains("recipe"));
+    }
+
+    @Test
+    void inventoryRecipeCannotUseItemVariables() throws IOException {
+        IOException e = assertThrows(IOException.class,
+                () -> ConfigManager.readAndValidate(this.oneInventoryPhrase("recipe", "{item.name}")));
+        assertTrue(e.getMessage().contains("recipe") && e.getMessage().contains("item"));
+    }
+
+    @Test
+    void inventoryRejectsWorldTargetCategory() throws IOException {
+        IOException e = assertThrows(IOException.class,
+                () -> ConfigManager.readAndValidate(this.oneInventoryPhrase("target", "hello")));
+        assertTrue(e.getMessage().contains("not valid for wheels.inventory"));
+    }
+
+    @Test
+    void worldCannotUseRecipeVariables() throws IOException {
+        String json = "{\"schemaVersion\":1,\"wheels\":{\"world\":["
+                + "{\"displayName\":\"p\",\"icon\":\"minecraft:paper\","
+                + "\"template\":\"{recipe.missing}\",\"category\":\"always\"}],"
+                + "\"inventory\":[]}}";
+        IOException e = assertThrows(IOException.class,
+                () -> ConfigManager.readAndValidate(this.write("world-recipe.json", json)));
+        assertTrue(e.getMessage().contains("recipe variables"));
+    }
+
+    @Test
+    void legacyInventoryItemPhraseMigratesToItemCategory() throws IOException {
+        Path file = this.write("legacy-inventory-item.json", """
+                {
+                  "schemaVersion": 1,
+                  "wheels": {
+                    "world": [],
+                    "inventory": [
+                      {"displayName":"legacy","icon":"minecraft:paper",
+                       "template":"我有{item.name}","category":"always"}
+                    ]
+                  }
+                }
+                """);
+        SilentVoicerConfig loaded = ConfigManager.readAndValidate(file);
+        assertEquals(PhraseCategory.ITEM, loaded.wheels.inventory.getFirst().category());
+    }
+
 }

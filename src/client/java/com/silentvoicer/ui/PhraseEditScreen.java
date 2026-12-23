@@ -46,6 +46,9 @@ public final class PhraseEditScreen extends Screen {
         this.index = index;
         this.original = original;
         this.category = original != null ? original.category() : PhraseCategory.ALWAYS;
+        if (original == null && this.wheelContext() == WheelContext.INVENTORY) {
+            this.category = PhraseCategory.ALWAYS;
+        }
         this.customsDraft = original != null
                 ? new LinkedHashMap<>(original.customs())
                 : new LinkedHashMap<>();
@@ -165,9 +168,21 @@ public final class PhraseEditScreen extends Screen {
                 .append(Component.translatable(this.category.translationKey()));
     }
 
-    private static PhraseCategory nextCategory(PhraseCategory current) {
-        PhraseCategory[] values = PhraseCategory.values();
-        return values[(current.ordinal() + 1) % values.length];
+    private PhraseCategory nextCategory(PhraseCategory current) {
+        PhraseCategory[] values = PhraseCategory.forWheel(this.wheelContext());
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == current) {
+                return values[(i + 1) % values.length];
+            }
+        }
+        return values[0];
+    }
+
+    private Component categoryDescription() {
+        if (this.wheelContext() == WheelContext.INVENTORY && this.category == PhraseCategory.ALWAYS) {
+            return Component.translatable("screen.silentvoicer.phrase_category.always.inventory.description");
+        }
+        return Component.translatable(this.category.descriptionKey());
     }
 
     private void save() {

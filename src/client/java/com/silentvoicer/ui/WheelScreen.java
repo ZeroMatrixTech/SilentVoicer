@@ -303,6 +303,9 @@ public final class WheelScreen extends Screen {
                 cx, headingTop, TEXT_DIM);
         boolean inventory = this.context == WheelContext.INVENTORY;
         String name = variables.getOrDefault(inventory ? "item.name" : "target.name", "");
+        if (inventory && name.isEmpty()) {
+            name = variables.getOrDefault("recipe.result.name", "");
+        }
         if (name.isEmpty()) {
             graphics.centeredText(this.font,
                     Component.translatable("screen.silentvoicer.no_target").getString(),

@@ -36,6 +36,13 @@ public final class TemplateVariables {
         return this.values;
     }
 
+    /** Adds recipe.* variables to a copy while preserving the opening-moment snapshot. */
+    public TemplateVariables withValues(Map<String, String> extra) {
+        var merged = new LinkedHashMap<String, String>(this.values);
+        merged.putAll(extra);
+        return new TemplateVariables(merged, this.hoveredItemSnapshot);
+    }
+
     /** Read-only inventory snapshot for the vanilla item tooltip; EMPTY for the world wheel. */
     public ItemStack hoveredItemSnapshot() {
         return this.hoveredItemSnapshot;

@@ -41,6 +41,10 @@ public record Phrase(String displayName, String icon, String template, PhraseCat
                 || this.referencedCustomFieldsContain("{item."));
     }
 
+    public boolean usesRecipeVariables() {
+        return this.template != null && this.template.contains("{recipe.");
+    }
+
     /** Fields of a custom action count for context checks only when the template references it. */
     private boolean referencedCustomFieldsContain(String marker) {
         if (this.template == null || this.customs.isEmpty()) {

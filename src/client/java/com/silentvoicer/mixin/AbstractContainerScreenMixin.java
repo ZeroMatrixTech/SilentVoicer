@@ -2,6 +2,7 @@ package com.silentvoicer.mixin;
 
 import com.silentvoicer.SilentVoicerClient;
 import com.silentvoicer.input.WheelController;
+import com.silentvoicer.recipe.RecipeSearchScreen;
 import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -53,10 +54,15 @@ public abstract class AbstractContainerScreenMixin {
             return;
         }
         Slot hovered = this.silentvoicer$getHoveredSlot(event.x(), event.y());
-        if (hovered == null || !hovered.hasItem()) {
+        if (hovered == null) {
             return;
         }
         Minecraft client = Minecraft.getInstance();
+        if (!hovered.hasItem()) {
+            client.gui.setScreen(new RecipeSearchScreen((Screen) (Object) this));
+            cir.setReturnValue(true);
+            return;
+        }
         if (WheelController.openFromInventory(client, (Screen) (Object) this, hovered)) {
             cir.setReturnValue(true);
         }
