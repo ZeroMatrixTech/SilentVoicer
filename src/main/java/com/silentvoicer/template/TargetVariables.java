@@ -68,9 +68,9 @@ final class TargetVariables {
 
     private static int sameKindCount(Player player, Entity target, int radius) {
         double r2 = (double) radius * radius;
-        return player.level().getEntities(target, target.getBoundingBox().inflate(radius),
+        return player.level().getEntities((Entity) null, target.getBoundingBox().inflate(radius),
                 entity -> entity instanceof LivingEntity && entity.getType() == target.getType()
-                        && entity != target && entity.distanceToSqr(target) <= r2).size();
+                        && entity.distanceToSqr(target) <= r2).size();
     }
 
     /** Space-separated landing coordinates: one block higher only for collidable block targets. */

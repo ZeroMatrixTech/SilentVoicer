@@ -220,7 +220,7 @@
 - **玩家变量**：`player.health`（数值）、`player.health_all`（当前/上限）、`player.hunger`、`player.hunger_all`、`player.armor`、`player.dimension`、`player.biome`（本地化群系名）；打开轮盘时快照。
 - **世界变量**：`world.weather`（晴朗/降雨/雷暴）、`world.time`（`第 12 天 08:30`）、`world.day`、`world.clock`（`HH:MM`，tick 0 对应 06:00）。
 - **`{item.link}`**：只输出可悬停的 `[物品名]` 链接，不带数量；与现有 `{item.count}` 搭配，如 `{item.link} x{item.count}`。旧 `{item.general}` 行为不变（可堆叠时仍带 `x数量`）。
-- **同种生物数量**：`{target.same_kind:16}`，半径只允许 1–16，超范围在配置校验中报错；目标必须是 LivingEntity，统计同 `EntityType` 的其他已加载/已追踪生物（球面距离，排除自身）。客户端看不到的实体不计入。
+- **同种生物数量**：`{target.same_kind:16}`，半径只允许 1–16，超范围在配置校验中报错；目标必须是 LivingEntity，统计同 `EntityType` 的已加载/已追踪生物（球面距离，**包括目标自身**）。客户端看不到的实体不计入。
 - **编辑页样例预览**：显示固定的玩家/世界/目标/物品/配方样例渲染结果（含颜色与链接文字），非实时、不读真实世界；标题显示样例发送长度 `N/256`。
 
 
