@@ -23,13 +23,16 @@ public final class ChatLinkRegistry {
      * are copied per flat component; marker text that cannot be decoded is left untouched.
      */
     public static Optional<Component> replaceMarkers(Component message, ChatLinkContext context) {
-        if (message.getString().indexOf('[') < 0) {
+        String originalText = message.getString();
+        boolean hadWireFormatting = originalText.indexOf(ColorCodes.WIRE_SECTION) >= 0;
+        if (originalText.indexOf('[') < 0 && !hadWireFormatting) {
             return Optional.empty();
         }
         MutableComponent rebuilt = Component.empty();
         boolean replaced = false;
         for (Component part : message.toFlatList(Style.EMPTY)) {
-            for (ColorCodes.Segment segment : ColorCodes.styledSegments(part.getString(), part.getStyle())) {
+            String partText = ColorCodes.decodeFromChat(part.getString());
+            for (ColorCodes.Segment segment : ColorCodes.styledSegments(partText, part.getStyle())) {
                 String text = segment.text();
                 Style originalStyle = segment.style();
                 Matcher matcher = MARKER.matcher(text);
@@ -60,7 +63,7 @@ public final class ChatLinkRegistry {
                 }
             }
         }
-        return replaced ? Optional.of(rebuilt) : Optional.empty();
+        return replaced || hadWireFormatting ? Optional.of(rebuilt) : Optional.empty();
     }
 
     private static Optional<ChatLinkCodec> findCodec(String type, String version) {

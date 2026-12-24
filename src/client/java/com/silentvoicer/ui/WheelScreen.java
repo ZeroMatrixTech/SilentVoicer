@@ -6,6 +6,7 @@ import com.silentvoicer.config.PhraseCategory;
 import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.template.PhraseRenderer;
+import com.silentvoicer.template.ColorCodes;
 import com.silentvoicer.template.TemplateVariables;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
@@ -229,7 +230,7 @@ public final class WheelScreen extends Screen {
         } else {
             this.minecraft.gui.setScreen(null);
         }
-        player.connection.sendChat(text);
+        player.connection.sendChat(ColorCodes.encodeForChat(text));
     }
 
     @Override

@@ -11,7 +11,19 @@ import java.util.List;
 
 /** Literal-field color codes. Substituted variable values never pass through this parser. */
 public final class ColorCodes {
+    /** Private-use sentinel used on the wire because vanilla rejects literal section signs in player chat. */
+    public static final char WIRE_SECTION = '\uE000';
+
     private ColorCodes() {
+    }
+
+    /** Turns internal legacy styles into a chat-safe wire string without changing its length. */
+    public static String encodeForChat(String rendered) {
+        return rendered == null || rendered.indexOf('\u00A7') < 0 ? rendered : rendered.replace('\u00A7', WIRE_SECTION);
+    }
+
+    public static String decodeFromChat(String wireText) {
+        return wireText == null || wireText.indexOf(WIRE_SECTION) < 0 ? wireText : wireText.replace(WIRE_SECTION, '\u00A7');
     }
 
     public record Segment(String text, Style style) {

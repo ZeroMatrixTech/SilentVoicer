@@ -28,4 +28,14 @@ class ColorCodesTest {
         List<ColorCodes.Segment> rgb = ColorCodes.styledSegments("§x§f§f§0§0§0§0红", Style.EMPTY);
         assertEquals(0xFF0000, rgb.getFirst().style().getColor().getValue());
     }
+    @Test
+    void wireEncodingAvoidsIllegalSectionSignsAndKeepsLength() {
+        String internal = "\u00A7a绿\u00A7r白";
+        String wire = ColorCodes.encodeForChat(internal);
+        assertEquals(internal.length(), wire.length());
+        assertEquals(-1, wire.indexOf('\u00A7'));
+        assertEquals(internal, ColorCodes.decodeFromChat(wire));
+        assertEquals("plain", ColorCodes.encodeForChat("plain"));
+    }
+
 }

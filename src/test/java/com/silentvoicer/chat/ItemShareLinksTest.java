@@ -146,4 +146,16 @@ class ItemShareLinksTest {
         assertEquals(0x55FF55, color.get().getValue());
     }
 
+    @Test
+    void wireColorOnlyMessageIsRebuiltByRegistryWithoutAnyLink() {
+        String wire = com.silentvoicer.template.ColorCodes.encodeForChat("\u00A7a绿色");
+        Component rebuilt = ChatLinkRegistry.replaceMarkers(Component.literal(wire),
+                new ChatLinkContext(registries)).orElseThrow();
+        assertEquals("绿色", rebuilt.getString());
+        var color = rebuilt.toFlatList(net.minecraft.network.chat.Style.EMPTY).stream()
+                .map(part -> part.getStyle().getColor()).filter(java.util.Objects::nonNull).findFirst();
+        assertTrue(color.isPresent());
+        assertEquals(0x55FF55, color.get().getValue());
+    }
+
 }

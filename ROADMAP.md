@@ -187,7 +187,7 @@
 
 已知边界（2026-12-23 实测）：创造/命令取得的带 NBT/组件的普通 `minecraft:chest` 未被计入「已有箱子」；能正常计数的生存箱子不受影响。原版潜影盒配方 `chest` 原料无组件约束，属未定位的组件物品边界，暂不修。
 
-**2026-12-25 短语增强（已实现，待实机）：** 支持字段内 `&` 颜色码（含 `&#RRGGBB`，只解析字面字段，链接继承 marker 前的颜色）；新增 `player.health/health_all/hunger/hunger_all/armor/dimension/biome` 与 `world.time/day/clock/weather`；新增 `{item.link}`（配合现有 `{item.count}`，`item.general` 不变）；新增 `{target.same_kind:1..16}` 客户端同 EntityType 半径计数（校验拒绝超范围，排除自身，客户端已加载实体限制）；PhraseEditScreen 加样例预览（固定样例、链接解码、N/256 长度显示）。
+**2026-12-25 短语增强（已实现，待实机）：** 支持字段内 `&` 颜色码（含 `&#RRGGBB`，只解析字面字段，链接继承 marker 前的颜色）（发送时 `§`→私有区哨兵 `U+E000`，接收端还原；避免原版服务的非法聊天字符断线）；新增 `player.health/health_all/hunger/hunger_all/armor/dimension/biome` 与 `world.time/day/clock/weather`；新增 `{item.link}`（配合现有 `{item.count}`，`item.general` 不变）；新增 `{target.same_kind:1..16}` 客户端同 EntityType 半径计数（校验拒绝超范围，排除自身，客户端已加载实体限制）；PhraseEditScreen 加样例预览（固定样例、链接解码、N/256 长度显示）。
 
 ### 第 5 步：服务端伴侣（握手、自定义通道、系统消息、预设、有限编辑、上限）
 

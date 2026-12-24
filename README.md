@@ -216,7 +216,7 @@
 
 ### 短语增强（2026-12-25）
 
-- **颜色码**：模板和 custom 的 `name` / `text` / `hover` 字段支持 `&a`–`&f`、`&0`–`&9`、`&l` / `&o` / `&r` 等格式码，以及 `&#RRGGBB`；`&&` 输出普通 `&`。只在作者写的字段里解析，不解析变量值里的 `&`。链接组件会继承 marker 前的颜色码，不再总是 AQUA。
+- **颜色码**：模板和 custom 的 `name` / `text` / `hover` 字段支持 `&a`–`&f`、`&0`–`&9`、`&l` / `&o` / `&r` 等格式码，以及 `&#RRGGBB`；`&&` 输出普通 `&`。只在作者写的字段里解析，不解析变量值里的 `&`。链接组件会继承 marker 前的颜色码，不再总是 AQUA。 原版服务端拒绝玩家聊天里的 `§`，因此发送前会把内部 `§` 换成私有区哨兵 `U+E000`（长度不变），装了 mod 的接收端在 ChatLinkRegistry 还原并渲染样式；未装 mod 的客户端会看到该哨兵字符，但不会被踢。
 - **玩家变量**：`player.health`（数值）、`player.health_all`（当前/上限）、`player.hunger`、`player.hunger_all`、`player.armor`、`player.dimension`、`player.biome`（本地化群系名）；打开轮盘时快照。
 - **世界变量**：`world.weather`（晴朗/降雨/雷暴）、`world.time`（`第 12 天 08:30`）、`world.day`、`world.clock`（`HH:MM`，tick 0 对应 06:00）。
 - **`{item.link}`**：只输出可悬停的 `[物品名]` 链接，不带数量；与现有 `{item.count}` 搭配，如 `{item.link} x{item.count}`。旧 `{item.general}` 行为不变（可堆叠时仍带 `x数量`）。
