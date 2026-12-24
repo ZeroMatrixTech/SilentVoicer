@@ -42,4 +42,12 @@ class TemplateRendererTest {
     void replacementValuesWithDollarAndBackslashAreSafe() {
         assertEquals("x$1\\pathy", TemplateRenderer.render("x{v}y", Map.of("v", "$1\\path")));
     }
+    @Test
+    void numericParameterIsPartOfTheVariableKey() {
+        assertEquals("5", TemplateRenderer.render("{target.same_kind:16}",
+                Map.of("target.same_kind:16", "5")));
+        assertEquals("{target.same_kind:17}", TemplateRenderer.render("{target.same_kind:17}",
+                Map.of("target.same_kind:16", "5")));
+    }
+
 }

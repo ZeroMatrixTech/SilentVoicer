@@ -138,5 +138,10 @@
   "screen.silentvoicer.recipe_amount.cannot_open_wheel": "Could not open the phrase wheel.",
   "screen.silentvoicer.recipe.missing": "Missing %s",
   "screen.silentvoicer.recipe.all_materials": "All materials available",
-  "screen.silentvoicer.recipe.no_station": "No workstation"
+  "screen.silentvoicer.recipe.no_station": "No workstation",
+  "screen.silentvoicer.phrase_edit.preview_title": "Sample preview (not live)  %s/%s chars",
+  "screen.silentvoicer.world.time": "Day %s, %s",
+  "screen.silentvoicer.weather.clear": "Clear",
+  "screen.silentvoicer.weather.rain": "Raining",
+  "screen.silentvoicer.weather.thunder": "Thunderstorm"
 }

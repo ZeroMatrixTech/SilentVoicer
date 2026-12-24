@@ -90,4 +90,12 @@ class PhraseRendererTest {
         assertEquals(new CustomShareLinks.Snapshot("查看橡木原木", "/say 我有 橡木原木 x64", "物品信息"), snapshots.get(0));
     }
 
+    @Test
+    void ampCodesApplyToLiteralTemplateButNotToSubstitutedValues() {
+        Phrase phrase = new Phrase("x", "minecraft:paper", "&a绿 {player.x}", PhraseCategory.ALWAYS);
+        assertEquals("\u00A7a绿 12", PhraseRenderer.render(phrase, Map.of("player.x", "12")));
+        Phrase value = new Phrase("x", "minecraft:paper", "{player.x}", PhraseCategory.ALWAYS);
+        assertEquals("&aX", PhraseRenderer.render(value, Map.of("player.x", "&aX")));
+    }
+
 }

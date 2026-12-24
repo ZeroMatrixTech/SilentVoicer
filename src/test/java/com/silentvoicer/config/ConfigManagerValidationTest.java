@@ -505,4 +505,14 @@ class ConfigManagerValidationTest {
         assertEquals(PhraseCategory.ITEM, loaded.wheels.inventory.getFirst().category());
     }
 
+    @Test
+    void sameKindRadiusOutsideOneToSixteenIsRejected() {
+        Phrase bad = new Phrase("bad", "minecraft:paper", "{target.same_kind:17}", PhraseCategory.TARGET);
+        IOException e = assertThrows(IOException.class,
+                () -> ConfigManager.replacePhrases(WheelContext.WORLD, List.of(bad)));
+        assertTrue(e.getMessage().contains("target.same_kind"));
+        Phrase zero = new Phrase("bad0", "minecraft:paper", "{target.same_kind:0}", PhraseCategory.TARGET);
+        assertThrows(IOException.class, () -> ConfigManager.replacePhrases(WheelContext.WORLD, List.of(zero)));
+    }
+
 }

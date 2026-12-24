@@ -59,6 +59,18 @@ final class TargetVariables {
         values.put("target.z", targetPos == null ? "" : Integer.toString(targetPos.getZ()));
         values.put("target.landing", targetPos == null ? "" : landingCoordinates(targetPos, targetHasCollision));
         values.put("target.general", targetGeneral);
+        boolean hasLivingTarget = hitResult instanceof EntityHitResult eh && eh.getEntity() instanceof LivingEntity;
+        for (int radius = 1; radius <= 16; radius++) {
+            values.put("target.same_kind:" + radius, hasLivingTarget
+                    ? Integer.toString(sameKindCount(player, ((EntityHitResult) hitResult).getEntity(), radius)) : "");
+        }
+    }
+
+    private static int sameKindCount(Player player, Entity target, int radius) {
+        double r2 = (double) radius * radius;
+        return player.level().getEntities(target, target.getBoundingBox().inflate(radius),
+                entity -> entity instanceof LivingEntity && entity.getType() == target.getType()
+                        && entity != target && entity.distanceToSqr(target) <= r2).size();
     }
 
     /** Space-separated landing coordinates: one block higher only for collidable block targets. */

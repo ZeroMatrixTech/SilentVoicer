@@ -120,4 +120,30 @@ class ItemShareLinksTest {
         Component message = Component.literal("plain [SV:1:not-valid-b64]");
         assertTrue(ChatLinkRegistry.replaceMarkers(message, new ChatLinkContext(registries)).isEmpty());
     }
+    @Test
+    void linkOnlyUsesItsOwnCodecPrefixWithTheSamePayload() {
+        ItemStackTemplate original = template(DataComponentPatch.EMPTY, 68);
+        String full = ItemShareLinks.encodeTemplate(original, registries);
+        String linkOnly = ItemShareLinks.encodeTemplate(original, registries, ItemShareLinks.LINK_ONLY_PREFIX);
+        assertTrue(full.startsWith("[SV:1:"));
+        assertTrue(linkOnly.startsWith("[SVL:1:"));
+        assertEquals("SV", ItemShareLinks.CODEC.type());
+        assertEquals("SVL", ItemShareLinks.LINK_ONLY.type());
+        assertEquals(full.substring(ItemShareLinks.PREFIX.length()),
+                linkOnly.substring(ItemShareLinks.LINK_ONLY_PREFIX.length()));
+    }
+
+    @Test
+    void precedingLegacyColorIsPassedToTheDecodedLink() {
+        String marker = com.silentvoicer.chat.TargetShareLinks.encodeBlock("minecraft:grass_block", "草方块");
+        Component colored = ChatLinkRegistry.replaceMarkers(Component.literal("\u00A7a" + marker),
+                new ChatLinkContext(registries)).orElseThrow();
+        assertTrue(colored.getString().contains("草方块"));
+        var color = colored.toFlatList(net.minecraft.network.chat.Style.EMPTY).stream()
+                .filter(part -> part.getString().contains("草方块"))
+                .map(part -> part.getStyle().getColor()).filter(java.util.Objects::nonNull).findFirst();
+        assertTrue(color.isPresent());
+        assertEquals(0x55FF55, color.get().getValue());
+    }
+
 }

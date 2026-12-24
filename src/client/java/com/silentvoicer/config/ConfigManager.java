@@ -22,6 +22,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -304,6 +305,7 @@ public final class ConfigManager {
                 throw new IOException(name + "[" + i + "].template is empty.");
             }
             validateCustomActions(phrase, name, i);
+            validateSameKindRadii(phrase, name, i);
             if (name.equals("wheels.inventory") && Pattern.compile("\\{target\\.custom\\.[a-z0-9_]+}").matcher(phrase.template()).find()) {
                 throw new IOException(name + "[" + i + "] uses target custom links;"
                         + " target custom links are only available in wheels.world.");
@@ -349,6 +351,31 @@ public final class ConfigManager {
                 }
                 if (category == PhraseCategory.RECIPE && phrase.usesItemVariables()) {
                     throw new IOException(name + "[" + i + "].category 'recipe' cannot use item variables.");
+                }
+            }
+        }
+    }
+
+    private static final Pattern SAME_KIND_RADIUS = Pattern.compile("\\{target\\.same_kind([^}]*)\\}");
+
+    private static void validateSameKindRadii(Phrase phrase, String name, int index) throws IOException {
+        List<String> fields = new ArrayList<>();
+        fields.add(phrase.template());
+        for (CustomAction action : phrase.customs().values()) {
+            fields.add(action.name());
+            fields.add(action.text());
+            fields.add(action.hover());
+        }
+        for (String field : fields) {
+            if (field == null) continue;
+            var matcher = SAME_KIND_RADIUS.matcher(field);
+            while (matcher.find()) {
+                String suffix = matcher.group(1);
+                boolean valid = suffix.startsWith(":") && suffix.substring(1).matches("[0-9]{1,3}");
+                int radius = valid ? Integer.parseInt(suffix.substring(1)) : -1;
+                if (!valid || radius < 1 || radius > 16) {
+                    throw new IOException(name + "[" + index + "] has invalid target.same_kind radius;"
+                            + " use {target.same_kind:1} through {target.same_kind:16}.");
                 }
             }
         }

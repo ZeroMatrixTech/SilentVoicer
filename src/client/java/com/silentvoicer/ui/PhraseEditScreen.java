@@ -5,6 +5,10 @@ import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
 import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.config.CustomAction;
+import com.silentvoicer.chat.ChatLinkContext;
+import com.silentvoicer.chat.ChatLinkRegistry;
+import com.silentvoicer.template.ColorCodes;
+import com.silentvoicer.template.PhrasePreview;
 import com.silentvoicer.template.PhraseRenderer;
 import com.silentvoicer.template.TemplatePlaceholders;
 import net.minecraft.SharedConstants;
@@ -37,6 +41,7 @@ public final class PhraseEditScreen extends Screen {
     private int fieldWidth;
     private String errorMessage;
     private int pendingTemplateCursor = -1;
+    private Map<String, String> previewVariables = Map.of();
 
     public PhraseEditScreen(PhraseManagerScreen parent, int index, Phrase original) {
         super(Component.translatable(index < 0
@@ -57,6 +62,7 @@ public final class PhraseEditScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        this.previewVariables = PhrasePreview.variables(this.minecraft);
         this.fieldWidth = Math.min(420, this.width - 40);
         this.fieldLeft = (this.width - this.fieldWidth) / 2;
         this.formTop = Math.max(44, this.height / 2 - 120);
@@ -244,9 +250,10 @@ public final class PhraseEditScreen extends Screen {
         graphics.text(this.font,
                 Component.translatable(this.category.descriptionKey()).getString(),
                 this.fieldLeft, this.formTop + 164, TEXT_DIM);
+        this.drawSamplePreview(graphics);
         if (this.errorMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
-                    this.width / 2, this.formTop + 224, TEXT_ERROR);
+                    this.width / 2, this.height - 30, TEXT_ERROR);
         }
         boolean loadFailed = ConfigManager.hasLoadFailure();
         graphics.centeredText(this.font,
@@ -266,4 +273,39 @@ public final class PhraseEditScreen extends Screen {
         }
         return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 9)) + "...";
     }
+    private void drawSamplePreview(GuiGraphicsExtractor graphics) {
+        int top = this.formTop + 222;
+        int bottom = this.height - 40;
+        if (top + 24 > bottom) {
+            return;
+        }
+        Phrase draft = new Phrase("preview", "minecraft:paper", this.templateBox.getValue(),
+                this.category, new LinkedHashMap<>(this.customsDraft));
+        String rendered = PhraseRenderer.render(draft, this.previewVariables);
+        int length = rendered.length();
+        int headerColor = length > SharedConstants.MAX_CHAT_LENGTH ? TEXT_ERROR : TEXT_DIM;
+        graphics.text(this.font, Component.translatable("screen.silentvoicer.phrase_edit.preview_title",
+                length, SharedConstants.MAX_CHAT_LENGTH), this.fieldLeft, top, headerColor);
+        Component shown = Component.literal(rendered);
+        if (this.minecraft.level != null) {
+            var parsed = ChatLinkRegistry.replaceMarkers(shown,
+                    new ChatLinkContext(this.minecraft.level.registryAccess()));
+            if (parsed.isPresent()) {
+                shown = parsed.get();
+            } else {
+                shown = ColorCodes.toComponent(rendered);
+            }
+        } else {
+            shown = ColorCodes.toComponent(rendered);
+        }
+        int y = top + 13;
+        for (var line : this.font.split(shown, this.fieldWidth)) {
+            if (y + 10 > bottom) {
+                break;
+            }
+            graphics.text(this.font, line, this.fieldLeft, y, TEXT_WHITE);
+            y += 10;
+        }
+    }
+
 }

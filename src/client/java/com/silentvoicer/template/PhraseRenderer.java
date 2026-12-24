@@ -18,21 +18,22 @@ public final class PhraseRenderer {
     }
 
     public static String render(Phrase phrase, Map<String, String> variables) {
+        String template = ColorCodes.translateAmpersand(phrase.template());
         if (phrase.customs().isEmpty()) {
-            return TemplateRenderer.render(phrase.template(), variables);
+            return TemplateRenderer.render(template, variables);
         }
         Map<String, String> values = new HashMap<>(variables);
         for (Map.Entry<String, CustomAction> entry : phrase.customs().entrySet()) {
             CustomAction action = entry.getValue();
-            String name = TemplateRenderer.render(action.name(), variables);
-            String text = TemplateRenderer.render(action.text(), variables);
-            String hover = action.hover() == null ? null : TemplateRenderer.render(action.hover(), variables);
+            String name = TemplateRenderer.render(ColorCodes.translateAmpersand(action.name()), variables);
+            String text = TemplateRenderer.render(ColorCodes.translateAmpersand(action.text()), variables);
+            String hover = action.hover() == null ? null : TemplateRenderer.render(ColorCodes.translateAmpersand(action.hover()), variables);
             String marker = CustomShareLinks.encode(name, text, hover);
             values.put("player.custom." + entry.getKey(), marker);
             values.put("target.custom." + entry.getKey(), marker);
             values.put("item.custom." + entry.getKey(), marker);
         }
-        return TemplateRenderer.render(phrase.template(), values);
+        return TemplateRenderer.render(template, values);
     }
 
     /** Preview length with ordinary variable placeholders left unexpanded (send still checks the final text). */

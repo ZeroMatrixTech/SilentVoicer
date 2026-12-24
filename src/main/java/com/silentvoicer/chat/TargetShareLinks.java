@@ -76,8 +76,7 @@ public final class TargetShareLinks implements ChatLinkCodec {
     private static MutableComponent link(Snapshot snapshot, Style originalStyle) {
         HoverEvent hover = new HoverEvent.ShowText(tooltip(snapshot));
         return Component.literal("[" + snapshot.name() + "]")
-                .withStyle(originalStyle)
-                .withStyle(ChatFormatting.AQUA)
+                .withStyle(originalStyle.getColor() == null ? originalStyle.withColor(ChatFormatting.AQUA) : originalStyle)
                 .withStyle(style -> style.withHoverEvent(hover));
     }
 

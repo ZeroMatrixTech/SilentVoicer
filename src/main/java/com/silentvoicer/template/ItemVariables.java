@@ -20,7 +20,7 @@ import java.util.Map;
 final class ItemVariables {
     private static final String[] ITEM_VARIABLE_KEYS = {
             "item.name", "item.id", "item.count", "item.custom_name",
-            "item.damage", "item.max_damage", "item.enchantments", "item.general"
+            "item.damage", "item.max_damage", "item.enchantments", "item.general", "item.link"
     };
 
     private ItemVariables() {
@@ -44,6 +44,7 @@ final class ItemVariables {
         values.put("item.damage", maxDamage > 0 ? Integer.toString(stack.getDamageValue()) : "");
         values.put("item.enchantments", enchantmentsText(stack));
         values.put("item.general", ItemShareLinks.encode(stack, registries));
+        values.put("item.link", ItemShareLinks.encodeLink(stack, registries));
     }
 
     private static String enchantmentsText(ItemStack stack) {

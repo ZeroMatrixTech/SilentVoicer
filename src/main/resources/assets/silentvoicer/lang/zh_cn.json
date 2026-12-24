@@ -138,5 +138,10 @@
   "screen.silentvoicer.recipe_amount.cannot_open_wheel": "无法打开短语轮盘。",
   "screen.silentvoicer.recipe.missing": "还差 %s",
   "screen.silentvoicer.recipe.all_materials": "材料齐全",
-  "screen.silentvoicer.recipe.no_station": "无工作站"
+  "screen.silentvoicer.recipe.no_station": "无工作站",
+  "screen.silentvoicer.phrase_edit.preview_title": "样例预览（非实时）　%s/%s 字符",
+  "screen.silentvoicer.world.time": "第 %s 天 %s",
+  "screen.silentvoicer.weather.clear": "晴朗",
+  "screen.silentvoicer.weather.rain": "降雨",
+  "screen.silentvoicer.weather.thunder": "雷暴"
 }

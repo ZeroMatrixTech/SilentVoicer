@@ -27,6 +27,7 @@ public final class TemplateVariables {
     public static TemplateVariables capture(Player player, HitResult hitResult, ItemStack hoveredStack) {
         Map<String, String> values = new LinkedHashMap<>();
         PlayerVariables.putInto(values, player);
+        WorldVariables.putInto(values, player);
         TargetVariables.putInto(values, player, hitResult);
         ItemVariables.putInto(values, hoveredStack, player.level().registryAccess());
         return new TemplateVariables(values, hoveredStack);

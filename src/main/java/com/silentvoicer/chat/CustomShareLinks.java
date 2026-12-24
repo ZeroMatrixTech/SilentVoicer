@@ -8,6 +8,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import com.silentvoicer.template.ColorCodes;
 import net.minecraft.network.chat.Style;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,21 +71,20 @@ public final class CustomShareLinks implements ChatLinkCodec {
     private static MutableComponent link(Snapshot snapshot, Style originalStyle) {
         HoverEvent hover = new HoverEvent.ShowText(tooltip(snapshot));
         ClickEvent click = new ClickEvent.SuggestCommand(snapshot.text());
-        return Component.literal("[" + snapshot.name() + "]")
-                .withStyle(originalStyle)
-                .withStyle(ChatFormatting.AQUA)
+        Style base = originalStyle.getColor() == null ? originalStyle.withColor(ChatFormatting.AQUA) : originalStyle;
+        return ColorCodes.toComponent("[" + snapshot.name() + "]", base)
                 .withStyle(style -> style.withHoverEvent(hover).withClickEvent(click));
     }
 
     private static Component tooltip(Snapshot snapshot) {
         MutableComponent lines = Component.empty();
         if (snapshot.hover() != null) {
-            lines.append(Component.literal(snapshot.hover()));
+            lines.append(ColorCodes.toComponent(snapshot.hover()));
             lines.append(Component.literal("\n"));
         }
         lines.append(Component.translatable("screen.silentvoicer.custom_share.hint"));
         lines.append(Component.literal("\n"));
-        lines.append(Component.literal(snapshot.text()).withStyle(ChatFormatting.GRAY));
+        lines.append(ColorCodes.toComponent(snapshot.text(), Style.EMPTY.withColor(ChatFormatting.GRAY)));
         lines.append(Component.literal("\n"));
         lines.append(Component.translatable("screen.silentvoicer.custom_share.no_auto_run"));
         return lines;
