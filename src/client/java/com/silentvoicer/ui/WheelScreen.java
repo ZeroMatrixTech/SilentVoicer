@@ -40,10 +40,10 @@ public final class WheelScreen extends Screen {
     private static final int CENTER_FILL_RGB = 0x181818;
     private static final int WHEEL_LINE = 0xFF9DA6B2;
     private static final int DIVIDER_GAP = 4;
-    private static final int CANCEL_SLOT = 4; // bottom-left, next to the downward divider
-    private static final int ALL_PHRASES_SLOT = 3; // bottom-right, next to the downward divider
-    private static final int[] PHRASE_SLOTS_NO_ALL = {0, 1, 2, 3, 5, 6, 7};
-    private static final int[] PHRASE_SLOTS_WITH_ALL = {0, 1, 2, 5, 6, 7};
+    private static final int CANCEL_SLOT = 0; // bottom-left, next to the downward divider
+    private static final int ALL_PHRASES_SLOT = 7; // bottom-right, next to the downward divider (only with 8+ phrases)
+    private static final int[] PHRASE_SLOTS_NO_ALL = {1, 2, 3, 4, 5, 6, 7};
+    private static final int[] PHRASE_SLOTS_WITH_ALL = {1, 2, 3, 4, 5, 6};
 
     private final Screen parentScreen;
     private final WheelContext context;
@@ -416,7 +416,7 @@ public final class WheelScreen extends Screen {
     }
 
     private void drawSectorLabel(GuiGraphicsExtractor graphics, int index, String label, ItemStack icon, boolean hovered) {
-        double angle = Math.toRadians(-67.5 + index * 45.0);
+        double angle = Math.toRadians(112.5 + index * 45.0);
         int cx = this.width / 2;
         int cy = this.height / 2;
         int radius = this.wheelRadius();
@@ -650,7 +650,8 @@ public final class WheelScreen extends Screen {
         if (shifted < 0.0) {
             shifted += 360.0;
         }
-        return (int) (shifted / 45.0) % 8;
+        // Slot 0 is bottom-left (the cancel slot); numbering continues clockwise from it.
+        return ((int) (shifted / 45.0) + 4) % 8;
     }
 
     private Rect backRect() {
