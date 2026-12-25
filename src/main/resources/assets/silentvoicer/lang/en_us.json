@@ -144,5 +144,6 @@
   "screen.silentvoicer.weather.clear": "Clear",
   "screen.silentvoicer.weather.rain": "Raining",
   "screen.silentvoicer.weather.thunder": "Thunderstorm",
-  "screen.silentvoicer.phrase_render_failed": "Could not build phrase: %s"
+  "screen.silentvoicer.phrase_render_failed": "Could not build phrase: %s",
+  "screen.silentvoicer.phrase_edit.preview_overlong_warning": "Warning: this phrase may be too long in some situations; sending checks the actual result."
 }

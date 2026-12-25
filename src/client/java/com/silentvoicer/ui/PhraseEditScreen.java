@@ -27,6 +27,7 @@ public final class PhraseEditScreen extends Screen {
     private static final int TEXT_WHITE = 0xFFFFFFFF;
     private static final int TEXT_DIM = 0xFFB0B0B0;
     private static final int TEXT_ERROR = 0xFFFF5555;
+    private static final int TEXT_WARNING = 0xFFFFC857;
 
     private final PhraseManagerScreen parent;
     private final int index;
@@ -303,6 +304,13 @@ public final class PhraseEditScreen extends Screen {
         int headerColor = length > SharedConstants.MAX_CHAT_LENGTH ? TEXT_ERROR : TEXT_DIM;
         graphics.text(this.font, Component.translatable("screen.silentvoicer.phrase_edit.preview_title",
                 length, SharedConstants.MAX_CHAT_LENGTH), this.fieldLeft, top, headerColor);
+        int y = top + 13;
+        if (length > SharedConstants.MAX_CHAT_LENGTH) {
+            graphics.text(this.font, this.shorten(
+                    Component.translatable("screen.silentvoicer.phrase_edit.preview_overlong_warning").getString(),
+                    this.fieldWidth), this.fieldLeft, y, TEXT_WARNING);
+            y += 10;
+        }
         Component shown = Component.literal(rendered);
         if (this.minecraft.level != null) {
             var parsed = ChatLinkRegistry.replaceMarkers(shown,
@@ -315,7 +323,6 @@ public final class PhraseEditScreen extends Screen {
         } else {
             shown = ColorCodes.toComponent(rendered);
         }
-        int y = top + 13;
         for (var line : this.font.split(shown, this.fieldWidth)) {
             if (y + 10 > bottom) {
                 break;

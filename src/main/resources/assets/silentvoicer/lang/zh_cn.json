@@ -144,5 +144,6 @@
   "screen.silentvoicer.weather.clear": "晴朗",
   "screen.silentvoicer.weather.rain": "降雨",
   "screen.silentvoicer.weather.thunder": "雷暴",
-  "screen.silentvoicer.phrase_render_failed": "无法生成短语：%s"
+  "screen.silentvoicer.phrase_render_failed": "无法生成短语：%s",
+  "screen.silentvoicer.phrase_edit.preview_overlong_warning": "警告：该短语在某些情况下会超长，发送时会按实际内容校验。"
 }
