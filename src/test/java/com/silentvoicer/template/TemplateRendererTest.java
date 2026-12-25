@@ -36,6 +36,7 @@ class TemplateRendererTest {
     void sanitizesControlCharactersAndFormattingMarker() {
         assertEquals("one two ", TemplateRenderer.render("{v}", Map.of("v", "one\ntwo\t")));
         assertEquals(" cX", TemplateRenderer.render("{v}", Map.of("v", "\u00A7cX")));
+        assertEquals(" cX", TemplateRenderer.render("{v}", Map.of("v", "\uE000cX")));
     }
 
     @Test

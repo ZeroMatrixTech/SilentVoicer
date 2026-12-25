@@ -6,6 +6,7 @@ import com.silentvoicer.config.PhraseCategory;
 import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.template.PhraseRenderer;
+import com.silentvoicer.chat.StyledMessageLinks;
 import com.silentvoicer.template.ColorCodes;
 import com.silentvoicer.template.TemplateVariables;
 import net.minecraft.ChatFormatting;
@@ -228,6 +229,12 @@ public final class WheelScreen extends Screen {
                     "screen.silentvoicer.too_long", text.length(), SharedConstants.MAX_CHAT_LENGTH).getString();
             return;
         }
+        text = StyledMessageLinks.encodeIfStyled(text);
+        if (text.length() > SharedConstants.MAX_CHAT_LENGTH) {
+            this.errorMessage = Component.translatable(
+                    "screen.silentvoicer.too_long", text.length(), SharedConstants.MAX_CHAT_LENGTH).getString();
+            return;
+        }
         LocalPlayer player = this.minecraft.player;
         if (player == null) {
             return;
@@ -237,7 +244,7 @@ public final class WheelScreen extends Screen {
         } else {
             this.minecraft.gui.setScreen(null);
         }
-        player.connection.sendChat(ColorCodes.encodeForChat(text));
+        player.connection.sendChat(text);
     }
 
     @Override

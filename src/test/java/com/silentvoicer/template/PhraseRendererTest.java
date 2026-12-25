@@ -110,4 +110,19 @@ class PhraseRendererTest {
         assertThrows(IllegalArgumentException.class, () -> PhraseRenderer.render(blank, Map.of("target.name", "")));
     }
 
+    @Test
+    void unreferencedCustomDoesNotRenderOrBlock() {
+        Phrase unreferenced = new Phrase("你好", "minecraft:paper", "你好", PhraseCategory.ALWAYS,
+                Map.of("unused", new CustomAction("{item.custom_name}", "/help", null)));
+        assertTrue(unreferenced.referencedCustomIds().isEmpty());
+        assertEquals("你好", PhraseRenderer.render(unreferenced, Map.of("item.custom_name", "")));
+        assertEquals("你好", PhraseRenderer.render(unreferenced, Map.of()));
+        Phrase used = new Phrase("你好", "minecraft:paper", "{item.custom.unused}", PhraseCategory.ALWAYS,
+                Map.of("unused", new CustomAction("{item.custom_name}", "/help", null)));
+        assertEquals(java.util.Set.of("unused"), used.referencedCustomIds());
+        assertThrows(IllegalArgumentException.class,
+                () -> PhraseRenderer.render(used, Map.of("item.custom_name", "")));
+    }
+
+
 }

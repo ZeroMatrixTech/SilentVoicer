@@ -107,9 +107,10 @@ public final class RecipePlanner {
         if (plan.missing().isEmpty()) {
             return Component.translatable("screen.silentvoicer.recipe.all_materials").getString();
         }
+        String separator = Component.translatable("screen.silentvoicer.recipe.missing_separator").getString();
         String list = plan.missing().stream()
                 .map(m -> m.label() + "x" + m.amount())
-                .reduce((a, b) -> a + "，" + b).orElse("");
+                .reduce((a, b) -> a + separator + b).orElse("");
         return Component.translatable("screen.silentvoicer.recipe.missing", list).getString();
     }
 }

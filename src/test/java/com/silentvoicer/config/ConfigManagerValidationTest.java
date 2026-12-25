@@ -515,4 +515,12 @@ class ConfigManagerValidationTest {
         assertThrows(IOException.class, () -> ConfigManager.replacePhrases(WheelContext.WORLD, List.of(zero)));
     }
 
+    @Test
+    void sameKindRadiusWithLeadingZeroIsRejected() {
+        Phrase one = new Phrase("lead1", "minecraft:paper", "{target.same_kind:01}", PhraseCategory.TARGET);
+        assertThrows(IOException.class, () -> ConfigManager.replacePhrases(WheelContext.WORLD, List.of(one)));
+        Phrase sixteen = new Phrase("lead16", "minecraft:paper", "{target.same_kind:016}", PhraseCategory.TARGET);
+        assertThrows(IOException.class, () -> ConfigManager.replacePhrases(WheelContext.WORLD, List.of(sixteen)));
+    }
+
 }

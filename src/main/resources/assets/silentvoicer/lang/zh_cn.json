@@ -189,5 +189,6 @@
   "tag.silentvoicer.item.minecraft.warped_stems": "任意诡异菌核或菌柄",
   "tag.silentvoicer.item.minecraft.wooden_slabs": "任意木台阶",
   "tag.silentvoicer.item.minecraft.wooden_tool_materials": "任意木质工具材料",
-  "tag.silentvoicer.item.minecraft.wool": "任意羊毛"
+  "tag.silentvoicer.item.minecraft.wool": "任意羊毛",
+  "screen.silentvoicer.recipe.missing_separator": "、"
 }

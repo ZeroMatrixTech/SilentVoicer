@@ -1,6 +1,6 @@
 # Silent Voicer 设计路线图
 
-- 状态：**第 1–4 步已完成并实机验证；第 6 步最小可用版已实现；第 5 步未开始；第 7–8 步待讨论。** 另已完成 `{item.general}` / `{target.general}` 聊天链接、短语颜色/变量/预览、tag 原料本地化、`#1–#10` 修复（#6 于 2026-12-25 用临时 seed 注入丢失 release 状态后完成端到端验证）；2026-12-25 实机/CI 验证基线 `b0fb5cc`。**维护规则：每次行为、配置、依赖、CI 或 UI 改动，都要同步更新 README/ROADMAP 的对应说明与状态。**
+- 状态：**第 1–4 步已完成并实机验证；第 6 步最小可用版已实现；第 5 步未开始；第 7–8 步待讨论。** 另已完成 `{item.general}` / `{target.general}` 聊天链接、短语颜色/变量/预览、tag 原料本地化、`#1–#10` 修复（#6 于 2026-12-25 用临时 seed 注入丢失 release 状态后完成端到端验证）；2026-12-25 验证基线（复检 #11–#15 修复后的当前提交）。**维护规则：每次行为、配置、依赖、CI 或 UI 改动，都要同步更新 README/ROADMAP 的对应说明与状态。**
 - 基准代码：`d1c78f0`（第 1 步完成时）。
 - 平台：Minecraft Java 26.3、Fabric Loader 0.20.1、Fabric API 0.170.0、Java 25。
 - 这份文档回答“每一步做什么、为什么、怎样算做完”。它不锁定类名或内部实现；开始某一步前，先确认该步的未决项（见末尾“待确认决策”）。
@@ -189,7 +189,7 @@
 
 已知边界（2026-12-23 实测）：创造/命令取得的带 NBT/组件的普通 `minecraft:chest` 未被计入「已有箱子」；能正常计数的生存箱子不受影响。原版潜影盒配方 `chest` 原料无组件约束，属未定位的组件物品边界，暂不修。
 
-**2026-12-25 短语增强（已实现并完成单人实机验证；多人/原版客户端的颜色传输仍待环境）：** 支持字段内 `&` 颜色码（含 `&#RRGGBB`，只解析字面字段，链接继承 marker 前的颜色）（发送时 `§`→私有区哨兵 `U+E000`，接收端还原；避免原版服务的非法聊天字符断线）；新增 `player.health/health_all/hunger/hunger_all/armor/dimension/biome` 与 `world.time/day/clock/weather`；新增 `{item.link}`（配合现有 `{item.count}`，`item.general` 不变）；新增 `{target.same_kind:1..16}` 客户端同 EntityType 半径计数（校验拒绝超范围，包含目标自身，客户端已加载实体限制）；PhraseEditScreen 加样例预览（固定样例、链接解码、N/256 长度显示）。
+**2026-12-25 短语增强（已实现并完成单人实机验证；多人/原版客户端的颜色传输仍待环境）：** 支持字段内 `&` 颜色码（含 `&#RRGGBB`，只解析字面字段，链接继承 marker 前的颜色）（带 `§` 的最终文本编码成显式 `[SVW:1:<payload>]` marker；只有该 marker 内才解析样式，普通聊天的 `U+E000` 不再还原，变量值清理 `§`/`U+E000`）；新增 `player.health/health_all/hunger/hunger_all/armor/dimension/biome` 与 `world.time/day/clock/weather`；新增 `{item.link}`（配合现有 `{item.count}`，`item.general` 不变）；新增 `{target.same_kind:1..16}` 客户端同 EntityType 半径计数（校验拒绝超范围，包含目标自身，客户端已加载实体限制）；PhraseEditScreen 加样例预览（固定样例、链接解码、N/256 长度显示）。
 
 ### 第 5 步：服务端伴侣（握手、自定义通道、系统消息、预设、有限编辑、上限）
 
@@ -373,3 +373,6 @@
 - 库存中心悬停改为原版 ItemStack tooltip；ScreenMixin 在 overlay 后补 extractDeferredElements。
 - 用户实机确认世界轮盘/背包轮盘 tooltip 均正常。
 - 用户实机确认 item.custom 端到端与上下文插入按钮。
+
+
+**2026-12-25 复检 #11–#15 修复：** #11 改用显式 `SVW` 样式消息 marker 并移除全局 `U+E000` 还原、变量值清理哨兵；#12 `PhraseRenderer` 只渲染/校验模板实际引用的 custom；#13 `same_kind` 拒绝前导零写法；#15 缺口分隔符和样例预览改用本地化文案；#14 同步 README/ROADMAP 的过期状态。

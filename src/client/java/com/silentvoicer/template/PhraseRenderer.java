@@ -23,8 +23,11 @@ public final class PhraseRenderer {
             return TemplateRenderer.render(template, variables);
         }
         Map<String, String> values = new HashMap<>(variables);
-        for (Map.Entry<String, CustomAction> entry : phrase.customs().entrySet()) {
-            CustomAction action = entry.getValue();
+        for (String customId : phrase.referencedCustomIds()) {
+            CustomAction action = phrase.customs().get(customId);
+            if (action == null) {
+                continue;
+            }
             String name = TemplateRenderer.render(ColorCodes.translateAmpersand(action.name()), variables);
             String text = TemplateRenderer.render(ColorCodes.translateAmpersand(action.text()), variables);
             String hover = action.hover() == null ? null : TemplateRenderer.render(ColorCodes.translateAmpersand(action.hover()), variables);
@@ -33,9 +36,9 @@ public final class PhraseRenderer {
                 throw new IllegalArgumentException(problem);
             }
             String marker = CustomShareLinks.encode(name, text, hover);
-            values.put("player.custom." + entry.getKey(), marker);
-            values.put("target.custom." + entry.getKey(), marker);
-            values.put("item.custom." + entry.getKey(), marker);
+            values.put("player.custom." + customId, marker);
+            values.put("target.custom." + customId, marker);
+            values.put("item.custom." + customId, marker);
         }
         return TemplateRenderer.render(template, values);
     }

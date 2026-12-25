@@ -36,7 +36,7 @@ public final class TemplateRenderer {
         StringBuilder result = new StringBuilder(value.length());
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
-            if (Character.isISOControl(c) || c == '\u00A7') {
+            if (Character.isISOControl(c) || c == '\u00A7' || c == '\uE000') {
                 result.append(' ');
             } else {
                 result.append(c);

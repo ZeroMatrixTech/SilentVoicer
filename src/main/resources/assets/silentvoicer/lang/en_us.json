@@ -189,5 +189,6 @@
   "tag.silentvoicer.item.minecraft.warped_stems": "Any Warped Stem or Hyphae",
   "tag.silentvoicer.item.minecraft.wooden_slabs": "Any Wooden Slab",
   "tag.silentvoicer.item.minecraft.wooden_tool_materials": "Any Wooden Tool Material",
-  "tag.silentvoicer.item.minecraft.wool": "Any Wool"
+  "tag.silentvoicer.item.minecraft.wool": "Any Wool",
+  "screen.silentvoicer.recipe.missing_separator": ", "
 }

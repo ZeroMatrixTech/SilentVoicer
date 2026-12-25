@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 
 /** Single entry point for all chat-link marker formats. */
 public final class ChatLinkRegistry {
-    private static final List<ChatLinkCodec> CODECS = List.of(ItemShareLinks.CODEC, ItemShareLinks.LINK_ONLY, TargetShareLinks.CODEC, CustomShareLinks.CODEC);
+    private static final List<ChatLinkCodec> CODECS = List.of(ItemShareLinks.CODEC, ItemShareLinks.LINK_ONLY, TargetShareLinks.CODEC, CustomShareLinks.CODEC, StyledMessageLinks.CODEC);
     private static final Pattern MARKER = Pattern.compile("\\[([A-Z]{2,8}):(\\d+):([A-Za-z0-9_-]+)]");
 
     private ChatLinkRegistry() {
@@ -23,16 +23,18 @@ public final class ChatLinkRegistry {
      * are copied per flat component; marker text that cannot be decoded is left untouched.
      */
     public static Optional<Component> replaceMarkers(Component message, ChatLinkContext context) {
+        return replaceMarkers(message, context, true);
+    }
+
+    static Optional<Component> replaceMarkers(Component message, ChatLinkContext context, boolean allowStyledMessages) {
         String originalText = message.getString();
-        boolean hadWireFormatting = originalText.indexOf(ColorCodes.WIRE_SECTION) >= 0;
-        if (originalText.indexOf('[') < 0 && !hadWireFormatting) {
+        if (originalText.indexOf('[') < 0) {
             return Optional.empty();
         }
         MutableComponent rebuilt = Component.empty();
         boolean replaced = false;
         for (Component part : message.toFlatList(Style.EMPTY)) {
-            String partText = ColorCodes.decodeFromChat(part.getString());
-            for (ColorCodes.Segment segment : ColorCodes.styledSegments(partText, part.getStyle())) {
+            for (ColorCodes.Segment segment : ColorCodes.styledSegments(part.getString(), part.getStyle())) {
                 String text = segment.text();
                 Style originalStyle = segment.style();
                 Matcher matcher = MARKER.matcher(text);
@@ -43,6 +45,9 @@ public final class ChatLinkRegistry {
                     }
                     Component decoded = null;
                     Optional<ChatLinkCodec> codec = findCodec(matcher.group(1), matcher.group(2));
+                    if (!allowStyledMessages && codec.isPresent() && codec.get() == StyledMessageLinks.CODEC) {
+                        codec = Optional.empty();
+                    }
                     if (codec.isPresent()) {
                         try {
                             decoded = codec.get().decodeMarker(matcher.group(3), context, originalStyle).orElse(null);
@@ -63,7 +68,7 @@ public final class ChatLinkRegistry {
                 }
             }
         }
-        return replaced || hadWireFormatting ? Optional.of(rebuilt) : Optional.empty();
+        return replaced ? Optional.of(rebuilt) : Optional.empty();
     }
 
     private static Optional<ChatLinkCodec> findCodec(String type, String version) {

@@ -147,15 +147,24 @@ class ItemShareLinksTest {
     }
 
     @Test
-    void wireColorOnlyMessageIsRebuiltByRegistryWithoutAnyLink() {
-        String wire = com.silentvoicer.template.ColorCodes.encodeForChat("\u00A7a绿色");
-        Component rebuilt = ChatLinkRegistry.replaceMarkers(Component.literal(wire),
+    void styledMarkerCarriesColorsAndStillDecodesInnerLinks() {
+        String inner = CustomShareLinks.encode("帮助", "/help", null);
+        String marker = StyledMessageLinks.encodeIfStyled("\u00A7a绿色 " + inner);
+        Component rebuilt = ChatLinkRegistry.replaceMarkers(Component.literal(marker),
                 new ChatLinkContext(registries)).orElseThrow();
-        assertEquals("绿色", rebuilt.getString());
+        assertTrue(rebuilt.getString().contains("绿色"));
+        assertTrue(rebuilt.getString().contains("[帮助]"));
         var color = rebuilt.toFlatList(net.minecraft.network.chat.Style.EMPTY).stream()
                 .map(part -> part.getStyle().getColor()).filter(java.util.Objects::nonNull).findFirst();
         assertTrue(color.isPresent());
         assertEquals(0x55FF55, color.get().getValue());
+    }
+
+    @Test
+    void rawUe000InPlainChatIsNoLongerRestoredAsFormatting() {
+        String forged = "x\uE000cRED [plain]";
+        assertTrue(ChatLinkRegistry.replaceMarkers(Component.literal(forged),
+                new ChatLinkContext(registries)).isEmpty());
     }
 
 }

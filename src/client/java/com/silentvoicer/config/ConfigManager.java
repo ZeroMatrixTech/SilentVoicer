@@ -371,11 +371,12 @@ public final class ConfigManager {
             var matcher = SAME_KIND_RADIUS.matcher(field);
             while (matcher.find()) {
                 String suffix = matcher.group(1);
-                boolean valid = suffix.startsWith(":") && suffix.substring(1).matches("[0-9]{1,3}");
-                int radius = valid ? Integer.parseInt(suffix.substring(1)) : -1;
-                if (!valid || radius < 1 || radius > 16) {
+                boolean digits = suffix.startsWith(":") && suffix.substring(1).matches("[0-9]{1,3}");
+                int radius = digits ? Integer.parseInt(suffix.substring(1)) : -1;
+                boolean canonical = digits && Integer.toString(radius).equals(suffix.substring(1));
+                if (!canonical || radius < 1 || radius > 16) {
                     throw new IOException(name + "[" + index + "] has invalid target.same_kind radius;"
-                            + " use {target.same_kind:1} through {target.same_kind:16}.");
+                            + " use {target.same_kind:1} through {target.same_kind:16} without leading zeros.");
                 }
             }
         }
