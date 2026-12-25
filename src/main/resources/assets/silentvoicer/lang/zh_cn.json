@@ -1,4 +1,12 @@
 {
+  "screen.silentvoicer.companion.invalid": "[Silent Voicer] 短语含控制字符，未发送。",
+  "screen.silentvoicer.companion.denied": "[Silent Voicer] 聊天权限受限或服务器拒绝了请求，未发送。",
+  "screen.silentvoicer.companion.incompatible": "[Silent Voicer] 伴侣协议不兼容，未启用轮盘发送。",
+  "screen.silentvoicer.companion.unavailable": "[Silent Voicer] 伴侣连接不可用，未发送。请重新连接。",
+  "screen.silentvoicer.companion.busy": "[Silent Voicer] 正在等待服务器响应，本次选择未发送。",
+  "screen.silentvoicer.companion.cooldown": "[Silent Voicer] 短语发送过快，未发送。",
+  "screen.silentvoicer.companion.limit": "[Silent Voicer] 已达每分钟短语上限，未发送。",
+  "screen.silentvoicer.companion.timeout": "[Silent Voicer] 服务器响应超时，未发送。",
   "key.category.silentvoicer.controls": "Silent Voicer",
   "key.silentvoicer.open_wheel": "打开 Silent Voicer 轮盘",
   "key.silentvoicer.open_settings": "打开 Silent Voicer 设置",

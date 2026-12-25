@@ -1,5 +1,6 @@
 package com.silentvoicer.ui;
 
+import com.silentvoicer.companion.CompanionClient;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
@@ -7,10 +8,11 @@ import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.template.PhraseRenderer;
 import com.silentvoicer.chat.StyledMessageLinks;
-import com.silentvoicer.template.ColorCodes;
 import com.silentvoicer.template.TemplateVariables;
 import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -25,6 +27,7 @@ import org.lwjgl.sdl.SDLMouse;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class WheelScreen extends Screen {
     private static final int ROW_HEIGHT = 24;
@@ -53,6 +56,8 @@ public final class WheelScreen extends Screen {
     private final float initialHealth;
     private final boolean overlayMode;
 
+    private final Consumer<String> sender;
+    private boolean submitted;
     private boolean showingAll;
     private int scrollOffset;
     private String errorMessage;
@@ -63,13 +68,26 @@ public final class WheelScreen extends Screen {
 
     public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases,
                        TemplateVariables variables, boolean overlayMode) {
-        super(Component.translatable("screen.silentvoicer.wheel"));
+        this(parentScreen, context, phrases, variables, overlayMode, Environment.current());
+    }
+
+    record Environment(Minecraft client, Font font, float health, Consumer<String> sender) {
+        static Environment current() {
+            Minecraft client = Minecraft.getInstance();
+            return new Environment(client, client.font, client.player == null ? 0 : client.player.getHealth(),
+                    CompanionClient.currentSender());
+        }
+    }
+
+    WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases, TemplateVariables variables,
+                boolean overlayMode, Environment environment) {
+        super(environment.client(), environment.font(), Component.translatable("screen.silentvoicer.wheel"));
         this.parentScreen = parentScreen;
         this.context = context;
         this.phrases = phrases;
         this.variables = variables;
-        LocalPlayer player = this.minecraft.player;
-        this.initialHealth = player != null ? player.getHealth() : 0.0F;
+        this.initialHealth = environment.health();
+        this.sender = environment.sender();
         this.overlayMode = overlayMode;
     }
 
@@ -163,7 +181,7 @@ public final class WheelScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != 1) {
+        if (this.submitted || event.button() != 1) {
             return true;
         }
         this.errorMessage = null;
@@ -229,22 +247,23 @@ public final class WheelScreen extends Screen {
                     "screen.silentvoicer.too_long", text.length(), SharedConstants.MAX_CHAT_LENGTH).getString();
             return;
         }
+        if (text.chars().anyMatch(Character::isISOControl)) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.companion.invalid").getString();
+            return;
+        }
         text = StyledMessageLinks.encodeIfStyled(text);
         if (text.length() > SharedConstants.MAX_CHAT_LENGTH) {
             this.errorMessage = Component.translatable(
                     "screen.silentvoicer.too_long", text.length(), SharedConstants.MAX_CHAT_LENGTH).getString();
             return;
         }
-        LocalPlayer player = this.minecraft.player;
-        if (player == null) {
-            return;
-        }
+        this.submitted = true;
         if (this.overlayMode) {
             WheelController.clearInventoryOverlay(this);
         } else {
             this.minecraft.gui.setScreen(null);
         }
-        player.connection.sendChat(text);
+        this.sender.accept(text);
     }
 
     @Override
