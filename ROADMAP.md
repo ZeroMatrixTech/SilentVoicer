@@ -1,6 +1,6 @@
 # Silent Voicer 设计路线图
 
-- 状态：**第 1–4 步已完成（第 4 步待实机确认）；第 6 步最小可用版已实现；第 5 步未开始；第 7–8 步待讨论。** 另已完成 `{item.general}` / `{target.general}` 聊天链接等扩展。
+- 状态：**第 1–4 步已完成并实机验证；第 6 步最小可用版已实现；第 5 步未开始；第 7–8 步待讨论。** 另已完成 `{item.general}` / `{target.general}` 聊天链接、短语颜色/变量/预览、tag 原料本地化、`#1–#10` 修复与测试；当前 `main` = `origin/main` = `b0fb5cc`（2026-12-25）。**维护规则：每次行为、配置、依赖、CI 或 UI 改动，都要同步更新 README/ROADMAP 的对应说明与状态。**
 - 基准代码：`d1c78f0`（第 1 步完成时）。
 - 平台：Minecraft Java 26.3、Fabric Loader 0.20.1、Fabric API 0.170.0、Java 25。
 - 这份文档回答“每一步做什么、为什么、怎样算做完”。它不锁定类名或内部实现；开始某一步前，先确认该步的未决项（见末尾“待确认决策”）。
@@ -148,7 +148,7 @@
 
 ### 第 4 步：自建配方查询、直接原料缺口与 recipe 变量
 
-**状态：已实现（2026-12-23），待用户实机确认。** 不再做工作台轮盘或 `wheels.crafting`；JEI 仍留在第 8 步。
+**状态：已实现并实机验证（2026-12-23 起；2026-12-25 补 tag 文案并验证）。** 不再做工作台轮盘或 `wheels.crafting`；JEI 仍留在第 8 步。
 
 入口与流程：
 
@@ -185,11 +185,11 @@
 
 短语分类重写（同轮）：inventory 用 `always`（通用：普通背包轮盘和 recipe 快照轮盘都显示）/ `item`（仅普通背包轮盘）/ `recipe`（仅 recipe 快照轮盘）；world 保持 `always` / `target` / `block` / `entity`。校验按分类限制变量：通用不得用 item/recipe，item 不得用 recipe，recipe 不得用 item，inventory 不接受 target 变量。旧配置加载时 inventory 的 `always` 若引用 item 变量自动迁为 `item`；world-only 分类留在 inventory 的旧条目会被校验拒绝，应删除或移至 world。
 
-测试（JUnit 74 个）：配方数量/向上取整/缺口/边界，拼音与搜索归一化，分类过滤/迁移/变量校验。实机 UI 仍待用户验证。
+测试：配方数量/向上取整/缺口/边界，拼音与搜索归一化，分类过滤/迁移/变量校验；后续补充 tag 文案与布局等测试。实机 UI 已由用户验证（2026-12-25，含 tag 文案）。
 
 已知边界（2026-12-23 实测）：创造/命令取得的带 NBT/组件的普通 `minecraft:chest` 未被计入「已有箱子」；能正常计数的生存箱子不受影响。原版潜影盒配方 `chest` 原料无组件约束，属未定位的组件物品边界，暂不修。
 
-**2026-12-25 短语增强（已实现，待实机）：** 支持字段内 `&` 颜色码（含 `&#RRGGBB`，只解析字面字段，链接继承 marker 前的颜色）（发送时 `§`→私有区哨兵 `U+E000`，接收端还原；避免原版服务的非法聊天字符断线）；新增 `player.health/health_all/hunger/hunger_all/armor/dimension/biome` 与 `world.time/day/clock/weather`；新增 `{item.link}`（配合现有 `{item.count}`，`item.general` 不变）；新增 `{target.same_kind:1..16}` 客户端同 EntityType 半径计数（校验拒绝超范围，包含目标自身，客户端已加载实体限制）；PhraseEditScreen 加样例预览（固定样例、链接解码、N/256 长度显示）。
+**2026-12-25 短语增强（已实现并完成单人实机验证；多人/原版客户端的颜色传输仍待环境）：** 支持字段内 `&` 颜色码（含 `&#RRGGBB`，只解析字面字段，链接继承 marker 前的颜色）（发送时 `§`→私有区哨兵 `U+E000`，接收端还原；避免原版服务的非法聊天字符断线）；新增 `player.health/health_all/hunger/hunger_all/armor/dimension/biome` 与 `world.time/day/clock/weather`；新增 `{item.link}`（配合现有 `{item.count}`，`item.general` 不变）；新增 `{target.same_kind:1..16}` 客户端同 EntityType 半径计数（校验拒绝超范围，包含目标自身，客户端已加载实体限制）；PhraseEditScreen 加样例预览（固定样例、链接解码、N/256 长度显示）。
 
 ### 第 5 步：服务端伴侣（握手、自定义通道、系统消息、预设、有限编辑、上限）
 
@@ -230,7 +230,7 @@
 
 ### 第 6 步：图形化自定义界面和完整游戏内设置
 
-**状态：部分实现（2026-12-22，最小可用版）。** 已做：设置页“短语管理…”入口；世界/背包标签切换；短语条数/滚动列表；新增、编辑、删除确认、上移/下移；编辑 displayName、icon（文本 ID）、template、category；空字段与 always+target 校验；保存经 `ConfigManager.replacePhrases` 验证后写盘并立即生效。未做：复制、图标 picker、变量说明/插入/样例预览、工作台上下文、完整键盘导航、按键绑定入口、完整设置首页整合。目标仍是不再手改 JSON 才能管理短语（本轮先用手动填字段的编辑页）。
+**状态：部分实现（2026-12-22，最小可用版）。** 已做：设置页“短语管理…”入口；世界/背包标签切换；短语条数/滚动列表；新增、编辑、删除确认、上移/下移；编辑 displayName、icon（文本 ID）、template、category；空字段与 always+target 校验；保存经 `ConfigManager.replacePhrases` 验证后写盘并立即生效。变量说明/插入、样例预览与超长预警已实现（2026-12-25）；未做：复制、图标 picker、完整键盘导航、按键绑定入口、完整设置首页整合；工作台上下文按第 4 步决定不做。目标仍是不再手改 JSON 才能管理短语（本轮先用手动填字段的编辑页）。
 
 建议划分：
 
