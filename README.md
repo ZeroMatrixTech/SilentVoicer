@@ -83,9 +83,9 @@
 - 通过聊天标记 `[SVT:1:...]`（压缩 JSON）传递；只有装了本模组的客户端解析，未装模组客户端看到原标记
 - 消息总长仍受 256 字符限制；无目标时变量为空，不会显示
 
-### 自定义动作链接（`feature/custom-action-links` 分支预览）
+### 自定义动作链接
 
-> 此功能在 `feature/custom-action-links` 分支，尚未合并 `main`。
+> 已包含在 main 中。
 
 短语可以按 ID 定义多个自定义动作：
 
@@ -152,6 +152,7 @@
 - 消息总长仍受原版 256 字符上限限制（含标记）；当前压缩后的典型值：改名钻石剑约 121、三附魔改名下界合金剑约 165、三附魔书约 130 字符。物品组件过多时可能放不下，此时沿用超长提示、不发送
 - `{item.general}` 属于 `item.*`，和其余 item 变量一样只在 `wheels.inventory` 中合法；`wheels.world` 使用会被配置校验拒绝
 - 这是**装本模组的客户端**才能解析的链接（和 JEI 的聊天物品链接同样思路）；不能把它变成所有原版玩家的 server Component，纯客户端没有那种聊天协议能力
+- **隐私提醒：** `{item.general}`（以及 `{item.link}`）会把物品完整的 `ItemStackTemplate` 组件快照压缩编码进聊天文本。压缩不是加密：服务器、聊天日志和未装 mod 的客户端都能看到并解码，快照可能包括自定义数据组件、lore、成书内容等。不要分享带有敏感组件的自定义物品。
 
 配置示例：`{"displayName":"分享物品","icon":"minecraft:book","template":"{item.general}","category":"item"}`
 
@@ -271,11 +272,18 @@
 
 ## 构建和运行
 
-在工程根目录的 PowerShell 中（新终端会继承已配置的 JDK 25）：
+Windows PowerShell（工程根目录，新终端会继承已配置的 JDK 25）：
 
 ```powershell
 .\gradlew.bat build
 .\gradlew.bat runClient
+```
+
+Linux / macOS（需要 JDK 25）：
+
+```bash
+./gradlew build
+./gradlew runClient
 ```
 
 构建产物在 `build/libs/`。首次运行可能要下载 Gradle、Minecraft 和依赖。`runClient` 是开发客户端；开发测试账号进 Realms 时日志出现 401 属于正常现象。
@@ -416,7 +424,7 @@
 - **你要求先做模块化第 1、2 步（不改行为）。** 新增 `ChatLinkCodec` / `ChatLinkContext` / `ChatLinkRegistry` 统一 marker 解析，`ItemShareLinks` 与 `TargetShareLinks` 实现同一 codec 接口并删除各自重复的 `replaceMarkers`；`ALLOW_CHAT` 只有一个入口 `ChatLinkEvents`，一个消息里多种 marker 可一起还原。新增 `PlayerVariables` / `TargetVariables` / `ItemVariables` 三个来源类，`TemplateVariables.capture` 只做聚合与冻结。`[SV:1:]` / `[SVT:1:]` 格式、变量值、样式和 256 检查保持不变。新增混合坏物品标记+有效目标标记的 registry 测试；JUnit 35 个通过，build 成功。
 
 
-- **分支 `feature/custom-action-links`：自定义动作链接（未合并 main）。** 新增 `CustomAction` 与 `Phrase.customs`（兼容旧配置，缺省空 map）；新增 `[SVC:1:...]` `CustomShareLinks`（AQUA `[name]` + `ClickEvent.SuggestCommand(text)` + `HoverEvent.ShowText`，左键只填入聊天栏）；`PhraseRenderer` 把 custom 字段按快照渲染并注入 `{player.custom.<id>}`/`{target.custom.<id>}`。ConfigManager 校验 ID、必填/长度、引用存在、禁止递归、target/item 上下文；新增自定义链接列表/编辑屏幕，并在短语编辑页加入口及草稿 map。新增 CustomShareLinksTest、PhraseRendererTest 与 5 个校验用例，JUnit 47 个通过，build 成功；实机 UI/点击效果待用户确认。
+- **自定义动作链接（已合并 main）。** 新增 `CustomAction` 与 `Phrase.customs`（兼容旧配置，缺省空 map）；新增 `[SVC:1:...]` `CustomShareLinks`（AQUA `[name]` + `ClickEvent.SuggestCommand(text)` + `HoverEvent.ShowText`，左键只填入聊天栏）；`PhraseRenderer` 把 custom 字段按快照渲染并注入 `{player.custom.<id>}`/`{target.custom.<id>}`。ConfigManager 校验 ID、必填/长度、引用存在、禁止递归、target/item 上下文；新增自定义链接列表/编辑屏幕，并在短语编辑页加入口及草稿 map。新增 CustomShareLinksTest、PhraseRendererTest 与 5 个校验用例，JUnit 47 个通过，build 成功；实机 UI/点击效果待用户确认。
 
 
 - **实测反馈：填满 512 字符 hover 会让 tooltip 铺满屏幕。** 将有上限的 hover 从 512 降到 128 字符（编辑器输入、配置校验、解码共用 `CustomShareLinks.MAX_HOVER_LENGTH`）；本地测试配置里那 512 个 `1` 已清为正常提示。补 128 通过 / 129 被拒的边界测试，JUnit 48 通过。
@@ -425,7 +433,7 @@
 - **第二轮实测反馈后的修复。** ① 光标位于 `{...}` 占位符内部时禁止插入并提示（`TemplatePlaceholders` 边界判断），不会再把原占位符切开；② 插入返回后焦点/光标回到模板输入框的插入点后；③ 花括号扫描校验能识别 `{player.custom.h{player.custom.help}ello}` 这类嵌套破坏和未闭合 custom 占位符；④ custom 编辑页保存时立即校验 `{item.*}` 在 world / `{target.*}` 在 always 的上下文错误；⑤ `PhraseEditScreen` 保存前用 `PhraseRenderer.staticPreviewLength` 做静态 256 检查（变量占位符未展开按字面计）。新增 TemplatePlaceholdersTest 2 例、嵌套模板与静态超长测试，JUnit 52 通过，build 成功。
 
 
-- **用户实机最小回归通过（2026-12-23）。** 日志确认两轮 SVC 正确还原为 `[Say Hello] / [I Need Help]` 与 `[自我介绍] / [传送到草方块]`，悬停提示/点击填入和传送均正常、无 Silent Voicer 异常；前一则报告中的回归记录也确认正常。分支 `feature/custom-action-links` 完成，等待是否合并 main。
+- **用户实机最小回归通过（2026-12-23）。** 日志确认两轮 SVC 正确还原为 `[Say Hello] / [I Need Help]` 与 `[自我介绍] / [传送到草方块]`，悬停提示/点击填入和传送均正常、无 Silent Voicer 异常；前一则报告中的回归记录也确认正常。自定义动作链接完成，后续已合并 main。
 
 
 - **目标落脚坐标 `{target.landing}`（2026-12-23）。** 把 `target.above` 更名为 `target.landing` 并按碰撞形状取值：有碰撞的方块（完整方块/半砖/楼梯等）`y+1`，无碰撞方块（枯草、草、樱花丛等）与实体用原坐标，不引入小数；无目标为空。`target.x/y/z` 原义不变，`target.position` 留作以后精确坐标用途。本地 `自定义动作` 的 tp.text 已改为 `/tp @s {target.landing}`；JUnit 54 通过。

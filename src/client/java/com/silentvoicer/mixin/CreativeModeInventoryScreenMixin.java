@@ -21,6 +21,7 @@ public abstract class CreativeModeInventoryScreenMixin {
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$mouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        WheelController.onInventoryClickStart((Screen) (Object) this);
         WheelScreen overlay = this.silentvoicer$overlay();
         if (overlay != null) {
             overlay.mouseClicked(event, doubleClick);

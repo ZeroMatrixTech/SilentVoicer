@@ -65,7 +65,7 @@ public final class PhraseEditScreen extends Screen {
         this.previewVariables = PhrasePreview.variables(this.minecraft);
         this.fieldWidth = Math.min(420, this.width - 40);
         this.fieldLeft = (this.width - this.fieldWidth) / 2;
-        this.formTop = Math.max(44, this.height / 2 - 120);
+        this.formTop = Math.max(2, Math.min(this.height / 2 - 120, this.height - 244));
         String nameValue = this.nameBox != null ? this.nameBox.getValue()
                 : (this.original != null ? this.original.displayName() : "");
         String templateValue = this.templateBox != null ? this.templateBox.getValue()
@@ -249,7 +249,9 @@ public final class PhraseEditScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(this.font, this.title, this.width / 2, 14, TEXT_WHITE);
+        if (this.formTop >= 20) {
+            graphics.centeredText(this.font, this.title, this.width / 2, 14, TEXT_WHITE);
+        }
         this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.name", this.formTop);
         this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.template", this.formTop + 42);
         this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.icon", this.formTop + 84);
@@ -258,16 +260,17 @@ public final class PhraseEditScreen extends Screen {
                 Component.translatable(this.category.descriptionKey()).getString(),
                 this.fieldLeft, this.formTop + 164, TEXT_DIM);
         this.drawSamplePreview(graphics);
+        boolean loadFailed = ConfigManager.hasLoadFailure();
         if (this.errorMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
-                    this.width / 2, this.height - 30, TEXT_ERROR);
+                    this.width / 2, this.height - 24, TEXT_ERROR);
+        } else {
+            graphics.centeredText(this.font,
+                    Component.translatable(loadFailed
+                            ? "screen.silentvoicer.load_failed.session_only"
+                            : "screen.silentvoicer.phrase_edit.hint").getString(),
+                    this.width / 2, this.height - 16, loadFailed ? TEXT_ERROR : TEXT_DIM);
         }
-        boolean loadFailed = ConfigManager.hasLoadFailure();
-        graphics.centeredText(this.font,
-                Component.translatable(loadFailed
-                        ? "screen.silentvoicer.load_failed.session_only"
-                        : "screen.silentvoicer.phrase_edit.hint").getString(),
-                this.width / 2, this.height - 16, loadFailed ? TEXT_ERROR : TEXT_DIM);
     }
 
     private void drawLabel(GuiGraphicsExtractor graphics, String translationKey, int y) {

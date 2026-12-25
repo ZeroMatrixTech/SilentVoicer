@@ -359,10 +359,10 @@
 - target.general 轻量目标聊天链接（2026-12-23）：方块=名称+灰色ID；LivingEntity=名称+血量/最大血量+灰色ID；SVT 标记 ShowText；可选 AtlasSprite 图标（方块 BlockItem particle sprite；实体刷怪蛋）。JUnit 34 通过；实机待确认。
 - target.general 图标尝试已撤销（草方块粒子纹理不对/树叶灰度未染色）；只保留纯文字 tooltip。
 - 模块化第 1–2 步（2026-12-23）：`ChatLinkCodec`/`ChatLinkContext`/`ChatLinkRegistry` 统一 marker 解析与单入口 `ChatLinkEvents`；`PlayerVariables`/`TargetVariables`/`ItemVariables` 拆分，`TemplateVariables` 只聚合。行为不变；JUnit 35 通过、build 成功。
-- 自定义动作链接分支（2026-12-23，feature/custom-action-links）：`Phrase.customs` 固定 schema（name/text/可选 hover）、带 ID 的 `{player.custom.<id>}`/`{target.custom.<id>}`、`SVC:1` codec（SuggestCommand + ShowText）、PhraseRenderer、校验与 custom 链接列表/编辑界面。JUnit 47 通过，build 成功；未合并 main，实机待确认。
+- 自定义动作链接（2026-12-23，已合并 main）：`Phrase.customs` 固定 schema（name/text/可选 hover）、带 ID 的 `{player.custom.<id>}`/`{target.custom.<id>}`、`SVC:1` codec（SuggestCommand + ShowText）、PhraseRenderer、校验与 custom 链接列表/编辑界面。JUnit 47 通过，build 成功；后续已合并 main。
 - custom hover 上限由 512 降至 128 字符（实测 512 会让 tooltip 铺满屏幕）；补边界测试，JUnit 48 通过。
 - custom 第二轮实测修复：占位符内部禁止插入、插入后焦点保持模板框、嵌套/未闭合 custom 语法校验、custom 编辑页即使上下文校验、短语保存时静态 256 检查。JUnit 52 通过。
-- 用户实机最小回归通过（2026-12-23）：两种 custom 短语链接 SVC 还原、悬停、点击填入、传送正常；未合并 main。
+- 用户实机最小回归通过（2026-12-23）：两种 custom 短语链接 SVC 还原、悬停、点击填入、传送正常；后续已合并 main。
 - 新增 `{target.above}`（x (y+1) z）用于传送到目标方块上方一格；测试短语 tp.text 改为 `/tp @s {target.above}`；JUnit 54 通过。
 - `target.landing` 实机确认通过：有碰撞方块 y+1；枯叶堆同坐标；实体原坐标；无异常。
 - 新增 `{item.custom.<id>}` 与按轮盘上下文限制可插入类（world: player/target；inventory: player/item，recipe 预留）；JUnit 58 通过。

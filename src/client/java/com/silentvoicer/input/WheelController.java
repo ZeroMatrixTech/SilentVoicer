@@ -107,6 +107,7 @@ public final class WheelController {
         if (screen != inventoryOverlayOwner || Minecraft.getInstance().gui.screen() != inventoryOverlayOwner) {
             inventoryOverlay = null;
             inventoryOverlayOwner = null;
+            suppressedReleaseScreen = null;
             return null;
         }
         inventoryOverlay.updateOverlaySize(screen.width, screen.height);
@@ -123,6 +124,13 @@ public final class WheelController {
             inventoryOverlayOwner = null;
         }
         suppressedReleaseScreen = null;
+    }
+
+    /** A new click starts a new physical click cycle; a previous unconsumed release is stale. */
+    public static void onInventoryClickStart(Screen screen) {
+        if (suppressedReleaseScreen != null) {
+            suppressedReleaseScreen = null;
+        }
     }
 
     /** A click closed the overlay; do not let that same click's release reach the inventory. */
@@ -145,6 +153,9 @@ public final class WheelController {
     }
 
     public static void tickInventoryOverlay(Minecraft client) {
+        if (suppressedReleaseScreen != null && client.gui.screen() != suppressedReleaseScreen) {
+            suppressedReleaseScreen = null;
+        }
         if (inventoryOverlay == null) {
             return;
         }

@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class AbstractRecipeBookScreenMixin {
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$interceptOverlayClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        WheelController.onInventoryClickStart((Screen) (Object) this);
         WheelScreen overlay = WheelController.getInventoryOverlay((Screen) (Object) this);
         if (overlay != null) {
             overlay.mouseClicked(event, doubleClick);

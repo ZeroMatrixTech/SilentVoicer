@@ -45,7 +45,7 @@ public final class CustomLinkEditScreen extends Screen {
         super.init();
         this.fieldWidth = Math.min(420, this.width - 40);
         this.fieldLeft = (this.width - this.fieldWidth) / 2;
-        this.formTop = Math.max(24, this.height / 2 - 110);
+        this.formTop = Math.max(2, Math.min(this.height / 2 - 110, this.height - 244));
         CustomAction original = this.originalId == null ? null : this.parent.customs().get(this.originalId);
         String idValue = this.idBox != null ? this.idBox.getValue()
                 : (this.originalId != null ? this.originalId : this.parent.suggestNewId());
@@ -183,18 +183,21 @@ public final class CustomLinkEditScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(this.font, this.title, this.width / 2, 14, TEXT_WHITE);
+        if (this.formTop >= 20) {
+            graphics.centeredText(this.font, this.title, this.width / 2, 14, TEXT_WHITE);
+        }
         this.drawLabel(graphics, "screen.silentvoicer.custom_link_edit.id", this.formTop);
         this.drawLabel(graphics, "screen.silentvoicer.custom_link_edit.name", this.formTop + 42);
         this.drawLabel(graphics, "screen.silentvoicer.custom_link_edit.text", this.formTop + 84);
         this.drawLabel(graphics, "screen.silentvoicer.custom_link_edit.hover", this.formTop + 126);
         if (this.errorMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
-                    this.width / 2, this.formTop + 214, TEXT_ERROR);
+                    this.width / 2, this.height - 24, TEXT_ERROR);
+        } else {
+            graphics.centeredText(this.font,
+                    Component.translatable("screen.silentvoicer.custom_link_edit.hint").getString(),
+                    this.width / 2, this.height - 16, TEXT_DIM);
         }
-        graphics.centeredText(this.font,
-                Component.translatable("screen.silentvoicer.custom_link_edit.hint").getString(),
-                this.width / 2, this.height - 16, TEXT_DIM);
     }
 
     private void drawLabel(GuiGraphicsExtractor graphics, String translationKey, int y) {

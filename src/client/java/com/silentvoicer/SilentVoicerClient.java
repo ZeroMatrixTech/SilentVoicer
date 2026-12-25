@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
+import org.lwjgl.sdl.SDLMouse;
 import org.slf4j.LoggerFactory;
 
 /** Client-only entry point for Silent Voicer. */
@@ -78,6 +79,13 @@ public final class SilentVoicerClient implements ClientModInitializer {
         InputConstants.Key boundKey = KeyMappingHelper.getBoundKeyOf(openWheelKey);
         if (boundKey.getType() == InputConstants.Type.KEYBOARD) {
             return InputConstants.isKeyDown(boundKey.getValue());
+        }
+        if (boundKey.getType() == InputConstants.Type.MOUSE) {
+            int button = boundKey.getValue();
+            if (button >= 1 && button <= 32) {
+                int state = SDLMouse.SDL_GetMouseState(null, null);
+                return (state & (1 << (button - 1))) != 0;
+            }
         }
         return openWheelKey.isDown();
     }

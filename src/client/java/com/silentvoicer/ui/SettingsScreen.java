@@ -16,6 +16,8 @@ public final class SettingsScreen extends Screen {
     private boolean slidersDirty;
     private String statusMessage;
     private boolean statusMessageIsError;
+    private int formTop;
+    private int rowStep;
 
     public SettingsScreen(Screen parentScreen) {
         super(Component.translatable("screen.silentvoicer.settings"));
@@ -26,17 +28,22 @@ public final class SettingsScreen extends Screen {
     protected void init() {
         int buttonWidth = 220;
         int x = this.width / 2 - buttonWidth / 2;
-        int top = this.height / 2 - 96;
+        this.rowStep = rowStep(this.height);
+        this.formTop = contentTop(this.height);
+        if (ConfigManager.hasLoadFailure() && this.formTop < 80) {
+            this.formTop = Math.max(this.formTop, 34);
+        }
+        int top = this.formTop;
         this.addRenderableWidget(new PercentSlider(x, top, buttonWidth, 20,
                 "screen.silentvoicer.world_backdrop_opacity",
                 ConfigManager.get().worldBackdropOpacity, ConfigManager::setWorldBackdropOpacity));
-        this.addRenderableWidget(new PercentSlider(x, top + 24, buttonWidth, 20,
+        this.addRenderableWidget(new PercentSlider(x, top + this.rowStep, buttonWidth, 20,
                 "screen.silentvoicer.world_surface_opacity",
                 ConfigManager.get().worldSurfaceOpacity, ConfigManager::setWorldSurfaceOpacity));
-        this.addRenderableWidget(new PercentSlider(x, top + 48, buttonWidth, 20,
+        this.addRenderableWidget(new PercentSlider(x, top + this.rowStep * 2, buttonWidth, 20,
                 "screen.silentvoicer.inventory_backdrop_opacity",
                 ConfigManager.get().inventoryBackdropOpacity, ConfigManager::setInventoryBackdropOpacity));
-        this.addRenderableWidget(new PercentSlider(x, top + 72, buttonWidth, 20,
+        this.addRenderableWidget(new PercentSlider(x, top + this.rowStep * 3, buttonWidth, 20,
                 "screen.silentvoicer.inventory_surface_opacity",
                 ConfigManager.get().inventorySurfaceOpacity, ConfigManager::setInventorySurfaceOpacity));
         this.addRenderableWidget(Button.builder(this.cancelOnDamageLabel(), button -> {
@@ -48,7 +55,7 @@ public final class SettingsScreen extends Screen {
             } catch (IOException e) {
                 this.showSaveError(e);
             }
-        }).bounds(x, top + 100, buttonWidth, 20).build());
+        }).bounds(x, top + this.rowStep * 4, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(this.categoryTooltipsLabel(), button -> {
             try {
                 ConfigManager.setShowCategoryTooltips(!ConfigManager.get().showCategoryTooltips);
@@ -58,17 +65,17 @@ public final class SettingsScreen extends Screen {
             } catch (IOException e) {
                 this.showSaveError(e);
             }
-        }).bounds(x, top + 124, buttonWidth, 20).build());
+        }).bounds(x, top + this.rowStep * 5, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.manage_phrases"),
                 button -> {
                     if (this.savePendingSliders()) {
                         this.minecraft.gui.setScreen(new PhraseManagerScreen(this));
                     }
-                }).bounds(x, top + 152, buttonWidth, 20).build());
+                }).bounds(x, top + this.rowStep * 6, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.reload_config"),
-                        button -> this.requestReload()).bounds(x, top + 180, buttonWidth, 20).build());
+                        button -> this.requestReload()).bounds(x, top + this.rowStep * 7, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x, top + 208, buttonWidth, 20).build());
+                .bounds(x, top + this.rowStep * 8, buttonWidth, 20).build());
     }
 
     private Component cancelOnDamageLabel() {
@@ -91,13 +98,15 @@ public final class SettingsScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
+        if (!ConfigManager.hasLoadFailure() || this.formTop >= 80) {
+            graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
+        }
         this.drawLoadFailureWarning(graphics);
         graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.settings_hint").getString(),
-                this.width / 2, this.height - 30, 0xFFA0A0A0);
+                this.width / 2, this.height - 12, 0xFFA0A0A0);
         if (this.statusMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.statusMessage, this.width - 24),
-                    this.width / 2, this.height - 46, this.statusMessageIsError ? 0xFFFF5555 : 0xFFA0FFA0);
+                    this.width / 2, this.height - 24, this.statusMessageIsError ? 0xFFFF5555 : 0xFFA0FFA0);
         }
     }
 
@@ -105,15 +114,16 @@ public final class SettingsScreen extends Screen {
         if (!ConfigManager.hasLoadFailure()) {
             return;
         }
+        boolean compact = this.formTop < 80;
         graphics.centeredText(this.font,
                 this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line1").getString(), this.width - 24),
-                this.width / 2, 38, 0xFFFF5555);
+                this.width / 2, compact ? 2 : 38, 0xFFFF5555);
         graphics.centeredText(this.font,
                 this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line2").getString(), this.width - 24),
-                this.width / 2, 52, 0xFFFFB0B0);
+                this.width / 2, compact ? 12 : 52, 0xFFFFB0B0);
         graphics.centeredText(this.font,
                 this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line3").getString(), this.width - 24),
-                this.width / 2, 66, 0xFFE0E0E0);
+                this.width / 2, compact ? 22 : 66, 0xFFE0E0E0);
     }
 
     private void requestReload() {
@@ -213,4 +223,12 @@ public final class SettingsScreen extends Screen {
             SettingsScreen.this.slidersDirty = true;
         }
     }
+    static int rowStep(int height) {
+        return Math.max(20, Math.min(24, (height - 96) / 8));
+    }
+
+    static int contentTop(int height) {
+        return Math.max(30, height / 2 - 108);
+    }
+
 }

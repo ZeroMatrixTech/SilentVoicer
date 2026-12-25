@@ -46,4 +46,15 @@ class WheelControllerReleaseTest {
         assertTrue(WheelController.isReleaseSuppressed(first));
         assertTrue(WheelController.consumeSuppressedRelease(first));
     }
+    @Test
+    void aNewClickClearsStaleSuppressedReleaseForTheSameScreen() throws Exception {
+        WheelController.clearInventoryOverlay(null);
+        Screen screen = dummyScreen();
+        WheelController.afterOverlayClick(screen);
+        assertTrue(WheelController.isReleaseSuppressed(screen));
+        WheelController.onInventoryClickStart(screen);
+        assertFalse(WheelController.isReleaseSuppressed(screen));
+        assertFalse(WheelController.consumeSuppressedRelease(screen));
+    }
+
 }
