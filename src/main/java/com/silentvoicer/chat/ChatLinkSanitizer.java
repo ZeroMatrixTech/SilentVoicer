@@ -25,8 +25,8 @@ public final class ChatLinkSanitizer {
         return ColorCodes.toPlainText(singleLine(value));
     }
 
-    /** Custom link labels may carry our controlled colors, but may not escape [name]. */
+    /** Custom labels keep ordinary punctuation and our controlled colors; only line breaks/control chars are unsafe. */
     public static String customName(String value) {
-        return singleLine(value).replace('[', '［').replace(']', '］');
+        return singleLine(value);
     }
 }
