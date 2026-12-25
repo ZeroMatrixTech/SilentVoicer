@@ -138,6 +138,15 @@ public final class ColorCodes {
         return true;
     }
 
+    /** Returns text with recognized formatting codes removed (no styling left behind). */
+    public static String toPlainText(String text) {
+        StringBuilder result = new StringBuilder();
+        for (Segment segment : styledSegments(text == null ? "" : text, Style.EMPTY)) {
+            result.append(segment.text());
+        }
+        return result.toString();
+    }
+
     public static MutableComponent toComponent(String text) {
         return toComponent(text, Style.EMPTY);
     }

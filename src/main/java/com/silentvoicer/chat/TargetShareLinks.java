@@ -132,7 +132,7 @@ public final class TargetShareLinks implements ChatLinkCodec {
                     maxHealth = max;
                 }
             }
-            return new Snapshot(kind, id, name, health, maxHealth);
+            return new Snapshot(kind, ChatLinkSanitizer.plainLabel(id), ChatLinkSanitizer.plainLabel(name), health, maxHealth);
         } catch (RuntimeException e) {
             return null;
         }

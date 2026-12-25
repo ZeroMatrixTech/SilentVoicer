@@ -211,7 +211,14 @@ public final class WheelScreen extends Screen {
     }
 
     private void usePhrase(Phrase phrase) {
-        String text = PhraseRenderer.render(phrase, this.variables);
+        String text;
+        try {
+            text = PhraseRenderer.render(phrase, this.variables);
+        } catch (IllegalArgumentException e) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_render_failed",
+                    String.valueOf(e.getMessage())).getString();
+            return;
+        }
         if (text.isBlank()) {
             this.errorMessage = Component.translatable("screen.silentvoicer.empty_after_variables").getString();
             return;

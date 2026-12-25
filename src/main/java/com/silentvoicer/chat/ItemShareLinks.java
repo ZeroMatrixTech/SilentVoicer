@@ -113,7 +113,7 @@ public final class ItemShareLinks implements ChatLinkCodec {
     private static Component link(ItemStack stack, Style originalStyle, boolean includeCount) {
         HoverEvent hover = new HoverEvent.ShowItem(ItemStackTemplate.fromNonEmptyStack(stack));
         MutableComponent link = Component.empty();
-        link.append(Component.literal(linkLabel(stack.getHoverName().getString()))
+        link.append(Component.literal(linkLabel(ChatLinkSanitizer.plainLabel(stack.getHoverName().getString())))
                 .withStyle(originalStyle.getColor() == null ? originalStyle.withColor(ChatFormatting.AQUA) : originalStyle)
                 .withStyle(style -> style.withHoverEvent(hover)));
         String suffix = includeCount ? countSuffix(stack.isStackable(), stack.getCount()) : "";

@@ -28,6 +28,10 @@ public final class PhraseRenderer {
             String name = TemplateRenderer.render(ColorCodes.translateAmpersand(action.name()), variables);
             String text = TemplateRenderer.render(ColorCodes.translateAmpersand(action.text()), variables);
             String hover = action.hover() == null ? null : TemplateRenderer.render(ColorCodes.translateAmpersand(action.hover()), variables);
+            String problem = CustomShareLinks.validationProblem(name, text, hover);
+            if (problem != null) {
+                throw new IllegalArgumentException(problem);
+            }
             String marker = CustomShareLinks.encode(name, text, hover);
             values.put("player.custom." + entry.getKey(), marker);
             values.put("target.custom." + entry.getKey(), marker);

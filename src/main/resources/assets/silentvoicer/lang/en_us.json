@@ -143,5 +143,6 @@
   "screen.silentvoicer.world.time": "Day %s, %s",
   "screen.silentvoicer.weather.clear": "Clear",
   "screen.silentvoicer.weather.rain": "Raining",
-  "screen.silentvoicer.weather.thunder": "Thunderstorm"
+  "screen.silentvoicer.weather.thunder": "Thunderstorm",
+  "screen.silentvoicer.phrase_render_failed": "Could not build phrase: %s"
 }

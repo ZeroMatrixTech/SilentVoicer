@@ -43,6 +43,26 @@ public final class CustomShareLinks implements ChatLinkCodec {
     public record Snapshot(String name, String text, String hover) {
     }
 
+    /** Returns a readable problem for the already-expanded fields, or null when they are encodable. */
+    public static String validationProblem(String name, String text, String hover) {
+        if (name == null || name.isBlank()) {
+            return "custom link name is empty after variable expansion";
+        }
+        if (text == null || text.isBlank()) {
+            return "custom link text is empty after variable expansion";
+        }
+        if (name.length() > MAX_NAME_LENGTH) {
+            return "custom link name after variable expansion is longer than " + MAX_NAME_LENGTH + " characters";
+        }
+        if (text.length() > MAX_TEXT_LENGTH) {
+            return "custom link text after variable expansion is longer than " + MAX_TEXT_LENGTH + " characters";
+        }
+        if (hover != null && !hover.isBlank() && hover.length() > MAX_HOVER_LENGTH) {
+            return "custom link hover after variable expansion is longer than " + MAX_HOVER_LENGTH + " characters";
+        }
+        return null;
+    }
+
     public static String encode(String name, String text, String hover) {
         if (name == null || name.isBlank() || text == null || text.isBlank()) {
             return "";
@@ -70,7 +90,7 @@ public final class CustomShareLinks implements ChatLinkCodec {
 
     private static MutableComponent link(Snapshot snapshot, Style originalStyle) {
         HoverEvent hover = new HoverEvent.ShowText(tooltip(snapshot));
-        ClickEvent click = new ClickEvent.SuggestCommand(snapshot.text());
+        ClickEvent click = new ClickEvent.SuggestCommand(ColorCodes.toPlainText(snapshot.text()));
         Style base = originalStyle.getColor() == null ? originalStyle.withColor(ChatFormatting.AQUA) : originalStyle;
         return ColorCodes.toComponent("[" + snapshot.name() + "]", base)
                 .withStyle(style -> style.withHoverEvent(hover).withClickEvent(click));
@@ -120,7 +140,8 @@ public final class CustomShareLinks implements ChatLinkCodec {
                     hover = null;
                 }
             }
-            return new Snapshot(name, text, hover);
+            return new Snapshot(ChatLinkSanitizer.customName(name), ChatLinkSanitizer.singleLine(text),
+                    hover == null ? null : ChatLinkSanitizer.singleLine(hover));
         } catch (RuntimeException e) {
             return null;
         }

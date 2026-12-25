@@ -213,7 +213,14 @@ public final class PhraseEditScreen extends Screen {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.always_target").getString();
             return;
         }
-        int previewLength = PhraseRenderer.staticPreviewLength(candidate);
+        int previewLength;
+        try {
+            previewLength = PhraseRenderer.staticPreviewLength(candidate);
+        } catch (IllegalArgumentException e) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_render_failed",
+                    String.valueOf(e.getMessage())).getString();
+            return;
+        }
         if (previewLength > SharedConstants.MAX_CHAT_LENGTH) {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.too_long",
                     previewLength, SharedConstants.MAX_CHAT_LENGTH).getString();
@@ -281,7 +288,14 @@ public final class PhraseEditScreen extends Screen {
         }
         Phrase draft = new Phrase("preview", "minecraft:paper", this.templateBox.getValue(),
                 this.category, new LinkedHashMap<>(this.customsDraft));
-        String rendered = PhraseRenderer.render(draft, this.previewVariables);
+        String rendered;
+        try {
+            rendered = PhraseRenderer.render(draft, this.previewVariables);
+        } catch (IllegalArgumentException e) {
+            graphics.centeredText(this.font, this.shorten(e.getMessage(), this.width - 24),
+                    this.width / 2, top, TEXT_ERROR);
+            return;
+        }
         int length = rendered.length();
         int headerColor = length > SharedConstants.MAX_CHAT_LENGTH ? TEXT_ERROR : TEXT_DIM;
         graphics.text(this.font, Component.translatable("screen.silentvoicer.phrase_edit.preview_title",

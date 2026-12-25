@@ -143,5 +143,6 @@
   "screen.silentvoicer.world.time": "第 %s 天 %s",
   "screen.silentvoicer.weather.clear": "晴朗",
   "screen.silentvoicer.weather.rain": "降雨",
-  "screen.silentvoicer.weather.thunder": "雷暴"
+  "screen.silentvoicer.weather.thunder": "雷暴",
+  "screen.silentvoicer.phrase_render_failed": "无法生成短语：%s"
 }

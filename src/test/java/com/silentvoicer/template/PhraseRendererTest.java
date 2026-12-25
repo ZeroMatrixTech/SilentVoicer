@@ -15,6 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -96,6 +97,17 @@ class PhraseRendererTest {
         assertEquals("\u00A7a绿 12", PhraseRenderer.render(phrase, Map.of("player.x", "12")));
         Phrase value = new Phrase("x", "minecraft:paper", "{player.x}", PhraseCategory.ALWAYS);
         assertEquals("&aX", PhraseRenderer.render(value, Map.of("player.x", "&aX")));
+    }
+
+    @Test
+    void renderedCustomFieldsThatOverflowAfterSubstitutionThrow() {
+        Phrase phrase = new Phrase("x", "minecraft:paper", "{target.custom.long}", PhraseCategory.TARGET,
+                Map.of("long", new CustomAction("A".repeat(60) + "{target.name}", "/say hi", null)));
+        assertThrows(IllegalArgumentException.class,
+                () -> PhraseRenderer.render(phrase, Map.of("target.name", "B".repeat(30))));
+        Phrase blank = new Phrase("x", "minecraft:paper", "{target.custom.blank}", PhraseCategory.TARGET,
+                Map.of("blank", new CustomAction("{target.name}", "/say hi", null)));
+        assertThrows(IllegalArgumentException.class, () -> PhraseRenderer.render(blank, Map.of("target.name", "")));
     }
 
 }

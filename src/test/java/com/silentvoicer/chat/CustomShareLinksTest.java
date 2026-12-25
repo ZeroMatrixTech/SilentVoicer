@@ -75,4 +75,27 @@ class CustomShareLinksTest {
         byte[] compressed = ItemShareLinks.deflate(json.getBytes(StandardCharsets.UTF_8));
         return CustomShareLinks.PREFIX + Base64.getUrlEncoder().withoutPadding().encodeToString(compressed) + "]";
     }
+    @Test
+    void remoteControlCharactersAndBracketNamesAreSanitized() {
+        String marker = CustomShareLinks.encode("名\n字]\n[Server]", "/help\n我", "悬停\n§c红");
+        String payload = payload(marker);
+        CustomShareLinks.Snapshot snapshot = CustomShareLinks.decode(payload);
+        assertNotNull(snapshot);
+        assertFalse(snapshot.name().contains("\n"));
+        assertFalse(snapshot.name().contains("]"));
+        assertFalse(snapshot.text().contains("\n"));
+        assertTrue(snapshot.hover().contains("§c红"), "custom colors stay available to our style parser");
+        Component rebuilt = ChatLinkRegistry.replaceMarkers(Component.literal(marker), new ChatLinkContext(null)).orElseThrow();
+        assertFalse(rebuilt.getString().contains("\n"));
+    }
+
+    @Test
+    void renderedCustomFieldProblemsAreDetectedBeforeEncoding() {
+        assertNotNull(CustomShareLinks.validationProblem(" ".repeat(1), "/help", null));
+        assertNotNull(CustomShareLinks.validationProblem("x".repeat(65), "/help", null));
+        assertNotNull(CustomShareLinks.validationProblem("ok", "x".repeat(257), null));
+        assertNotNull(CustomShareLinks.validationProblem("ok", "/help", "x".repeat(129)));
+        assertNull(CustomShareLinks.validationProblem("ok", "/help", null));
+    }
+
 }

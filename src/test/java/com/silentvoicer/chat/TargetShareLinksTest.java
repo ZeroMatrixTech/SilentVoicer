@@ -84,4 +84,12 @@ class TargetShareLinksTest {
     void invalidTargetMarkerIsUntouched() {
         assertFalse(ChatLinkRegistry.replaceMarkers(Component.literal("bad [SVT:1:AAAA]"), new ChatLinkContext(null)).isPresent());
     }
+    @Test
+    void remoteTargetLabelControlsAndSectionSignsAreSanitized() {
+        var malicious = new TargetShareLinks.Snapshot("block", "minecraft:oak_log\nbad", "橡木\n原木§c", null, null);
+        var decoded = TargetShareLinks.decode(payload(TargetShareLinks.encode(malicious)));
+        assertEquals("minecraft:oak_log bad", decoded.id());
+        assertEquals("橡木 原木", decoded.name());
+    }
+
 }
