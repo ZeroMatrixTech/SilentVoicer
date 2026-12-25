@@ -3,6 +3,7 @@ package com.silentvoicer.recipe;
 import com.silentvoicer.search.PinyinText;
 import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +81,24 @@ public final class RecipeCatalog {
         return stations.getFirst().getHoverName().getString();
     }
 
+    /** Multi-item tags use their localized tag label; single-item tags and unknown tags keep the item name(s). */
+    private static String requirementLabel(SlotDisplay slot, Set<String> ids, Set<String> names) {
+        if (slot instanceof SlotDisplay.TagSlotDisplay tagged && ids.size() > 1) {
+            var tag = tagged.tag().unwrapKey();
+            if (tag.isPresent()) {
+                String key = tagLabelKey(tag.get().location().toString());
+                if (Language.getInstance().has(key)) {
+                    return Component.translatable(key).getString();
+                }
+            }
+        }
+        return String.join("/", names);
+    }
+
+    static String tagLabelKey(String tagId) {
+        return "tag.silentvoicer.item." + tagId.replace(':', '.');
+    }
+
     /** null = this display type has no known way to read direct ingredients. */
     private static List<RecipeCandidate.Requirement> requirements(RecipeDisplay display, ContextMap context) {
         List<SlotDisplay> slots;
@@ -111,7 +130,7 @@ public final class RecipeCatalog {
                 names.add(candidate.getHoverName().getString());
                 perCraft = Math.max(perCraft, candidate.getCount());
             }
-            result.add(new RecipeCandidate.Requirement(String.join("/", names),
+            result.add(new RecipeCandidate.Requirement(requirementLabel(slot, ids, names),
                     List.copyOf(ids), perCraft));
         }
         return List.copyOf(result);

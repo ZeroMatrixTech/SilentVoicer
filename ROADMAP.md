@@ -181,6 +181,8 @@
 
 计数与防溢出：库存与需求用 `long`，中间乘法做溢出检查；数量超过上限或溢出则拒绝并提示。替代原料按候选集合合计并顺序扣减（非全局最优）；同候选集合的多个需求格合并缺失量。
 
+**2026-12-25：tag 原料本地化显示。** 配方配料若是 tag：展开后只有 1 种物品时显示该物品名；多成员时显示本地化 tag 标签（如「任意木板」）。语言键 `tag.silentvoicer.item.minecraft.<tag path>`；原版 44 个相关 tag 的中英文文案已加入语言文件（`zh_cn` / `en_us`），未知/无翻译 tag 回退到候选名 `/` 拼接。单测覆盖 44 个 tag 在两个语言文件中都有非空文案。
+
 短语分类重写（同轮）：inventory 用 `always`（通用：普通背包轮盘和 recipe 快照轮盘都显示）/ `item`（仅普通背包轮盘）/ `recipe`（仅 recipe 快照轮盘）；world 保持 `always` / `target` / `block` / `entity`。校验按分类限制变量：通用不得用 item/recipe，item 不得用 recipe，recipe 不得用 item，inventory 不接受 target 变量。旧配置加载时 inventory 的 `always` 若引用 item 变量自动迁为 `item`；world-only 分类留在 inventory 的旧条目会被校验拒绝，应删除或移至 world。
 
 测试（JUnit 74 个）：配方数量/向上取整/缺口/边界，拼音与搜索归一化，分类过滤/迁移/变量校验。实机 UI 仍待用户验证。
