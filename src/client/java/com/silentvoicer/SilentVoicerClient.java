@@ -60,7 +60,9 @@ public final class SilentVoicerClient implements ClientModInitializer {
             return;
         }
         client.player.sendSystemMessage(
-                Component.translatable("screen.silentvoicer.load_failed.chat").withStyle(ChatFormatting.RED));
+                Component.translatable(ConfigManager.hasReloadFailure()
+                        ? "screen.silentvoicer.reload_failed.chat"
+                        : "screen.silentvoicer.load_failed.chat").withStyle(ChatFormatting.RED));
         loadFailureNoticeShown = true;
     }
 

@@ -1,6 +1,8 @@
 package com.silentvoicer.config;
 
+import com.google.gson.Gson;
 import com.silentvoicer.chat.CustomShareLinks;
+import com.silentvoicer.template.PhraseRenderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -132,6 +134,9 @@ class ConfigManagerValidationTest {
                   }
                 }
                 """);
+        Field loadField = ConfigManager.class.getDeclaredField("loadFailure");
+        loadField.setAccessible(true);
+        Object oldLoad = loadField.get(null);
         Field pathField = ConfigManager.class.getDeclaredField("configPath");
         Field configField = ConfigManager.class.getDeclaredField("config");
         pathField.setAccessible(true);
@@ -149,7 +154,33 @@ class ConfigManagerValidationTest {
             pathField.set(null, invalid);
             assertThrows(IOException.class, ConfigManager::reloadFromDisk);
             assertSame(reloaded, ConfigManager.get());
+            assertTrue(ConfigManager.hasReloadFailure());
+            String repaired = Files.readString(invalid).replace("always", "target").replace("bad", "新短语");
+            for (String broken : List.of(Files.readString(invalid), "{malformed")) {
+                Files.writeString(invalid, broken);
+                assertThrows(IOException.class, ConfigManager::reloadFromDisk);
+                ConfigManager.setCancelOnDamage(true);
+                ConfigManager.setShowCategoryTooltips(false);
+                OpacityDraft draft = new OpacityDraft();
+                draft.worldBackdropOpacity = 74;
+                draft.save();
+                ConfigManager.replacePhrases(WheelContext.WORLD,
+                        List.of(new Phrase("临时", "minecraft:paper", "临时修改")));
+                assertEquals(74, ConfigManager.get().worldBackdropOpacity);
+                assertEquals("临时", ConfigManager.get().wheels.world.getFirst().displayName());
+                assertEquals(broken, Files.readString(invalid));
+            }
+            Files.writeString(invalid, repaired);
+            ConfigManager.reloadFromDisk();
+            assertFalse(ConfigManager.hasLoadFailure());
+            assertEquals(30, ConfigManager.get().worldBackdropOpacity);
+            ConfigManager.setCancelOnDamage(false);
+            SilentVoicerConfig saved = ConfigManager.readAndValidate(invalid);
+            assertFalse(saved.cancelOnDamage);
+            assertEquals("新短语", saved.wheels.world.getFirst().displayName());
+            assertTrue(saved.wheels.inventory.isEmpty());
         } finally {
+            loadField.set(null, oldLoad);
             pathField.set(null, oldPath);
             configField.set(null, oldConfig);
         }
@@ -157,21 +188,20 @@ class ConfigManagerValidationTest {
 
     @Test
     void loadFailureBlocksDiskWritesButKeepsSessionChanges() throws Exception {
-        Path file = this.write("blocked.json", "{\"sentinel\":true}");
+        Path file = this.write("blocked.json", "{malformed");
         byte[] before = Files.readAllBytes(file);
-        Field loadField = ConfigManager.class.getDeclaredField("loadFailed");
+        Field loadField = ConfigManager.class.getDeclaredField("loadFailure");
+        loadField.setAccessible(true);
+        Object oldLoad = loadField.get(null);
         Field pathField = ConfigManager.class.getDeclaredField("configPath");
         Field configField = ConfigManager.class.getDeclaredField("config");
-        loadField.setAccessible(true);
         pathField.setAccessible(true);
         configField.setAccessible(true);
-        boolean oldLoad = loadField.getBoolean(null);
         Object oldPath = pathField.get(null);
         SilentVoicerConfig oldConfig = ConfigManager.get();
         try {
-            configField.set(null, new SilentVoicerConfig());
-            pathField.set(null, file);
-            loadField.setBoolean(null, true);
+            ConfigManager.initialize(file);
+            assertFalse(ConfigManager.hasReloadFailure());
             assertTrue(ConfigManager.hasLoadFailure());
 
             ConfigManager.setCancelOnDamage(false);
@@ -186,7 +216,7 @@ class ConfigManagerValidationTest {
             ConfigManager.save();
             assertArrayEquals(before, Files.readAllBytes(file));
         } finally {
-            loadField.setBoolean(null, oldLoad);
+            loadField.set(null, oldLoad);
             pathField.set(null, oldPath);
             configField.set(null, oldConfig);
         }
@@ -474,6 +504,45 @@ class ConfigManagerValidationTest {
         IOException e = assertThrows(IOException.class,
                 () -> ConfigManager.readAndValidate(this.oneInventoryPhrase("target", "hello")));
         assertTrue(e.getMessage().contains("not valid for wheels.inventory"));
+    }
+
+    @Test
+    void recipeFieldsAreCheckedOnlyForReferencedActions() throws IOException {
+        for (String field : List.of("name", "text", "hover")) {
+            String token = "{recipe.missing}";
+            CustomAction action = new CustomAction(field.equals("name") ? token : "材料",
+                    field.equals("text") ? token : "查看", field.equals("hover") ? token : null);
+            for (WheelContext context : WheelContext.values()) {
+                for (PhraseCategory category : PhraseCategory.forWheel(context)) {
+                    SilentVoicerConfig input = new SilentVoicerConfig();
+                    Phrase phrase = new Phrase("材料", "minecraft:paper", "{player.custom.help}",
+                            category, Map.of("help", action));
+                    input.phrases(context).add(phrase);
+                    String json = new Gson().toJson(input);
+                    Path file = this.write("action.json", json);
+                    if (category == PhraseCategory.RECIPE) {
+                        Phrase valid = ConfigManager.readAndValidate(file).wheels.inventory.getFirst();
+                        String marker = PhraseRenderer.render(valid, Map.of("recipe.missing", "木板x2"));
+                        var result = CustomShareLinks.decode(marker.substring(CustomShareLinks.PREFIX.length(),
+                                marker.length() - 1));
+                        assertEquals("木板x2", switch (field) {
+                            case "name" -> result.name();
+                            case "text" -> result.text();
+                            default -> result.hover();
+                        });
+                    } else {
+                        IOException error = assertThrows(IOException.class, () -> ConfigManager.readAndValidate(file));
+                        assertTrue(error.getMessage().contains("[0].customs.help." + field), error.getMessage());
+                        assertTrue(error.getMessage().contains("wheels.inventory"));
+                        assertEquals(json, Files.readString(file));
+                    }
+                    Files.writeString(file, json.replace("{player.custom.help}", "未引用"));
+                    Phrase unused = ConfigManager.readAndValidate(file).phrases(context).getFirst();
+                    assertFalse(unused.usesRecipeVariables());
+                    assertEquals(action, unused.customs().get("help"));
+                }
+            }
+        }
     }
 
     @Test

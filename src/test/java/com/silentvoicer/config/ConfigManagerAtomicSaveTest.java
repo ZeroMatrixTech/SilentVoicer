@@ -21,7 +21,7 @@ class ConfigManagerAtomicSaveTest {
 
     private Path oldPath;
     private SilentVoicerConfig oldConfig;
-    private boolean oldLoadFailed;
+    private Object oldLoadFailure;
 
     private Field pathField() throws Exception {
         Field field = ConfigManager.class.getDeclaredField("configPath");
@@ -36,7 +36,7 @@ class ConfigManagerAtomicSaveTest {
     }
 
     private Field loadField() throws Exception {
-        Field field = ConfigManager.class.getDeclaredField("loadFailed");
+        Field field = ConfigManager.class.getDeclaredField("loadFailure");
         field.setAccessible(true);
         return field;
     }
@@ -44,13 +44,13 @@ class ConfigManagerAtomicSaveTest {
     private void captureState() throws Exception {
         this.oldPath = (Path) this.pathField().get(null);
         this.oldConfig = ConfigManager.get();
-        this.oldLoadFailed = this.loadField().getBoolean(null);
+        this.oldLoadFailure = this.loadField().get(null);
     }
 
     private void restoreState() throws Exception {
         this.pathField().set(null, this.oldPath);
         this.configField().set(null, this.oldConfig);
-        this.loadField().setBoolean(null, this.oldLoadFailed);
+        this.loadField().set(null, this.oldLoadFailure);
     }
 
     @Test
@@ -77,6 +77,41 @@ class ConfigManagerAtomicSaveTest {
     }
 
     @Test
+    void togglesSaveOnlyCommittedOpacitiesUntilTheDraftIsSaved() throws Exception {
+        this.captureState();
+        try {
+            Path target = this.tempDir.resolve("silentvoicer.json");
+            ConfigManager.initialize(target);
+            OpacityDraft draft = new OpacityDraft();
+            draft.worldBackdropOpacity = 74;
+            draft.worldSurfaceOpacity = 75;
+            draft.inventoryBackdropOpacity = 76;
+            draft.inventorySurfaceOpacity = 77;
+            ConfigManager.setCancelOnDamage(false);
+            assertEquals(30, ConfigManager.readAndValidate(target).worldBackdropOpacity);
+            ConfigManager.setShowCategoryTooltips(false);
+            ConfigManager.reloadFromDisk();
+            SilentVoicerConfig loaded = ConfigManager.get();
+            assertFalse(loaded.cancelOnDamage);
+            assertFalse(loaded.showCategoryTooltips);
+            assertEquals(30, loaded.worldBackdropOpacity);
+            assertEquals(65, loaded.worldSurfaceOpacity);
+            assertEquals(30, loaded.inventoryBackdropOpacity);
+            assertEquals(65, loaded.inventorySurfaceOpacity);
+            assertEquals(30, new OpacityDraft().worldBackdropOpacity);
+
+            draft.save();
+            loaded = ConfigManager.readAndValidate(target);
+            assertEquals(74, loaded.worldBackdropOpacity);
+            assertEquals(75, loaded.worldSurfaceOpacity);
+            assertEquals(76, loaded.inventoryBackdropOpacity);
+            assertEquals(77, loaded.inventorySurfaceOpacity);
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
     void failedReplaceKeepsExistingTargetAndRollsBackMemory() throws Exception {
         this.captureState();
         try {
@@ -94,6 +129,11 @@ class ConfigManagerAtomicSaveTest {
             assertTrue(Files.isDirectory(target));
             assertEquals("keep", Files.readString(target.resolve("keep.txt"), StandardCharsets.UTF_8));
 
+            OpacityDraft draft = new OpacityDraft();
+            draft.worldBackdropOpacity = 74;
+            assertThrows(IOException.class, draft::save);
+            assertEquals(30, ConfigManager.get().worldBackdropOpacity);
+            assertEquals(74, draft.worldBackdropOpacity);
             assertThrows(IOException.class, () -> ConfigManager.setCancelOnDamage(false));
             assertTrue(ConfigManager.get().cancelOnDamage);
             assertFalse(Files.exists(this.tempDir.resolve("target-is-directory.tmp")));

@@ -1,6 +1,7 @@
 package com.silentvoicer.ui;
 
 import com.silentvoicer.config.ConfigManager;
+import com.silentvoicer.config.OpacityDraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -13,6 +14,7 @@ import java.util.function.IntConsumer;
 
 public final class SettingsScreen extends Screen {
     private final Screen parentScreen;
+    private OpacityDraft sliders = new OpacityDraft();
     private boolean slidersDirty;
     private String statusMessage;
     private boolean statusMessageIsError;
@@ -36,16 +38,16 @@ public final class SettingsScreen extends Screen {
         int top = this.formTop;
         this.addRenderableWidget(new PercentSlider(x, top, buttonWidth, 20,
                 "screen.silentvoicer.world_backdrop_opacity",
-                ConfigManager.get().worldBackdropOpacity, ConfigManager::setWorldBackdropOpacity));
+                this.sliders.worldBackdropOpacity, value -> this.sliders.worldBackdropOpacity = value));
         this.addRenderableWidget(new PercentSlider(x, top + this.rowStep, buttonWidth, 20,
                 "screen.silentvoicer.world_surface_opacity",
-                ConfigManager.get().worldSurfaceOpacity, ConfigManager::setWorldSurfaceOpacity));
+                this.sliders.worldSurfaceOpacity, value -> this.sliders.worldSurfaceOpacity = value));
         this.addRenderableWidget(new PercentSlider(x, top + this.rowStep * 2, buttonWidth, 20,
                 "screen.silentvoicer.inventory_backdrop_opacity",
-                ConfigManager.get().inventoryBackdropOpacity, ConfigManager::setInventoryBackdropOpacity));
+                this.sliders.inventoryBackdropOpacity, value -> this.sliders.inventoryBackdropOpacity = value));
         this.addRenderableWidget(new PercentSlider(x, top + this.rowStep * 3, buttonWidth, 20,
                 "screen.silentvoicer.inventory_surface_opacity",
-                ConfigManager.get().inventorySurfaceOpacity, ConfigManager::setInventorySurfaceOpacity));
+                this.sliders.inventorySurfaceOpacity, value -> this.sliders.inventorySurfaceOpacity = value));
         this.addRenderableWidget(Button.builder(this.cancelOnDamageLabel(), button -> {
             try {
                 ConfigManager.setCancelOnDamage(!ConfigManager.get().cancelOnDamage);
@@ -116,7 +118,9 @@ public final class SettingsScreen extends Screen {
         }
         boolean compact = this.formTop < 80;
         graphics.centeredText(this.font,
-                this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line1").getString(), this.width - 24),
+                this.shorten(Component.translatable(ConfigManager.hasReloadFailure()
+                        ? "screen.silentvoicer.reload_failed.settings_line1"
+                        : "screen.silentvoicer.load_failed.settings_line1").getString(), this.width - 24),
                 this.width / 2, compact ? 2 : 38, 0xFFFF5555);
         graphics.centeredText(this.font,
                 this.shorten(Component.translatable("screen.silentvoicer.load_failed.settings_line2").getString(), this.width - 24),
@@ -145,15 +149,16 @@ public final class SettingsScreen extends Screen {
     private void reloadFromDisk() {
         try {
             ConfigManager.reloadFromDisk();
+            this.sliders = new OpacityDraft();
             this.slidersDirty = false;
             this.statusMessage = Component.translatable("screen.silentvoicer.reload_ok").getString();
             this.statusMessageIsError = false;
-            this.rebuildWidgets();
         } catch (IOException e) {
             this.statusMessage = Component.translatable("screen.silentvoicer.reload_failed",
                     String.valueOf(e.getMessage())).getString();
             this.statusMessageIsError = true;
         }
+        this.rebuildWidgets();
     }
 
     private String shorten(String text, int maxWidth) {
@@ -168,7 +173,7 @@ public final class SettingsScreen extends Screen {
             return true;
         }
         try {
-            ConfigManager.save();
+            this.sliders.save();
             this.slidersDirty = false;
             this.statusMessage = null;
             this.statusMessageIsError = false;

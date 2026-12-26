@@ -7,6 +7,7 @@ import com.silentvoicer.config.WheelContext;
 import com.silentvoicer.config.CustomAction;
 import com.silentvoicer.chat.ChatLinkContext;
 import com.silentvoicer.chat.ChatLinkRegistry;
+import com.silentvoicer.template.ChatMessage;
 import com.silentvoicer.template.ColorCodes;
 import com.silentvoicer.template.PhrasePreview;
 import com.silentvoicer.template.PhraseRenderer;
@@ -33,6 +34,8 @@ public final class PhraseEditScreen extends Screen {
     private final int index;
     private final Phrase original;
     private PhraseCategory category;
+    private String lastSample;
+    private ChatMessage sampleMessage;
     private final LinkedHashMap<String, CustomAction> customsDraft;
     private EditBox nameBox;
     private EditBox templateBox;
@@ -185,13 +188,6 @@ public final class PhraseEditScreen extends Screen {
         return values[0];
     }
 
-    private Component categoryDescription() {
-        if (this.wheelContext() == WheelContext.INVENTORY && this.category == PhraseCategory.ALWAYS) {
-            return Component.translatable("screen.silentvoicer.phrase_category.always.inventory.description");
-        }
-        return Component.translatable(this.category.descriptionKey());
-    }
-
     private void save() {
         String name = this.nameBox.getValue().trim();
         String template = this.templateBox.getValue();
@@ -214,12 +210,20 @@ public final class PhraseEditScreen extends Screen {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.always_target").getString();
             return;
         }
+        if (candidate.category() != PhraseCategory.RECIPE && candidate.usesRecipeVariables()) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.recipe").getString();
+            return;
+        }
         int previewLength;
         try {
             previewLength = PhraseRenderer.staticPreviewLength(candidate);
         } catch (IllegalArgumentException e) {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_render_failed",
                     String.valueOf(e.getMessage())).getString();
+            return;
+        }
+        if (previewLength == 0) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.empty_after_variables").getString();
             return;
         }
         if (previewLength > SharedConstants.MAX_CHAT_LENGTH) {
@@ -258,7 +262,7 @@ public final class PhraseEditScreen extends Screen {
         this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.icon", this.formTop + 84);
         this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.category", this.formTop + 126);
         graphics.text(this.font,
-                Component.translatable(this.category.descriptionKey()).getString(),
+                Component.translatable(this.category.descriptionKey(this.wheelContext())).getString(),
                 this.fieldLeft, this.formTop + 164, TEXT_DIM);
         this.drawSamplePreview(graphics);
         boolean loadFailed = ConfigManager.hasLoadFailure();
@@ -300,15 +304,23 @@ public final class PhraseEditScreen extends Screen {
                     this.width / 2, top, TEXT_ERROR);
             return;
         }
-        int length = rendered.length();
-        int headerColor = length > SharedConstants.MAX_CHAT_LENGTH ? TEXT_ERROR : TEXT_DIM;
+        // Avoid compressing the same styled sample on every frame.
+        if (!rendered.equals(this.lastSample)) {
+            this.lastSample = rendered;
+            this.sampleMessage = ChatMessage.prepare(rendered);
+        }
         graphics.text(this.font, Component.translatable("screen.silentvoicer.phrase_edit.preview_title",
-                length, SharedConstants.MAX_CHAT_LENGTH), this.fieldLeft, top, headerColor);
+                this.sampleMessage.length(), SharedConstants.MAX_CHAT_LENGTH), this.fieldLeft, top,
+                this.sampleMessage.canSend() ? TEXT_DIM : TEXT_ERROR);
         int y = top + 13;
-        if (length > SharedConstants.MAX_CHAT_LENGTH) {
-            graphics.text(this.font, this.shorten(
-                    Component.translatable("screen.silentvoicer.phrase_edit.preview_overlong_warning").getString(),
-                    this.fieldWidth), this.fieldLeft, y, TEXT_WARNING);
+        if (!this.sampleMessage.canSend()) {
+            String warning = switch (this.sampleMessage.problem()) {
+                case EMPTY -> "screen.silentvoicer.phrase_edit.preview_empty";
+                case ENCODED_TOO_LONG -> "screen.silentvoicer.phrase_edit.preview_encoded_overlong";
+                default -> "screen.silentvoicer.phrase_edit.preview_overlong_warning";
+            };
+            graphics.text(this.font, this.shorten(Component.translatable(warning).getString(), this.fieldWidth),
+                    this.fieldLeft, y, TEXT_WARNING);
             y += 10;
         }
         Component shown = Component.literal(rendered);

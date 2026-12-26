@@ -71,7 +71,10 @@ public enum PhraseCategory {
         return this.translationKey;
     }
 
-    public String descriptionKey() {
+    public String descriptionKey(WheelContext context) {
+        if (context == WheelContext.INVENTORY && this == ALWAYS) {
+            return this.translationKey + ".inventory.description";
+        }
         return this.translationKey + ".description";
     }
 }

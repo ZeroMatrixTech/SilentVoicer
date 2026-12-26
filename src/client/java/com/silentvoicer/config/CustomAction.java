@@ -6,6 +6,20 @@ public record CustomAction(String name, String text, String hover) {
         this(name, text, null);
     }
 
+    String fieldContaining(String marker) {
+        if (name != null && name.contains(marker)) {
+            return "name";
+        }
+        if (text != null && text.contains(marker)) {
+            return "text";
+        }
+        return hover != null && hover.contains(marker) ? "hover" : null;
+    }
+
+    public boolean usesRecipeVariables() {
+        return fieldContaining("{recipe.") != null;
+    }
+
     public CustomAction {
         if (hover != null && hover.isBlank()) {
             hover = null;

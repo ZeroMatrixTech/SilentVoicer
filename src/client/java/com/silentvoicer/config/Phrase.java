@@ -49,32 +49,33 @@ public record Phrase(String displayName, String icon, String template, PhraseCat
     }
 
     public boolean usesTargetVariables() {
-        return this.template != null && (this.template.contains("{target.")
-                || this.referencedCustomFieldsContain("{target."));
+        return variablePath("{target.") != null;
     }
 
     public boolean usesItemVariables() {
-        return this.template != null && (this.template.contains("{item.")
-                || this.referencedCustomFieldsContain("{item."));
+        return variablePath("{item.") != null;
     }
 
     public boolean usesRecipeVariables() {
-        return this.template != null && this.template.contains("{recipe.");
+        return recipeVariablePath() != null;
     }
 
-    /** Fields of a custom action count for context checks only when the template references it. */
-    private boolean referencedCustomFieldsContain(String marker) {
-        for (String id : this.referencedCustomIds()) {
-            CustomAction action = this.customs.get(id);
-            if (contains(action.name(), marker) || contains(action.text(), marker)
-                    || contains(action.hover(), marker)) {
-                return true;
+    String recipeVariablePath() {
+        return variablePath("{recipe.");
+    }
+
+    /** Return a config path only for the template or an action it actually references. */
+    private String variablePath(String marker) {
+        if (template != null && template.contains(marker)) {
+            return "template";
+        }
+        for (String id : referencedCustomIds()) {
+            CustomAction action = customs.get(id);
+            String field = action == null ? null : action.fieldContaining(marker);
+            if (field != null) {
+                return "customs." + id + "." + field;
             }
         }
-        return false;
-    }
-
-    private static boolean contains(String value, String marker) {
-        return value != null && value.contains(marker);
+        return null;
     }
 }

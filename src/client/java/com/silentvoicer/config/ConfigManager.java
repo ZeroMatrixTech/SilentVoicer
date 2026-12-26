@@ -52,13 +52,19 @@ public final class ConfigManager {
 
     private static SilentVoicerConfig config = new SilentVoicerConfig();
     private static Path configPath;
-    private static boolean loadFailed;
+    private enum LoadFailure { STARTUP, RELOAD }
+
+    private static LoadFailure loadFailure;
 
     private ConfigManager() {
     }
 
     public static void initialize() {
-        configPath = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+        initialize(FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME));
+    }
+
+    static void initialize(Path path) {
+        configPath = path;
         try {
             if (Files.notExists(configPath)) {
                 Files.createDirectories(configPath.getParent());
@@ -66,12 +72,12 @@ public final class ConfigManager {
                 SilentVoicerClient.LOGGER.info("Created default config at {}", configPath);
             }
             config = readAndValidate(configPath);
-            loadFailed = false;
+            loadFailure = null;
             SilentVoicerClient.LOGGER.info("Loaded config from {}", configPath);
         } catch (Exception e) {
             SilentVoicerClient.LOGGER.error("Could not load {}; using built-in defaults for this session.", configPath, e);
             config = loadBuiltInDefaults();
-            loadFailed = true;
+            loadFailure = LoadFailure.STARTUP;
         }
     }
 
@@ -83,9 +89,13 @@ public final class ConfigManager {
         return configPath;
     }
 
-    /** True when the startup config failed to load and defaults are only a session fallback. */
+    /** Keep the disk file untouched until it loads successfully again. */
     public static boolean hasLoadFailure() {
-        return loadFailed;
+        return loadFailure != null;
+    }
+
+    public static boolean hasReloadFailure() {
+        return loadFailure == LoadFailure.RELOAD;
     }
 
     public static void setCancelOnDamage(boolean value) throws IOException {
@@ -135,13 +145,16 @@ public final class ConfigManager {
         try {
             SilentVoicerConfig loaded = readAndValidate(configPath);
             config = loaded;
-            loadFailed = false;
+            loadFailure = null;
             SilentVoicerClient.LOGGER.info("Reloaded config from {}", configPath);
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            if (loadFailure != LoadFailure.STARTUP) {
+                loadFailure = LoadFailure.RELOAD;
+            }
             SilentVoicerClient.LOGGER.error("Could not reload {}; keeping current in-memory config.", configPath, e);
-            throw e;
-        } catch (RuntimeException e) {
-            SilentVoicerClient.LOGGER.error("Could not reload {}; keeping current in-memory config.", configPath, e);
+            if (e instanceof IOException io) {
+                throw io;
+            }
             throw new IOException(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), e);
         }
     }
@@ -167,7 +180,7 @@ public final class ConfigManager {
     }
 
     public static void save() throws IOException {
-        if (loadFailed) {
+        if (hasLoadFailure()) {
             SilentVoicerClient.LOGGER.warn("Skipped config save: the config failed to load; changes are session-only.");
             return;
         }
@@ -311,6 +324,12 @@ public final class ConfigManager {
                         + " target custom links are only available in wheels.world.");
             }
             PhraseCategory category = phrase.category();
+            String recipePath = phrase.recipeVariablePath();
+            if (recipePath != null && !(name.equals("wheels.inventory") && category == PhraseCategory.RECIPE)) {
+                throw new IOException(name + "[" + i + "]." + recipePath
+                        + " uses recipe variables in category '" + category.configName()
+                        + "'. Use category 'recipe' in wheels.inventory.");
+            }
             if (name.equals("wheels.world")) {
                 if (category == PhraseCategory.ITEM || category == PhraseCategory.RECIPE) {
                     throw new IOException(name + "[" + i + "].category '" + category.configName()
@@ -323,10 +342,6 @@ public final class ConfigManager {
                 if (phrase.usesItemVariables()) {
                     throw new IOException(name + "[" + i + "] uses item variables;"
                             + " item variables are only available in wheels.inventory.");
-                }
-                if (phrase.usesRecipeVariables()) {
-                    throw new IOException(name + "[" + i + "] uses recipe variables;"
-                            + " recipe variables are only available in wheels.inventory recipe phrases.");
                 }
             } else if (name.equals("wheels.inventory")) {
                 if (category == PhraseCategory.TARGET || category == PhraseCategory.BLOCK
@@ -341,13 +356,6 @@ public final class ConfigManager {
                 if (category == PhraseCategory.ALWAYS && phrase.usesItemVariables()) {
                     throw new IOException(name + "[" + i + "].category 'always' cannot use item variables;"
                             + " use 'item' for an inventory item snapshot.");
-                }
-                if (category == PhraseCategory.ALWAYS && phrase.usesRecipeVariables()) {
-                    throw new IOException(name + "[" + i + "].category 'always' cannot use recipe variables;"
-                            + " use 'recipe' for a recipe snapshot.");
-                }
-                if (category == PhraseCategory.ITEM && phrase.usesRecipeVariables()) {
-                    throw new IOException(name + "[" + i + "].category 'item' cannot use recipe variables.");
                 }
                 if (category == PhraseCategory.RECIPE && phrase.usesItemVariables()) {
                     throw new IOException(name + "[" + i + "].category 'recipe' cannot use item variables.");

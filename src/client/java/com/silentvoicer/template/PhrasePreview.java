@@ -59,8 +59,8 @@ public final class PhrasePreview {
             v.put("item.general", "");
             v.put("item.link", "");
         }
-        v.put("recipe.result.name", new ItemStack(Items.OAK_STAIRS).getHoverName().getString());
-        v.put("recipe.result.id", "minecraft:oak_stairs");
+        v.put("recipe.result.name", new ItemStack(Items.OAK_SLAB).getHoverName().getString());
+        v.put("recipe.result.id", "minecraft:oak_slab");
         v.put("recipe.result.count", "6");
         v.put("recipe.station", new ItemStack(Items.CRAFTING_TABLE).getHoverName().getString());
         v.put("recipe.wanted", "4");

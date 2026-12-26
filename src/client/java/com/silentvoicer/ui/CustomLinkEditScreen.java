@@ -141,6 +141,13 @@ public final class CustomLinkEditScreen extends Screen {
             return;
         }
         CustomAction action = new CustomAction(name, text, hoverText.isEmpty() ? null : hoverText);
+        PhraseEditScreen editor = this.parent.parent();
+        if (action.usesRecipeVariables() && editor.categoryForCustomValidation() != PhraseCategory.RECIPE
+                && (editor.templateReferencesCustomId(id)
+                || (this.originalId != null && editor.templateReferencesCustomId(this.originalId)))) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.recipe").getString();
+            return;
+        }
         LinkedHashMap<String, CustomAction> customs = this.parent.customs();
         if (this.originalId != null && !this.originalId.equals(id)) {
             LinkedHashMap<String, CustomAction> renamed = new LinkedHashMap<>();

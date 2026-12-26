@@ -1,10 +1,17 @@
 package com.silentvoicer.input;
 
+import com.google.gson.Gson;
+import com.silentvoicer.config.SilentVoicerConfig;
+import com.silentvoicer.template.PhraseRenderer;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -54,6 +61,26 @@ class WheelControllerFilterTest {
                 phrase("recipe", PhraseCategory.RECIPE),
                 phrase("target", PhraseCategory.TARGET));
         assertEquals(List.of("general", "item"), names(WheelController.filterInventoryPhrases(source, true, false)));
+    }
+
+    @Test
+    void bundledRecipePhraseIsDirectlySelectableOnlyOnRecipeWheel() throws IOException {
+        SilentVoicerConfig defaults;
+        try (var reader = new InputStreamReader(getClass().getResourceAsStream(
+                "/assets/silentvoicer/default_config.json"), StandardCharsets.UTF_8)) {
+            defaults = new Gson().fromJson(reader, SilentVoicerConfig.class);
+        }
+        var inventory = defaults.wheels.inventory;
+        var items = WheelController.filterInventoryPhrases(inventory, true, false);
+        var recipes = WheelController.filterInventoryPhrases(inventory, false, true);
+        assertEquals(8, items.size());
+        assertEquals(items, recipes.subList(1, recipes.size()));
+        Phrase report = recipes.getFirst();
+        assertEquals(PhraseCategory.RECIPE, report.category());
+        assertEquals("我要做橡木台阶x4，还差 橡木木板x2。", PhraseRenderer.render(report, Map.of(
+                "recipe.result.name", "橡木台阶", "recipe.wanted", "4", "recipe.missing", "还差 橡木木板x2")));
+        assertEquals("我要做橡木台阶x5，材料齐全。", PhraseRenderer.render(report, Map.of(
+                "recipe.result.name", "橡木台阶", "recipe.wanted", "5", "recipe.missing", "材料齐全")));
     }
 
     @Test

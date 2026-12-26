@@ -45,7 +45,9 @@ public final class PhraseRenderer {
 
     /** Preview length with ordinary variable placeholders left unexpanded (send still checks the final text). */
     public static int staticPreviewLength(Phrase phrase) {
-        return render(phrase, Map.of()).length();
+        String rendered = render(phrase, Map.of());
+        // A placeholder's literal spelling is not a sample value to compress.
+        return phrase.template().contains("{") ? rendered.length() : ChatMessage.prepare(rendered).length();
     }
 
     public static boolean exceedsStaticLimit(Phrase phrase) {

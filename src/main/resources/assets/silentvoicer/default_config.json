@@ -59,6 +59,12 @@
     ],
     "inventory": [
       {
+        "displayName": "材料缺口",
+        "icon": "minecraft:crafting_table",
+        "template": "我要做{recipe.result.name}x{recipe.wanted}，{recipe.missing}。",
+        "category": "recipe"
+      },
+      {
         "displayName": "我有这个",
         "icon": "minecraft:chest",
         "template": "我有这个。",
