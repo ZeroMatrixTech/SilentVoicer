@@ -1,4 +1,12 @@
 {
+  "screen.silentvoicer.companion.invalid": "[Silent Voicer] Phrase contains control characters. Nothing sent.",
+  "screen.silentvoicer.companion.denied": "[Silent Voicer] Chat is restricted or the server denied this request. Nothing sent.",
+  "screen.silentvoicer.companion.incompatible": "[Silent Voicer] Incompatible companion protocol. Wheel sending disabled.",
+  "screen.silentvoicer.companion.unavailable": "[Silent Voicer] Companion unavailable. Nothing sent. Please reconnect.",
+  "screen.silentvoicer.companion.busy": "[Silent Voicer] Waiting for the server. This selection was not sent.",
+  "screen.silentvoicer.companion.cooldown": "[Silent Voicer] Phrase cooldown active. Nothing sent.",
+  "screen.silentvoicer.companion.limit": "[Silent Voicer] Phrase limit per minute reached. Nothing sent.",
+  "screen.silentvoicer.companion.timeout": "[Silent Voicer] Server response timed out. Nothing sent.",
   "key.category.silentvoicer.controls": "Silent Voicer",
   "key.silentvoicer.open_wheel": "Open wheel (hold + click)",
   "key.silentvoicer.open_settings": "Open Silent Voicer settings",
