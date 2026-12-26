@@ -82,7 +82,7 @@ class PermitLimitsTest {
         var chats = new ArrayList<String>();
         var notices = new ArrayList<String>();
         var session = new WheelSession(() -> 0L, () -> true, packets::add, chats::add, notices::add);
-        session.advertise("0.1.0");
+        session.advertise("0.1.0", true);
         session.select("pending");
         session.acknowledge(service.hello(connection, (Hello) packets.removeFirst()));
         session.select("later");

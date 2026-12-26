@@ -33,8 +33,8 @@ final class WheelSession {
         this.notice = notice;
     }
 
-    void advertise(String modVersion) {
-        if (state == State.VANILLA) {
+    void advertise(String modVersion, boolean interactive) {
+        if (interactive && state == State.VANILLA) {
             state = State.HELLO;
             deadline = clock.getAsLong() + 1000;
             sendPacket.accept(new Hello(VERSION, modVersion));

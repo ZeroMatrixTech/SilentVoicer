@@ -61,7 +61,8 @@ public final class CompanionClient {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             // Fabric sends the initial channel registration after JOIN listeners return.
             if (session != null && client.getConnection() == connection && client.player != null) {
-                checkChannels();
+                // Terrain loading can stall packet handling for seconds. Start the deadline in game.
+                checkChannels(client.gui.screen() == null && client.gui.overlay() == null);
                 session.tick();
             }
         });
@@ -75,9 +76,9 @@ public final class CompanionClient {
         });
     }
 
-    private static void checkChannels() {
+    private static void checkChannels(boolean interactive) {
         if (ClientPlayNetworking.canSend(Hello.TYPE) && ClientPlayNetworking.canSend(Request.TYPE)) {
-            session.advertise(MOD_VERSION);
+            session.advertise(MOD_VERSION, interactive);
         } else {
             session.channelLost();
         }
@@ -89,7 +90,8 @@ public final class CompanionClient {
         if (session == null || connection != client.getConnection()) {
             return ignored -> notice(client, "unavailable");
         }
-        checkChannels();
+        // An explicit wheel open (including inventory) must check before returning a sender.
+        checkChannels(true);
         return session::select;
     }
 

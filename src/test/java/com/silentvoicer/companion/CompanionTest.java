@@ -41,8 +41,8 @@ class CompanionTest {
     }
 
     private void connect() {
-        client.advertise("0.1.0");
-        client.advertise("0.1.0");
+        client.advertise("0.1.0", true);
+        client.advertise("0.1.0", true);
         assertEquals(1, packets.size());
         var hello = transfer(Hello.CODEC, (Hello) packets.removeFirst());
         client.acknowledge(transfer(Ack.CODEC, server.hello(connection, hello)));
@@ -215,7 +215,7 @@ class CompanionTest {
 
     @Test
     void selectionDuringHandshakeStillRequiresOnePermit() throws Exception {
-        client.advertise("0.1.0");
+        client.advertise("0.1.0", true);
         WheelClicks.select("A", client::select);
         assertEquals(1, packets.size());
         var ack = server.hello(connection, (Hello) packets.removeFirst());
@@ -242,8 +242,22 @@ class CompanionTest {
     }
 
     @Test
+    void terrainLoadDoesNotConsumeTheHandshakeDeadline() {
+        client.advertise("0.1.0", false);
+        now = 4000;
+        client.tick();
+        assertTrue(packets.isEmpty());
+        assertTrue(notices.isEmpty());
+        connect();
+        client.select("hello");
+        assertTrue(chat.isEmpty());
+        client.reply(decide(true));
+        assertEquals(List.of("hello"), chat);
+    }
+
+    @Test
     void handshakeTimeoutBlocksLateAckAndSelection() {
-        client.advertise("0.1.0");
+        client.advertise("0.1.0", true);
         client.select("pending");
         now = 1000;
         client.acknowledge(new Ack(VERSION, 1000, 10));
@@ -255,7 +269,7 @@ class CompanionTest {
 
     @Test
     void protocolMismatchCannotGrantOrResend() {
-        client.advertise("0.1.0");
+        client.advertise("0.1.0", true);
         client.acknowledge(server.hello(connection, new Hello(2, "future")));
         client.select("A");
         assertEquals(Decision.INVALID, server.request(connection, player, true, new Request(1), now).decision());
