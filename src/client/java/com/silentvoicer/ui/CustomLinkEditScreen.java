@@ -7,6 +7,7 @@ import com.silentvoicer.config.WheelContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -23,6 +24,7 @@ public final class CustomLinkEditScreen extends Screen {
 
     private final CustomLinkListScreen parent;
     private final String originalId;
+    private final Draft initial;
     private EditBox idBox;
     private EditBox nameBox;
     private EditBox textBox;
@@ -38,6 +40,23 @@ public final class CustomLinkEditScreen extends Screen {
                 : "screen.silentvoicer.custom_link_edit.title_edit"));
         this.parent = parent;
         this.originalId = originalId;
+        this.initial = Draft.initial(originalId == null ? parent.suggestNewId() : originalId,
+                originalId == null ? null : parent.customs().get(originalId));
+    }
+
+    // Compare the raw form, including invalid input and whitespace. Only Save normalizes fields.
+    record Draft(String id, String name, String text, String hover) {
+        static Draft initial(String id, CustomAction action) {
+            if (action == null) {
+                return new Draft(id, "", "", "");
+            }
+            return new Draft(id, action.name(), action.text(), action.hover() == null ? "" : action.hover());
+        }
+    }
+
+    private Draft draft() {
+        return this.idBox == null ? this.initial : new Draft(this.idBox.getValue(), this.nameBox.getValue(),
+                this.textBox.getValue(), this.hoverBox.getValue());
     }
 
     @Override
@@ -46,30 +65,24 @@ public final class CustomLinkEditScreen extends Screen {
         this.fieldWidth = Math.min(420, this.width - 40);
         this.fieldLeft = (this.width - this.fieldWidth) / 2;
         this.formTop = Math.max(2, Math.min(this.height / 2 - 110, this.height - 244));
-        CustomAction original = this.originalId == null ? null : this.parent.customs().get(this.originalId);
-        String idValue = this.idBox != null ? this.idBox.getValue()
-                : (this.originalId != null ? this.originalId : this.parent.suggestNewId());
-        String nameValue = this.nameBox != null ? this.nameBox.getValue() : (original != null ? original.name() : "");
-        String textValue = this.textBox != null ? this.textBox.getValue() : (original != null ? original.text() : "");
-        String hoverValue = this.hoverBox != null ? this.hoverBox.getValue()
-                : (original != null && original.hover() != null ? original.hover() : "");
+        Draft draft = this.draft();
 
         this.idBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 12,
                 this.fieldWidth, 20, Component.translatable("screen.silentvoicer.custom_link_edit.id")));
         this.idBox.setMaxLength(32);
-        this.idBox.setValue(idValue);
+        this.idBox.setValue(draft.id());
         this.nameBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 54,
                 this.fieldWidth, 20, Component.translatable("screen.silentvoicer.custom_link_edit.name")));
         this.nameBox.setMaxLength(CustomShareLinks.MAX_NAME_LENGTH);
-        this.nameBox.setValue(nameValue);
+        this.nameBox.setValue(draft.name());
         this.textBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 96,
                 this.fieldWidth, 20, Component.translatable("screen.silentvoicer.custom_link_edit.text")));
         this.textBox.setMaxLength(CustomShareLinks.MAX_TEXT_LENGTH);
-        this.textBox.setValue(textValue);
+        this.textBox.setValue(draft.text());
         this.hoverBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 138,
                 this.fieldWidth, 20, Component.translatable("screen.silentvoicer.custom_link_edit.hover")));
         this.hoverBox.setMaxLength(CustomShareLinks.MAX_HOVER_LENGTH);
-        this.hoverBox.setValue(hoverValue);
+        this.hoverBox.setValue(draft.hover());
 
         int buttonWidth = 120;
         int gap = 8;
@@ -87,7 +100,8 @@ public final class CustomLinkEditScreen extends Screen {
     }
 
     private void save() {
-        String id = this.idBox.getValue().trim();
+        Draft draft = this.draft();
+        String id = draft.id().trim();
         if (id.isEmpty()) {
             this.errorMessage = Component.translatable("screen.silentvoicer.custom_link_edit.error.id_empty").getString();
             return;
@@ -101,9 +115,9 @@ public final class CustomLinkEditScreen extends Screen {
             this.errorMessage = Component.translatable("screen.silentvoicer.custom_link_edit.error.id_duplicate").getString();
             return;
         }
-        String name = this.nameBox.getValue().trim();
-        String text = this.textBox.getValue();
-        String hoverText = this.hoverBox.getValue().trim();
+        String name = draft.name().trim();
+        String text = draft.text();
+        String hoverText = draft.hover().trim();
         if (name.isEmpty()) {
             this.errorMessage = Component.translatable("screen.silentvoicer.custom_link_edit.error.name").getString();
             return;
@@ -183,7 +197,16 @@ public final class CustomLinkEditScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.parent);
+        if (this.draft().equals(this.initial)) {
+            this.minecraft.gui.setScreen(this.parent);
+            return;
+        }
+        this.minecraft.gui.setScreen(new ConfirmScreen(discard ->
+                this.minecraft.gui.setScreen(discard ? this.parent : this),
+                Component.translatable("screen.silentvoicer.phrase_edit.discard_title"),
+                Component.translatable("screen.silentvoicer.custom_link_edit.discard_message"),
+                Component.translatable("screen.silentvoicer.phrase_edit.discard"),
+                Component.translatable("screen.silentvoicer.phrase_edit.continue")));
     }
 
     @Override
