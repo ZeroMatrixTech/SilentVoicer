@@ -7,6 +7,7 @@ public final class SilentVoicerConfig {
     public int schemaVersion = 1;
     public boolean cancelOnDamage = true;
     public boolean showCategoryTooltips = true;
+    public boolean showJoinHint = true;
     public int worldBackdropOpacity = 30;
     public int inventoryBackdropOpacity = 30;
     public int worldSurfaceOpacity = 65;

@@ -21,7 +21,8 @@ public final class CompanionClient {
     private static PacketSender peer;
     private static WheelSession session;
     private static final String MOD_VERSION = FabricLoader.getInstance().getModContainer("silentvoicer")
-            .orElseThrow().getMetadata().getVersion().getFriendlyString();
+            .map(container -> container.getMetadata().getVersion().getFriendlyString())
+            .orElse("dev");
 
     private CompanionClient() {
     }
@@ -74,6 +75,12 @@ public final class CompanionClient {
                 peer = null;
             }
         });
+    }
+
+    /** True only after this connection's server handed us its forced-preset policy. */
+    public static boolean isForcedPresets() {
+        Minecraft client = Minecraft.getInstance();
+        return session != null && connection == client.getConnection() && session.isForcedPresets();
     }
 
     private static void checkChannels(boolean interactive) {

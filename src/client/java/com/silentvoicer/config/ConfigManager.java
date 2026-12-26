@@ -130,6 +130,17 @@ public final class ConfigManager {
         }
     }
 
+    public static void setShowJoinHint(boolean value) throws IOException {
+        boolean previous = config.showJoinHint;
+        config.showJoinHint = value;
+        try {
+            save();
+        } catch (IOException e) {
+            config.showJoinHint = previous;
+            throw e;
+        }
+    }
+
     public static void setWorldBackdropOpacity(int value) {
         config.worldBackdropOpacity = clampOpacity(value);
     }

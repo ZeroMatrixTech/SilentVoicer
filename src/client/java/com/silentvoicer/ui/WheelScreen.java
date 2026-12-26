@@ -193,6 +193,22 @@ public final class WheelScreen extends Screen {
                 || (ConfigManager.get().cancelOnDamage && player.getHealth() < this.initialHealth);
     }
 
+    /** Server-forced mode applies only inside this mod's wheel, never to ordinary chat. */
+    private boolean forcedMode() {
+        return CompanionClient.isForcedPresets();
+    }
+
+    private void syncForcedUi() {
+        if (this.serverMenu.open || !this.forcedMode()) {
+            return;
+        }
+        this.serverMenu.open = true;
+        this.showingAll = false;
+        this.focus = null;
+        this.errorMessage = null;
+        this.scrollOffset = 0;
+    }
+
     @Override
     public void onClose() {
         this.closeToParent();
@@ -209,6 +225,10 @@ public final class WheelScreen extends Screen {
     private void back() {
         this.focus = null;
         if (this.serverMenu.open) {
+            if (this.forcedMode() && this.serverMenu.selection == null) {
+                this.closeToParent();
+                return;
+            }
             this.serverMenu.back();
         } else if (this.showingAll) {
             this.showingAll = false;
@@ -224,6 +244,7 @@ public final class WheelScreen extends Screen {
         if (this.submitted) {
             return true;
         }
+        this.syncForcedUi();
         if (event.isEscape()) {
             this.back();
             return true;
@@ -266,6 +287,7 @@ public final class WheelScreen extends Screen {
     }
 
     private List<Focus> controls() {
+        this.syncForcedUi();
         List<Focus> result = new ArrayList<>();
         if (this.serverMenu.open) {
             this.serverMenu.addControls(result);
@@ -318,6 +340,7 @@ public final class WheelScreen extends Screen {
         if (this.submitted || event.button() != 1) {
             return true;
         }
+        this.syncForcedUi();
         this.focus = null;
         this.errorMessage = null;
         if (this.showingAll) {
@@ -377,6 +400,10 @@ public final class WheelScreen extends Screen {
     }
 
     private void usePhrase(Phrase phrase) {
+        if (this.forcedMode()) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.presets.forced_only").getString();
+            return;
+        }
         String text;
         try {
             text = PhraseRenderer.render(phrase, this.variables);
@@ -389,6 +416,10 @@ public final class WheelScreen extends Screen {
     }
 
     private void submit(String text, ServerPhrases.Snapshot source) {
+        if (this.forcedMode() && source == null) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.presets.forced_only").getString();
+            return;
+        }
         if (text.chars().anyMatch(Character::isISOControl)) {
             this.errorMessage = Component.translatable("screen.silentvoicer.companion.invalid").getString();
             return;
@@ -437,6 +468,7 @@ public final class WheelScreen extends Screen {
     }
 
     private void drawOverlayContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        this.syncForcedUi();
         if (this.pointerX != Integer.MIN_VALUE && (this.pointerX != mouseX || this.pointerY != mouseY)) {
             this.focus = null;
         }
@@ -1049,7 +1081,7 @@ public final class WheelScreen extends Screen {
                 return this.open;
             }
             if (this.action(-60, 100).contains(x, y)) {
-                this.back();
+                WheelScreen.this.back();
                 return true;
             }
             if (!this.snapshot.isCurrent()) {
@@ -1112,6 +1144,10 @@ public final class WheelScreen extends Screen {
             graphics.centeredText(font, this.title(), width / 2, 14, ACCENT);
             graphics.centeredText(font, Component.translatable(context.translationKey()).getString()
                     + "   " + (this.page + 1) + " / " + (this.lastPage() + 1), width / 2, 32, TEXT_DIM);
+            if (this.options.isEmpty()) {
+                graphics.centeredText(font, Component.translatable("screen.silentvoicer.presets.forced_empty").getString(),
+                        width / 2, height / 2, TEXT_DIM);
+            }
             if (this.page > 0) {
                 this.button(graphics, mouseX, mouseY, this.action(26, 60),
                         Component.translatable("screen.silentvoicer.picker.previous").getString());

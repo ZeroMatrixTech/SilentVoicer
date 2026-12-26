@@ -23,6 +23,7 @@ final class WheelSession {
     private long sequence;
     private long presetRevision = -1;
     private String pending;
+    private boolean forcedPresets;
 
     WheelSession(LongSupplier clock, BooleanSupplier canChat, Consumer<CustomPacketPayload> sendPacket,
                  Consumer<String> sendChat, Consumer<String> notice) {
@@ -51,13 +52,19 @@ final class WheelSession {
         if (state != State.HELLO) {
             return;
         }
-        if (ack.version() != VERSION || ack.cooldownMs() <= 0 || ack.perMinute() <= 0) {
+        if (ack.version() != VERSION || ack.cooldownMs() < 0 || ack.perMinute() < 0) {
             block("incompatible");
             return;
         }
+        this.forcedPresets = ack.forcedPresets();
         state = State.READY;
         if (pending != null) {
-            requestPermit();
+            if (this.forcedPresets && !ServerPhrases.contains(pending)) {
+                pending = null;
+                notice.accept("preset_required");
+            } else {
+                requestPermit();
+            }
         }
     }
 
@@ -86,6 +93,8 @@ final class WheelSession {
             sendChat.accept(text);
         } else if (state == State.BLOCKED || state == State.ADVERTISED) {
             notice.accept("unavailable");
+        } else if (this.forcedPresets && !ServerPhrases.contains(text)) {
+            notice.accept("preset_required");
         } else if (pending != null) {
             notice.accept("busy");
         } else {
@@ -136,6 +145,10 @@ final class WheelSession {
             pending = null;
             notice.accept("timeout");
         }
+    }
+
+    boolean isForcedPresets() {
+        return this.state == State.READY && this.forcedPresets;
     }
 
     void channelLost() {

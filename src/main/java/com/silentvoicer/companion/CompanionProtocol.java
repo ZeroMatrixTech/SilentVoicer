@@ -10,7 +10,7 @@ import net.minecraft.resources.Identifier;
 
 /** v1 authorizes wheel selections. Only the optional server-to-client preset list carries static phrases. */
 public final class CompanionProtocol implements ModInitializer {
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     public static final int COOLDOWN_MS = 1000;
     public static final int PER_MINUTE = 10;
 
@@ -22,11 +22,14 @@ public final class CompanionProtocol implements ModInitializer {
         @Override public Type<Hello> type() { return TYPE; }
     }
 
-    public record Ack(int version, int cooldownMs, int perMinute) implements CustomPacketPayload {
+    public record Ack(int version, int cooldownMs, int perMinute, boolean forcedPresets) implements CustomPacketPayload {
         public static final Type<Ack> TYPE = new Type<>(id("ack"));
         static final StreamCodec<ByteBuf, Ack> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Ack::version, ByteBufCodecs.VAR_INT, Ack::cooldownMs,
-                ByteBufCodecs.VAR_INT, Ack::perMinute, Ack::new);
+                ByteBufCodecs.VAR_INT, Ack::perMinute, ByteBufCodecs.BOOL, Ack::forcedPresets, Ack::new);
+
+        public boolean cooldownEnabled() { return this.cooldownMs > 0; }
+        public boolean perMinuteEnabled() { return this.perMinute > 0; }
 
         @Override public Type<Ack> type() { return TYPE; }
     }
@@ -68,7 +71,7 @@ public final class CompanionProtocol implements ModInitializer {
     }
 
     private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath("silentvoicer", "v1/" + path);
+        return Identifier.fromNamespaceAndPath("silentvoicer", "v2/" + path);
     }
 
     @Override

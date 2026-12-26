@@ -8,6 +8,7 @@ import com.silentvoicer.input.WheelController;
 import com.silentvoicer.ui.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -36,6 +37,11 @@ public final class SilentVoicerClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientLifecycleEvents.CLIENT_STARTED.register(client ->
                 ConfigManager.initialize(client.options.languageCode));
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> client.execute(() -> {
+            if (client.player != null && ConfigManager.get().showJoinHint) {
+                client.player.sendSystemMessage(Component.translatable("screen.silentvoicer.join_hint"));
+            }
+        }));
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "controls"));

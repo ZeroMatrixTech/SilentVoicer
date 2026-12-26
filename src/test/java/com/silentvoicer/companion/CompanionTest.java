@@ -298,7 +298,7 @@ class CompanionTest {
         now = 4800;
         client.select("pending");
         now = 5000;
-        client.acknowledge(new Ack(VERSION, 1000, 10));
+        client.acknowledge(new Ack(VERSION, 1000, 10, false));
         assertEquals(List.of("unavailable"), notices);
         assertEquals(1, packets.size());
         assertTrue(chat.isEmpty());
@@ -309,7 +309,7 @@ class CompanionTest {
         client.advertise("0.1.0", true);
         client.select("pending");
         now = 1000;
-        client.acknowledge(new Ack(VERSION, 1000, 10));
+        client.acknowledge(new Ack(VERSION, 1000, 10, false));
         client.select("A");
         assertTrue(chat.isEmpty());
         assertEquals(1, packets.size());
@@ -319,7 +319,7 @@ class CompanionTest {
     @Test
     void protocolMismatchCannotGrantOrResend() {
         client.advertise("0.1.0", true);
-        client.acknowledge(server.hello(connection, new Hello(2, "future")));
+        client.acknowledge(server.hello(connection, new Hello(VERSION + 1, "future")));
         client.select("A");
         assertEquals(Decision.INVALID, server.request(connection, player, true, new Request(1), now).decision());
         assertTrue(chat.isEmpty());

@@ -295,5 +295,11 @@
   "screen.silentvoicer.guide.item": "Inventory · Item   I have {item.name} × {item.count}.",
   "screen.silentvoicer.guide.recipe": "Inventory · Recipe   I need {recipe.result.name} × {recipe.wanted}. {recipe.missing}.",
   "screen.silentvoicer.guide.links": "Use {item.general} or {target.general} for hover details. Players without the mod see encoded text.",
-  "screen.silentvoicer.wheel.keys": "Tab/arrows · Enter/Space · PgUp/Dn · Esc"
+  "screen.silentvoicer.wheel.keys": "Tab/arrows · Enter/Space · PgUp/Dn · Esc",
+  "screen.silentvoicer.companion.preset_required": "[Silent Voicer] This server requires its preset phrases. Nothing sent.",
+  "screen.silentvoicer.presets.forced_only": "This server requires its preset phrases. Local phrases cannot be sent.",
+  "screen.silentvoicer.presets.forced_empty": "This server requires preset phrases, but none are available.",
+  "screen.silentvoicer.show_join_hint": "K hint on world join",
+  "screen.silentvoicer.join_hint": "Press K to open Silent Voicer settings and phrase manager. You can turn this hint off in settings.",
+  "screen.silentvoicer.guide.github": "GitHub guide"
 }

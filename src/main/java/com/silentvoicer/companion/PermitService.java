@@ -15,13 +15,13 @@ import static com.silentvoicer.companion.PermitLimits.WINDOW_MS;
 
 /** Server-thread state. Handshakes belong to connections, recent grants to players. */
 final class PermitService {
-    private static final Ack REJECTED = new Ack(0, 0, 0);
+    private static final Ack REJECTED = new Ack(0, 0, 0, false);
     private final Ack policy;
     private final Map<Object, Long> sequences = new IdentityHashMap<>();
     private final Map<UUID, ArrayDeque<Long>> grants = new HashMap<>();
 
     PermitService() {
-        this(new Ack(VERSION, COOLDOWN_MS, PER_MINUTE));
+        this(PermitLimits.DEFAULT.ack());
     }
 
     private PermitService(Ack policy) {
@@ -31,12 +31,13 @@ final class PermitService {
     static PermitService fromConfig(Path path) {
         try {
             PermitLimits limits = PermitLimits.read(path);
-            return new PermitService(new Ack(VERSION, limits.cooldownMs(), limits.perMinute()));
+            return new PermitService(limits.ack());
         } catch (IOException | IllegalArgumentException | IllegalStateException | SecurityException e) {
             // Parser exceptions may contain arbitrary file content. Log only the file and expected policy.
             LoggerFactory.getLogger("silentvoicer").error(
                     "Cannot load {} ({}). Wheel permits disabled. Expected a JSON object with optional integer "
-                            + "cooldownMs ({}–{}) and perMinute (1–{}). Fix the file and restart the server.",
+                            + "cooldownMs ({}–{}) and perMinute (1–{}), plus boolean cooldownEnabled, "
+                            + "perMinuteEnabled and forcePresets. Fix the file and restart the server.",
                     path, e.getClass().getSimpleName(), COOLDOWN_MS, WINDOW_MS, PER_MINUTE);
             return new PermitService(REJECTED);
         }
@@ -65,13 +66,15 @@ final class PermitService {
         while (!times.isEmpty() && nowMs - times.getFirst() >= WINDOW_MS) {
             times.removeFirst();
         }
-        if (!times.isEmpty() && nowMs - times.getLast() < policy.cooldownMs()) {
+        if (policy.cooldownEnabled() && !times.isEmpty() && nowMs - times.getLast() < policy.cooldownMs()) {
             return new Reply(id, Decision.COOLDOWN);
         }
-        if (times.size() >= policy.perMinute()) {
+        if (policy.perMinuteEnabled() && times.size() >= policy.perMinute()) {
             return new Reply(id, Decision.LIMIT);
         }
-        times.addLast(nowMs);
+        if (policy.cooldownEnabled() || policy.perMinuteEnabled()) {
+            times.addLast(nowMs);
+        }
         return new Reply(id, Decision.ALLOW);
     }
 
@@ -84,6 +87,6 @@ final class PermitService {
     }
 
     void expire(long nowMs) {
-        grants.values().removeIf(times -> nowMs - times.getLast() >= WINDOW_MS);
+        grants.values().removeIf(times -> times.isEmpty() || nowMs - times.getLast() >= WINDOW_MS);
     }
 }

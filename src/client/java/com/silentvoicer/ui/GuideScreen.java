@@ -4,17 +4,20 @@ import com.silentvoicer.SilentVoicerClient;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
 /** A player-opened reference. Going back keeps the settings screen and its pending sliders. */
 final class GuideScreen extends Screen {
     private static final String PREFIX = "screen.silentvoicer.guide.";
+    private static final URI GITHUB_GUIDE = URI.create("https://github.com/Ankarnassia/SilentVoicer/blob/main/README.md");
     private final Screen parent;
     private final List<List<FormattedCharSequence>> paragraphs = new ArrayList<>();
     private enum Page {
@@ -73,13 +76,18 @@ final class GuideScreen extends Screen {
             case EXAMPLES -> this.jade || SilentVoicerClient.jeiRecipeKey != null ? Page.MODS : Page.CONTROLS;
             case MODS -> Page.CONTROLS;
         };
+        int gap = 4;
+        int buttonWidth = Math.max(1, Math.min(120, (this.width - 24 - gap * 2) / 3));
+        int startX = (this.width - (buttonWidth * 3 + gap * 2)) / 2;
         this.addRenderableWidget(Button.builder(Component.translatable(PREFIX + next.key),
                 button -> {
                     this.page = next;
                     this.rebuildWidgets();
-                }).bounds(this.width / 2 - 122, y, 120, 20).build());
+                }).bounds(startX, y, buttonWidth, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable(PREFIX + "github"),
+                ConfirmLinkScreen.confirmLink(this, GITHUB_GUIDE)).bounds(startX + buttonWidth + gap, y, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> this.onClose())
-                .bounds(this.width / 2 + 2, y, 120, 20).build());
+                .bounds(startX + (buttonWidth + gap) * 2, y, buttonWidth, 20).build());
     }
 
     private void addBinding(int width, String key, KeyMapping mapping) {

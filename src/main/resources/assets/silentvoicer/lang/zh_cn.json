@@ -295,5 +295,11 @@
   "screen.silentvoicer.guide.item": "背包 · 物品　我还有 {item.name} × {item.count}。",
   "screen.silentvoicer.guide.recipe": "背包 · 配方　我要做 {recipe.result.name} × {recipe.wanted}，{recipe.missing}。",
   "screen.silentvoicer.guide.links": "{item.general} 和 {target.general} 可生成悬停链接。未装模组的玩家会看到编码文本。",
-  "screen.silentvoicer.wheel.keys": "Tab/方向键选择 · 回车/空格确认 · PgUp/Dn 翻页 · Esc 返回"
+  "screen.silentvoicer.wheel.keys": "Tab/方向键选择 · 回车/空格确认 · PgUp/Dn 翻页 · Esc 返回",
+  "screen.silentvoicer.companion.preset_required": "[Silent Voicer] 此服务器要求使用服务器预设短语，本地短语未发送。",
+  "screen.silentvoicer.presets.forced_only": "此服务器要求使用服务器预设，不能发送本地短语。",
+  "screen.silentvoicer.presets.forced_empty": "此服务器要求使用服务器预设，但当前没有可用预设。",
+  "screen.silentvoicer.show_join_hint": "进入世界时提示按 K",
+  "screen.silentvoicer.join_hint": "按 K 打开 Silent Voicer 设置与短语管理。可在设置中关闭此提示。",
+  "screen.silentvoicer.guide.github": "GitHub 使用说明"
 }

@@ -32,18 +32,18 @@ class PermitLimitsTest {
     @Test
     void absentFileAndUnspecifiedFieldsKeepDefaultsWithoutWriting() throws IOException {
         Path path = temp.resolve("missing.json");
-        assertEquals(new Ack(VERSION, 1000, 10), PermitService.fromConfig(path).hello(connection, HELLO));
+        assertEquals(new Ack(VERSION, 1000, 10, false), PermitService.fromConfig(path).hello(connection, HELLO));
         assertTrue(Files.notExists(path));
-        assertEquals(new Ack(VERSION, 1000, 10), load("{}").hello(connection, HELLO));
-        assertEquals(new Ack(VERSION, 60000, 10), load("{\"cooldownMs\":60000}").hello(connection, HELLO));
-        assertEquals(new Ack(VERSION, 1000, 1), load("{\"perMinute\":1}").hello(connection, HELLO));
+        assertEquals(new Ack(VERSION, 1000, 10, false), load("{}").hello(connection, HELLO));
+        assertEquals(new Ack(VERSION, 60000, 10, false), load("{\"cooldownMs\":60000}").hello(connection, HELLO));
+        assertEquals(new Ack(VERSION, 1000, 1, false), load("{\"perMinute\":1}").hello(connection, HELLO));
     }
 
     @Test
     void stricterPolicySurvivesReconnectAndExpiresOnRollingBoundaries() throws IOException {
         var service = load("{\"cooldownMs\":2500,\"perMinute\":2}");
         assertFalse(service.hasHandshake(connection));
-        assertEquals(new Ack(VERSION, 2500, 2), service.hello(connection, HELLO));
+        assertEquals(new Ack(VERSION, 2500, 2, false), service.hello(connection, HELLO));
         assertTrue(service.hasHandshake(connection));
         assertEquals(Decision.ALLOW, service.request(connection, player, true, new Request(1), 0).decision());
         service.disconnect(connection);
@@ -67,9 +67,13 @@ class PermitLimitsTest {
                 "{\"perMinute\":2,\"perMinute\":3}", "{\"cooldownMs\":999}", "{\"cooldownMs\":60001}",
                 "{\"perMinute\":11}", "{\"perMinute\":0}", "{\"perMinute\":1.5}", "{\"perMinute\":1e0}",
                 "{\"perMinute\":true}", "{\"perMinute\":null}", "{\"perMinute\":\"2\"}",
+                "{\"cooldownEnabled\":1}", "{\"perMinuteEnabled\":\"false\"}",
+                "{\"forcePresets\":1}", "{\"forcePresets\":\"true\"}",
+                "{\"cooldownEnabled\":true,\"cooldownEnabled\":false}",
+                "{\"forcePresets\":true,\"forcePresets\":false}",
                 "{\"perMinute\":4294967297}", "{\"perMinute\":1,}")) {
             PermitService service = load(invalid);
-            assertEquals(new Ack(0, 0, 0), service.hello(connection, HELLO), invalid);
+            assertEquals(new Ack(0, 0, 0, false), service.hello(connection, HELLO), invalid);
             assertFalse(service.hasHandshake(connection), invalid);
             assertEquals(Decision.INVALID, service.request(connection, player, true, new Request(1), 0).decision());
         }
@@ -90,4 +94,37 @@ class PermitLimitsTest {
         assertTrue(chats.isEmpty());
         assertEquals(List.of("incompatible", "unavailable"), notices);
     }
+    @Test
+    void limitSwitchesAndForcePresetsAreParsedWithBackwardCompatibleDefaults() throws IOException {
+        assertEquals(new Ack(VERSION, 0, 10, false), load("{\"cooldownEnabled\":false}").hello(connection, HELLO));
+        assertEquals(new Ack(VERSION, 1000, 0, false), load("{\"perMinuteEnabled\":false}").hello(connection, HELLO));
+        assertEquals(new Ack(VERSION, 0, 0, true), load("{\"forcePresets\":true,\"cooldownEnabled\":false,"
+                + "\"perMinuteEnabled\":false,\"cooldownMs\":2500,\"perMinute\":2}").hello(connection, HELLO));
+    }
+
+    @Test
+    void disabledLimitsAreSkippedIndividually() throws IOException {
+        var cooldownOff = load("{\"cooldownEnabled\":false,\"perMinute\":2}");
+        cooldownOff.hello(connection, HELLO);
+        assertEquals(Decision.ALLOW, cooldownOff.request(connection, player, true, new Request(1), 0).decision());
+        assertEquals(Decision.ALLOW, cooldownOff.request(connection, player, true, new Request(2), 0).decision());
+        assertEquals(Decision.LIMIT, cooldownOff.request(connection, player, true, new Request(3), 0).decision());
+
+        Object connection2 = new Object();
+        var perMinuteOff = load("{\"perMinuteEnabled\":false}");
+        perMinuteOff.hello(connection2, HELLO);
+        for (int i = 1; i <= 20; i++) {
+            assertEquals(Decision.ALLOW,
+                    perMinuteOff.request(connection2, player, true, new Request(i), i * 1000L).decision());
+        }
+
+        Object connection3 = new Object();
+        var bothOff = load("{\"cooldownEnabled\":false,\"perMinuteEnabled\":false}");
+        bothOff.hello(connection3, HELLO);
+        for (int i = 1; i <= 20; i++) {
+            assertEquals(Decision.ALLOW,
+                    bothOff.request(connection3, player, true, new Request(i), 0).decision());
+        }
+    }
+
 }

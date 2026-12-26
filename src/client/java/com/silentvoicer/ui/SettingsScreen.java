@@ -69,14 +69,25 @@ public final class SettingsScreen extends Screen {
                 this.showSaveError(e);
             }
         }).bounds(x, top + this.rowStep * 5, buttonWidth, 20).build());
+        int half = (buttonWidth - 4) / 2;
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.manage_phrases"),
                 button -> {
                     if (this.savePendingSliders()) {
                         this.minecraft.gui.setScreen(new PhraseManagerScreen(this));
                     }
-                }).bounds(x, top + this.rowStep * 6, buttonWidth, 20).build());
+                }).bounds(x, top + this.rowStep * 6, half, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.reload_config"),
-                        button -> this.requestReload()).bounds(x, top + this.rowStep * 7, buttonWidth, 20).build());
+                        button -> this.requestReload()).bounds(x + half + 4, top + this.rowStep * 6, half, 20).build());
+        this.addRenderableWidget(Button.builder(this.joinHintLabel(), button -> {
+            try {
+                ConfigManager.setShowJoinHint(!ConfigManager.get().showJoinHint);
+                button.setMessage(this.joinHintLabel());
+                this.statusMessage = null;
+                this.statusMessageIsError = false;
+            } catch (IOException e) {
+                this.showSaveError(e);
+            }
+        }).bounds(x, top + this.rowStep * 7, buttonWidth, 20).build());
         int third = (buttonWidth - 8) / 3;
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.key_bindings"),
                 button -> this.minecraft.gui.setScreen(new KeyBindsScreen(this, this.minecraft.options)))
@@ -98,6 +109,12 @@ public final class SettingsScreen extends Screen {
         return Component.translatable("screen.silentvoicer.category_tooltips")
                 .append(Component.literal(": "))
                 .append(Component.translatable(ConfigManager.get().showCategoryTooltips ? "options.on" : "options.off"));
+    }
+
+    private Component joinHintLabel() {
+        return Component.translatable("screen.silentvoicer.show_join_hint")
+                .append(Component.literal(": "))
+                .append(Component.translatable(ConfigManager.get().showJoinHint ? "options.on" : "options.off"));
     }
 
     @Override

@@ -20,6 +20,16 @@ public final class ServerPhrases {
             inventory = List.copyOf(inventory);
         }
 
+        public boolean contains(String text) {
+            for (Option option : this.world) {
+                if (option.text().equals(text)) return true;
+            }
+            for (Option option : this.inventory) {
+                if (option.text().equals(text)) return true;
+            }
+            return false;
+        }
+
         public List<Option> forWheel(WheelContext context) {
             return switch (context) {
                 case WORLD -> world;
@@ -35,6 +45,10 @@ public final class ServerPhrases {
 
     public static Snapshot snapshot() {
         return current;
+    }
+
+    public static boolean contains(String text) {
+        return current.contains(text);
     }
 
     public static void replace(List<Option> world, List<Option> inventory) {
