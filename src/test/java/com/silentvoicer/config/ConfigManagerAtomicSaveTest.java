@@ -1,5 +1,7 @@
 package com.silentvoicer.config;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -9,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -106,6 +109,139 @@ class ConfigManagerAtomicSaveTest {
             assertEquals(75, loaded.worldSurfaceOpacity);
             assertEquals(76, loaded.inventoryBackdropOpacity);
             assertEquals(77, loaded.inventorySurfaceOpacity);
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
+    void extensionsRoundTripThroughSettingsAndLegacyMigrations() throws Exception {
+        this.captureState();
+        try {
+            Path file = this.tempDir.resolve("silentvoicer.json");
+            String json = """
+                    {
+                      "schemaVersion":1, "wheelBackgroundOpacity":55, "wheelSurfaceOpacity":77,
+                      "worldBackdropOpacity":11, "extensions":{"future":[null,{"number":12345678901234567890}]},
+                      "wheels":{"newWheel":null,"inventory":[
+                        {"displayName":"item","icon":"minecraft:paper","template":"{item.name}",
+                         "flags":[false,{"extra":null}],"customs":{
+                           "info":{"name":"hint","text":"ok","hover":"", "extensions":["x",null],"note":null}
+                         }}
+                      ]}
+                    }
+                    """;
+            Files.writeString(file, json);
+            ConfigManager.initialize(file);
+            assertFalse(ConfigManager.hasLoadFailure());
+            ConfigManager.setCancelOnDamage(false);
+            ConfigManager.reloadFromDisk();
+            ConfigManager.setShowCategoryTooltips(false);
+            JsonObject before = JsonParser.parseString(json).getAsJsonObject();
+            JsonObject after = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            assertFalse(after.get("cancelOnDamage").getAsBoolean());
+            assertFalse(after.get("showCategoryTooltips").getAsBoolean());
+            assertEquals(11, after.get("worldBackdropOpacity").getAsInt());
+            assertEquals(55, after.get("inventoryBackdropOpacity").getAsInt());
+            assertEquals(77, after.get("worldSurfaceOpacity").getAsInt());
+            assertFalse(after.has("wheelBackgroundOpacity"));
+            assertFalse(after.has("wheelSurfaceOpacity"));
+            assertEquals(before.get("extensions"), after.get("extensions"));
+            assertTrue(after.getAsJsonObject("wheels").get("newWheel").isJsonNull());
+            JsonObject oldRow = before.getAsJsonObject("wheels").getAsJsonArray("inventory").get(0).getAsJsonObject();
+            JsonObject row = after.getAsJsonObject("wheels").getAsJsonArray("inventory").get(0).getAsJsonObject();
+            assertEquals("item", row.get("category").getAsString());
+            assertEquals(oldRow.get("flags"), row.get("flags"));
+            JsonObject action = row.getAsJsonObject("customs").getAsJsonObject("info");
+            assertTrue(action.get("note").isJsonNull());
+            assertEquals(oldRow.getAsJsonObject("customs").getAsJsonObject("info").get("extensions"),
+                    action.get("extensions"));
+            assertFalse(action.has("hover"));
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
+    void extensionsFollowTheirOwnersAcrossEditsCopiesAndReusedIds() throws Exception {
+        this.captureState();
+        try {
+            Path file = this.tempDir.resolve("silentvoicer.json");
+            String row = """
+                    {"displayName":"same","icon":"minecraft:paper","template":"{player.custom.info}",
+                     "tag":"%s","customs":{"info":{"name":"info","text":"ok","meta":{"tag":"%s"}}}}
+                    """;
+            Files.writeString(file, """
+                    {"schemaVersion":1,"wheels":{"world":[%s,%s,%s]}}
+                    """.formatted(row.formatted("a", "A"), row.formatted("b", "B"), row.formatted("c", "C")));
+            ConfigManager.initialize(file);
+            assertFalse(ConfigManager.hasLoadFailure());
+            var phrases = ConfigManager.get().wheels.world;
+            Phrase first = phrases.get(0);
+            Phrase third = phrases.get(2);
+            CustomAction renamed = new CustomAction("new name", "new text", "hover")
+                    .withExtensionsFrom(first.customs().get("info"));
+            CustomAction fresh = new CustomAction("info", "ok").withExtensionsFrom(null);
+            Phrase edited = new Phrase("edited", first.icon(), "{player.custom.new}", first.category(),
+                    Map.of("new", renamed, "info", fresh)).withExtensionsFrom(first);
+            Phrase copy = new Phrase("copy", first.icon(), first.template(), first.category(), first.customs())
+                    .withExtensionsFrom(first);
+            Phrase inserted = new Phrase("same", first.icon(), first.template(), first.category(), Map.of("info", fresh))
+                    .withExtensionsFrom(null);
+            ConfigManager.replacePhrases(WheelContext.WORLD, List.of(third, inserted, edited, copy));
+            ConfigManager.reloadFromDisk();
+            assertEquals(List.of(third, inserted, edited, copy), ConfigManager.get().wheels.world);
+            ConfigManager.save();
+            var rows = JsonParser.parseString(Files.readString(file)).getAsJsonObject()
+                    .getAsJsonObject("wheels").getAsJsonArray("world");
+            assertEquals("c", rows.get(0).getAsJsonObject().get("tag").getAsString());
+            assertFalse(rows.get(1).getAsJsonObject().has("tag"));
+            assertFalse(rows.get(1).getAsJsonObject().getAsJsonObject("customs").getAsJsonObject("info").has("meta"));
+            JsonObject changed = rows.get(2).getAsJsonObject();
+            assertEquals("a", changed.get("tag").getAsString());
+            JsonObject actions = changed.getAsJsonObject("customs");
+            assertFalse(actions.getAsJsonObject("info").has("meta"));
+            assertEquals("A", actions.getAsJsonObject("new").getAsJsonObject("meta").get("tag").getAsString());
+            assertEquals("new text", actions.getAsJsonObject("new").get("text").getAsString());
+            JsonObject copied = rows.get(3).getAsJsonObject();
+            assertEquals("a", copied.get("tag").getAsString());
+            assertEquals("A", copied.getAsJsonObject("customs").getAsJsonObject("info")
+                    .getAsJsonObject("meta").get("tag").getAsString());
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
+    void reloadReplacesExtensionsOnlyAfterSuccessfulValidation() throws Exception {
+        this.captureState();
+        try {
+            Path file = this.tempDir.resolve("silentvoicer.json");
+            String json = """
+                    {"schemaVersion":1,"tag":"first","wheels":{"world":[
+                      {"displayName":"hello","icon":"minecraft:paper","template":"hello",
+                       "customs":[["info",{"name":"link","text":"ok","tag":"action"}]]}
+                    ]}}
+                    """;
+            Files.writeString(file, json);
+            ConfigManager.initialize(file);
+            assertFalse(ConfigManager.hasLoadFailure());
+            ConfigManager.save();
+            var row = JsonParser.parseString(Files.readString(file)).getAsJsonObject()
+                    .getAsJsonObject("wheels").getAsJsonArray("world").get(0).getAsJsonObject();
+            assertEquals("action", row.getAsJsonObject("customs").getAsJsonObject("info").get("tag").getAsString());
+            String invalid = json.replace("first", "invalid").replace("hello", "");
+            Files.writeString(file, invalid);
+            assertThrows(IOException.class, ConfigManager::reloadFromDisk);
+            ConfigManager.setCancelOnDamage(false);
+            assertEquals(invalid, Files.readString(file));
+            Files.writeString(file, json.replace("first", "new").replace(",\"tag\":\"action\"", ""));
+            ConfigManager.reloadFromDisk();
+            ConfigManager.save();
+            JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            assertEquals("new", saved.get("tag").getAsString());
+            var reloaded = saved.getAsJsonObject("wheels").getAsJsonArray("world").get(0).getAsJsonObject();
+            assertFalse(reloaded.getAsJsonObject("customs").getAsJsonObject("info").has("tag"));
         } finally {
             this.restoreState();
         }

@@ -12,6 +12,7 @@ public final class SilentVoicerConfig {
     public int worldSurfaceOpacity = 65;
     public int inventorySurfaceOpacity = 65;
     public Wheels wheels = new Wheels();
+    ExtensionFields extensions;
 
     public List<Phrase> phrases(WheelContext context) {
         return switch (context) {
@@ -23,5 +24,6 @@ public final class SilentVoicerConfig {
     public static final class Wheels {
         public List<Phrase> world = new ArrayList<>();
         public List<Phrase> inventory = new ArrayList<>();
+        ExtensionFields extensions;
     }
 }

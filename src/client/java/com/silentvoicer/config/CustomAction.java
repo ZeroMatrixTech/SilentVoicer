@@ -1,9 +1,19 @@
 package com.silentvoicer.config;
 
 /** One named custom action link inside a phrase. Hover text is optional. */
-public record CustomAction(String name, String text, String hover) {
+public record CustomAction(String name, String text, String hover, ExtensionFields extensions) {
     public CustomAction(String name, String text) {
         this(name, text, null);
+    }
+
+    public CustomAction(String name, String text, String hover) {
+        this(name, text, hover, null);
+    }
+
+    /** Use the original action even if its map key is being renamed. */
+    public CustomAction withExtensionsFrom(CustomAction source) {
+        return source == null || extensions == source.extensions ? this
+                : new CustomAction(name, text, hover, source.extensions);
     }
 
     String fieldContaining(String marker) {

@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 
 public final class ConfigManager {
     private static final Gson GSON = new GsonBuilder()
-            .setPrettyPrinting().disableHtmlEscaping()
+            .setExclusionStrategies(ExtensionFields.EXCLUDE)
             .registerTypeAdapter(PhraseCategory.class, (JsonDeserializer<PhraseCategory>) (json, type, context) -> {
                 if (json.isJsonNull()) {
                     return null;
@@ -198,7 +198,7 @@ public final class ConfigManager {
         Path temp = configPath.resolveSibling(configPath.getFileName() + ".tmp");
         Files.createDirectories(parent);
         try {
-            Files.writeString(temp, GSON.toJson(config), StandardCharsets.UTF_8);
+            Files.writeString(temp, ExtensionFields.encode(config, GSON), StandardCharsets.UTF_8);
             try (FileChannel channel = FileChannel.open(temp, StandardOpenOption.WRITE)) {
                 channel.force(true);
             }
@@ -230,13 +230,12 @@ public final class ConfigManager {
     static SilentVoicerConfig readAndValidate(Path path) throws IOException {
         String json = Files.readString(path, StandardCharsets.UTF_8);
         SilentVoicerConfig parsed = GSON.fromJson(json, SilentVoicerConfig.class);
-        if (parsed != null) {
-            JsonElement element = JsonParser.parseString(json);
-            if (element.isJsonObject()) {
-                migrateGlobalOpacity(element.getAsJsonObject(), parsed);
-            }
+        JsonElement element = JsonParser.parseString(json);
+        if (parsed != null && element.isJsonObject()) {
+            migrateGlobalOpacity(element.getAsJsonObject(), parsed);
         }
         validate(parsed);
+        ExtensionFields.capture(parsed, element.getAsJsonObject());
         return parsed;
     }
 

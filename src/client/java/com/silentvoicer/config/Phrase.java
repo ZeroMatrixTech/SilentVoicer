@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 /** One configurable wheel phrase. */
 public record Phrase(String displayName, String icon, String template, PhraseCategory category,
-                    Map<String, CustomAction> customs) {
+                    Map<String, CustomAction> customs, ExtensionFields extensions) {
     private static final Pattern CUSTOM_REFERENCE = Pattern.compile("\\{(?:player|target|item)\\.custom\\.([a-z0-9_]+)}");
 
     public Phrase(String displayName, String icon, String template) {
@@ -19,6 +19,17 @@ public record Phrase(String displayName, String icon, String template, PhraseCat
 
     public Phrase(String displayName, String icon, String template, PhraseCategory category) {
         this(displayName, icon, template, category, Map.of());
+    }
+
+    public Phrase(String displayName, String icon, String template, PhraseCategory category,
+                  Map<String, CustomAction> customs) {
+        this(displayName, icon, template, category, customs, null);
+    }
+
+    /** Edits and copies inherit only the phrase's fields. Each action carries its own extensions. */
+    public Phrase withExtensionsFrom(Phrase source) {
+        return source == null || extensions == source.extensions ? this
+                : new Phrase(displayName, icon, template, category, customs, source.extensions);
     }
 
     public Phrase {
