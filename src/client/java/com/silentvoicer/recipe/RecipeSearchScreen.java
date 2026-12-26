@@ -1,10 +1,14 @@
 package com.silentvoicer.recipe;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.silentvoicer.search.SearchText;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.PreeditEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
@@ -16,12 +20,16 @@ import java.util.List;
 public final class RecipeSearchScreen extends Screen {
     private static final int TEXT_WHITE = 0xFFFFFFFF;
     private static final int TEXT_DIM = 0xFFB0B0B0;
-    private static final int ROW_HEIGHT = 24;
+    static final int ROW_HEIGHT = 24;
+    static final int LIST_TOP = 72;
     private final Screen parent;
     private List<RecipeCandidate> catalog;
     private List<RecipeCandidate> matches = List.of();
     private EditBox queryBox;
     private String query = "";
+    private String submitted = "";
+    private boolean composing;
+    private final List<Button> rows = new ArrayList<>();
     private int scrollOffset;
 
     public RecipeSearchScreen(Screen parent) {
@@ -36,39 +44,69 @@ public final class RecipeSearchScreen extends Screen {
                 && this.minecraft.level != null) {
             this.catalog = RecipeCatalog.all(player.getRecipeBook(), SlotDisplayContext.fromLevel(this.minecraft.level));
         }
-        this.matches = this.computeMatches();
-        int qw = Math.min(300, Math.max(160, this.width - 120));
+        this.matches = computeMatches(this.catalog, this.submitted);
+        int qw = Math.min(300, this.width - 104);
         int qx = (this.width - qw - 80) / 2;
-        this.queryBox = this.addRenderableWidget(new EditBox(this.font, qx, 32, qw, 20,
-                Component.translatable("screen.silentvoicer.recipe_search.search_hint")));
+        Component hint = Component.translatable("screen.silentvoicer.recipe_search.search_hint");
+        this.composing = false;
+        this.queryBox = this.addRenderableWidget(new EditBox(this.font, qx, 30, qw, 20, hint) {
+            @Override
+            public boolean preeditUpdated(PreeditEvent event) {
+                composing = event != null;
+                return super.preeditUpdated(event);
+            }
+
+            @Override
+            public void setFocused(boolean focused) {
+                if (!focused) composing = false;
+                super.setFocused(focused);
+            }
+        });
+        this.queryBox.setHint(hint);
         this.queryBox.setMaxLength(80);
         this.queryBox.setValue(this.query);
-        this.queryBox.setResponder(value -> this.query = value);
+        this.queryBox.setResponder(value -> {
+            this.query = value;
+            this.updateRows();
+        });
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.recipe_search.search"),
-                button -> this.search()).bounds(qx + qw + 4, 32, 76, 20).build());
-        this.scrollOffset = Math.max(0, Math.min(this.scrollOffset, Math.max(0, this.matches.size() - this.visibleRows())));
-        this.buildRows();
+                button -> this.search()).bounds(qx + qw + 4, 30, 76, 20).build());
+        this.rows.clear();
+        int width = Math.min(560, this.width - 24);
+        for (int i = 0; i < visibleRows(this.height); i++) {
+            int row = i;
+            this.rows.add(this.addRenderableWidget(Button.builder(Component.empty(), button -> this.openAmount(row))
+                    .bounds((this.width - width) / 2, LIST_TOP + row * ROW_HEIGHT, width, 20).build()));
+        }
+        this.scrollOffset = clampOffset(this.scrollOffset, this.matches.size(), this.rows.size());
+        this.updateRows();
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.back"), button -> this.onClose())
                 .bounds((this.width - 120) / 2, this.height - 28, 120, 20).build());
     }
 
-    private void search() {
-        this.query = this.queryBox == null ? "" : this.queryBox.getValue();
-        this.scrollOffset = 0;
-        this.rebuildWidgets();
+    @Override
+    protected void setInitialFocus() {
+        this.setInitialFocus(this.queryBox);
     }
 
-    private List<RecipeCandidate> computeMatches() {
-        if (this.catalog == null) {
+    private void search() {
+        this.submitted = this.query;
+        this.matches = computeMatches(this.catalog, this.submitted);
+        this.scrollOffset = 0;
+        this.updateRows();
+    }
+
+    static List<RecipeCandidate> computeMatches(List<RecipeCandidate> catalog, String query) {
+        if (catalog == null) {
             return List.of();
         }
-        String needle = this.query == null ? "" : this.query.trim();
+        String needle = query.trim();
         if (needle.isEmpty()) {
-            return this.catalog.stream().sorted(Comparator.comparing(RecipeCandidate::resultName)
+            return catalog.stream().sorted(Comparator.comparing(RecipeCandidate::resultName)
                     .thenComparingLong(RecipeCandidate::displayId)).toList();
         }
         List<Scored> scored = new ArrayList<>();
-        for (RecipeCandidate candidate : this.catalog) {
+        for (RecipeCandidate candidate : catalog) {
             int score = 0;
             for (String term : candidate.searchTerms()) {
                 score = Math.max(score, SearchText.score(needle, term));
@@ -86,19 +124,20 @@ public final class RecipeSearchScreen extends Screen {
     private record Scored(RecipeCandidate candidate, int score) {
     }
 
-    private void buildRows() {
-        for (int row = 0; row < this.visibleRows(); row++) {
+    /** Keep the editor and its caret alive when searching or paging. Never expose stale results. */
+    private void updateRows() {
+        for (int row = 0; row < this.rows.size(); row++) {
+            Button button = this.rows.get(row);
             int index = this.scrollOffset + row;
-            if (index >= this.matches.size()) {
-                break;
-            }
+            button.visible = this.query.equals(this.submitted) && index < this.matches.size();
+            if (!button.visible) continue;
             RecipeCandidate candidate = this.matches.get(index);
             String label = candidate.resultName() + " x" + candidate.resultCount() + "  [" + candidate.stationName() + "]  "
                     + (candidate.canCalculate() ? this.requirementSummary(candidate)
                     : Component.translatable("screen.silentvoicer.recipe_search.cannot_calculate").getString());
-            label = this.shorten(label, this.width - 48);
-            this.addRenderableWidget(Button.builder(Component.literal(label), button -> this.openAmount(candidate))
-                    .bounds(20, this.listTop() + row * ROW_HEIGHT, this.width - 40, 20).build());
+            String shown = this.shorten(label, button.getWidth() - 12);
+            button.setMessage(Component.literal(shown));
+            button.setTooltip(shown.equals(label) ? null : Tooltip.create(Component.literal(label)));
         }
     }
 
@@ -111,16 +150,19 @@ public final class RecipeSearchScreen extends Screen {
                 .reduce((a, b) -> a + ", " + b).orElse("-");
     }
 
-    private void openAmount(RecipeCandidate candidate) {
-        this.minecraft.gui.setScreen(new RecipeAmountScreen(this, this.parent, candidate));
+    private void openAmount(int row) {
+        if (this.rows.get(row).visible) {
+            RecipeCandidate candidate = this.matches.get(this.scrollOffset + row);
+            this.minecraft.gui.setScreen(new RecipeAmountScreen(this, this.parent, candidate));
+        }
     }
 
-    private int listTop() {
-        return 76;
+    static int visibleRows(int height) {
+        return Math.max(1, (height - LIST_TOP - 44) / ROW_HEIGHT);
     }
 
-    private int visibleRows() {
-        return Math.max(1, (this.height - this.listTop() - 38) / ROW_HEIGHT);
+    static int clampOffset(int offset, int total, int rows) {
+        return Math.clamp(offset, 0, Math.max(0, total - rows));
     }
 
     private String shorten(String text, int maxWidth) {
@@ -130,18 +172,43 @@ public final class RecipeSearchScreen extends Screen {
         return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 9)) + "...";
     }
 
+    private boolean scroll(int delta) {
+        int next = clampOffset(this.scrollOffset + delta, this.matches.size(), this.rows.size());
+        if (next == this.scrollOffset || !this.query.equals(this.submitted)) {
+            return false;
+        }
+        // A reused button must not receive Enter for a different recipe after a page change.
+        if (this.rows.contains(this.getFocused())) this.setFocused(this.queryBox);
+        this.scrollOffset = next;
+        this.updateRows();
+        return true;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (scrollY == 0.0) {
-            return false;
+        return scrollY != 0.0 && this.scroll(scrollY > 0.0 ? -1 : 1);
+    }
+
+    enum Shortcut {
+        SEARCH, PREVIOUS, NEXT, PASS;
+
+        static Shortcut resolve(KeyEvent event, boolean editing, boolean composing) {
+            if (composing) return PASS;
+            if (editing && event.isConfirmation()) return SEARCH;
+            if (event.key() == InputConstants.KEY_PAGEUP) return PREVIOUS;
+            if (event.key() == InputConstants.KEY_PAGEDOWN) return NEXT;
+            return PASS;
         }
-        int next = this.scrollOffset + (scrollY > 0.0 ? -1 : 1);
-        next = Math.max(0, Math.min(Math.max(0, this.matches.size() - this.visibleRows()), next));
-        if (next == this.scrollOffset) {
-            return false;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        switch (Shortcut.resolve(event, this.queryBox.isFocused(), this.composing)) {
+            case SEARCH -> this.search();
+            case PREVIOUS -> this.scroll(-this.rows.size());
+            case NEXT -> this.scroll(this.rows.size());
+            case PASS -> { return super.keyPressed(event); }
         }
-        this.scrollOffset = next;
-        this.rebuildWidgets();
         return true;
     }
 
@@ -164,20 +231,18 @@ public final class RecipeSearchScreen extends Screen {
                     this.width / 2, 120, TEXT_DIM);
             return;
         }
-        if (this.query == null || this.query.trim().isEmpty()) {
-            graphics.centeredText(this.font,
-                    Component.translatable("screen.silentvoicer.recipe_search.prompt").getString(), this.width / 2, 58, TEXT_DIM);
-        } else {
-            graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.recipe_search.count", this.matches.size()).getString(),
-                    this.width / 2, 58, TEXT_DIM);
-        }
+        graphics.centeredText(this.font, this.shorten(Component.translatable(
+                "screen.silentvoicer.recipe_search.prompt").getString(), this.width - 16), this.width / 2, 56, TEXT_DIM);
+        if (!this.query.equals(this.submitted)) return;
         if (this.matches.isEmpty()) {
             graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.recipe_search.none").getString(),
-                    this.width / 2, this.listTop() + 12, TEXT_DIM);
-        }
-        if (this.matches.size() > this.visibleRows()) {
-            String pos = (this.scrollOffset + 1) + "-" + Math.min(this.matches.size(), this.scrollOffset + this.visibleRows()) + "/" + this.matches.size();
-            graphics.text(this.font, pos, this.width - 10 - this.font.width(pos), this.height - 40, TEXT_DIM);
+                    this.width / 2, LIST_TOP + 12, TEXT_DIM);
+        } else {
+            Component status = this.matches.size() > this.rows.size()
+                    ? Component.translatable("screen.silentvoicer.picker.range", this.scrollOffset + 1,
+                            this.scrollOffset + this.rows.size(), this.matches.size())
+                    : Component.translatable("screen.silentvoicer.recipe_search.count", this.matches.size());
+            graphics.centeredText(this.font, status, this.width / 2, this.height - 43, TEXT_DIM);
         }
     }
 }
