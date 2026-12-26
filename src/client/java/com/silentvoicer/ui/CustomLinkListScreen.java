@@ -5,13 +5,14 @@ import com.silentvoicer.config.CustomAction;
 import com.silentvoicer.config.WheelContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Draft list for the custom action links of one phrase. Nothing is written until the phrase is saved. */
 public final class CustomLinkListScreen extends Screen {
@@ -21,9 +22,7 @@ public final class CustomLinkListScreen extends Screen {
     private static final int TEXT_ERROR = 0xFFFF5555;
 
     private final PhraseEditScreen parent;
-    private final LinkedHashMap<String, CustomAction> customs;
-    private int selectedIndex = -1;
-    private int scrollOffset;
+    private final LinkPage page;
     private String notice;
     private boolean noticeIsError;
     private Button editButton;
@@ -34,11 +33,11 @@ public final class CustomLinkListScreen extends Screen {
     CustomLinkListScreen(PhraseEditScreen parent, LinkedHashMap<String, CustomAction> customs) {
         super(Component.translatable("screen.silentvoicer.custom_links.title"));
         this.parent = parent;
-        this.customs = customs;
+        this.page = new LinkPage(customs);
     }
 
     LinkedHashMap<String, CustomAction> customs() {
-        return this.customs;
+        return this.page.customs;
     }
 
     PhraseEditScreen parent() {
@@ -48,7 +47,7 @@ public final class CustomLinkListScreen extends Screen {
     String suggestNewId() {
         for (int i = 1; ; i++) {
             String id = "link" + i;
-            if (!this.customs.containsKey(id)) {
+            if (!this.customs().containsKey(id)) {
                 return id;
             }
         }
@@ -57,33 +56,23 @@ public final class CustomLinkListScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        this.scrollOffset = Math.max(0, Math.min(this.maxScroll(), this.scrollOffset));
-        List<String> ids = this.ids();
-        if (ids.isEmpty()) {
-            this.selectedIndex = -1;
-        } else if (this.selectedIndex >= ids.size()) {
-            this.selectedIndex = ids.size() - 1;
+        this.page.resize(this.visibleRows());
+        if (this.page.selectedId() == null) {
+            this.notice = null;
         }
-        this.buildRows(ids);
+        this.buildRows(this.page.visibleIds());
         this.buildActions();
     }
 
-    private List<String> ids() {
-        return new ArrayList<>(this.customs.keySet());
-    }
-
     private void buildRows(List<String> ids) {
-        for (int row = 0; row < this.visibleRows(); row++) {
-            int index = this.scrollOffset + row;
-            if (index >= ids.size()) {
-                break;
-            }
-            String id = ids.get(index);
-            CustomAction action = this.customs.get(id);
-            String label = (index == this.selectedIndex ? "> " : "") + id + "  |  "
+        String selected = this.page.selectedId();
+        for (int row = 0; row < ids.size(); row++) {
+            String id = ids.get(row);
+            CustomAction action = this.customs().get(id);
+            String label = (id.equals(selected) ? "> " : "") + id + "  |  "
                     + action.name() + "  ->  " + action.text();
             label = this.shorten(label, this.rowWidth() - 20);
-            this.addRenderableWidget(Button.builder(Component.literal(label), button -> this.select(index))
+            this.addRenderableWidget(Button.builder(Component.literal(label), button -> this.select(id))
                     .bounds(this.rowLeft(), this.listTop() + row * ROW_HEIGHT, this.rowWidth(), 20).build());
         }
     }
@@ -101,7 +90,7 @@ public final class CustomLinkListScreen extends Screen {
                 Component.translatable("screen.silentvoicer.manager.edit"), button -> this.openEditor())
                 .bounds(x + actionWidth + gap, y, actionWidth, 20).build());
         this.deleteButton = this.addRenderableWidget(Button.builder(
-                Component.translatable("screen.silentvoicer.manager.delete"), button -> this.deleteSelected())
+                Component.translatable("screen.silentvoicer.manager.delete"), button -> this.confirmDelete())
                 .bounds(x + (actionWidth + gap) * 2, y, actionWidth, 20).build());
         this.insertPlayerButton = this.addRenderableWidget(Button.builder(
                 Component.translatable("screen.silentvoicer.custom_links.insert_player"),
@@ -118,18 +107,15 @@ public final class CustomLinkListScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.back"),
                 button -> this.onClose()).bounds(x + (actionWidth + gap) * 5, y, actionWidth, 20).build());
 
-        boolean selected = this.hasSelection();
+        boolean selected = this.page.selectedId() != null;
         this.editButton.active = selected;
         this.deleteButton.active = selected;
         this.insertPlayerButton.active = selected;
         this.insertContextButton.active = selected;
     }
 
-    private void select(int index) {
-        if (index < 0 || index >= this.customs.size()) {
-            return;
-        }
-        this.selectedIndex = index;
+    private void select(String id) {
+        this.page.select(id);
         this.notice = null;
         this.rebuildWidgets();
     }
@@ -139,33 +125,41 @@ public final class CustomLinkListScreen extends Screen {
     }
 
     private void openEditor() {
-        if (!this.hasSelection()) {
-            return;
+        String id = this.page.selectedId();
+        if (id != null) {
+            this.minecraft.gui.setScreen(new CustomLinkEditScreen(this, id));
         }
-        this.minecraft.gui.setScreen(new CustomLinkEditScreen(this, this.ids().get(this.selectedIndex)));
     }
 
-    private void deleteSelected() {
-        if (!this.hasSelection()) {
+    private boolean deletionBlocked(String id) {
+        if (!this.parent.templateReferencesCustomId(id)) {
+            return false;
+        }
+        this.notice = Component.translatable("screen.silentvoicer.custom_links.delete_blocked").getString();
+        this.noticeIsError = true;
+        return true;
+    }
+
+    private void confirmDelete() {
+        String id = this.page.selectedId();
+        if (id == null || this.deletionBlocked(id)) {
             return;
         }
-        String id = this.ids().get(this.selectedIndex);
-        if (this.parent.templateReferencesCustomId(id)) {
-            this.notice = Component.translatable("screen.silentvoicer.custom_links.delete_blocked").getString();
-            this.noticeIsError = true;
-            return;
-        }
-        this.customs.remove(id);
-        this.notice = null;
-        this.selectedIndex = Math.min(this.selectedIndex, this.customs.size() - 1);
-        this.rebuildWidgets();
+        this.minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+            this.page.delete(id, confirmed, this::deletionBlocked);
+            this.minecraft.gui.setScreen(this);
+        }, Component.translatable("screen.silentvoicer.custom_links.delete_title"),
+                Component.translatable("screen.silentvoicer.custom_links.delete_message", id),
+                Component.translatable("screen.silentvoicer.manager.delete_yes"),
+                Component.translatable("screen.silentvoicer.cancel")));
     }
 
     private void insertPlaceholder(String prefix) {
-        if (!this.hasSelection()) {
+        String id = this.page.selectedId();
+        if (id == null) {
             return;
         }
-        this.notice = this.parent.insertPlaceholder(prefix + this.ids().get(this.selectedIndex));
+        this.notice = this.parent.insertPlaceholder(prefix + id);
         if (this.notice != null) {
             this.noticeIsError = true;
             return;
@@ -173,8 +167,64 @@ public final class CustomLinkListScreen extends Screen {
         this.minecraft.gui.setScreen(this.parent);
     }
 
-    private boolean hasSelection() {
-        return this.selectedIndex >= 0 && this.selectedIndex < this.customs.size();
+    /** A selection belongs to a visible ID, never to the row that happens to occupy its old position. */
+    static final class LinkPage {
+        private final LinkedHashMap<String, CustomAction> customs;
+        private int offset;
+        private int rows = 1;
+        private String selected;
+
+        LinkPage(LinkedHashMap<String, CustomAction> customs) {
+            this.customs = customs;
+        }
+
+        List<String> visibleIds() {
+            return this.customs.keySet().stream().skip(this.offset).limit(this.rows).toList();
+        }
+
+        int maxScroll() {
+            return Math.max(0, this.customs.size() - this.rows);
+        }
+
+        void resize(int rows) {
+            this.rows = rows;
+            this.offset = Math.min(this.offset, this.maxScroll());
+            this.clearHiddenSelection();
+        }
+
+        boolean scroll(int delta) {
+            int next = Math.clamp(this.offset + delta, 0, this.maxScroll());
+            if (next == this.offset) {
+                return false;
+            }
+            this.offset = next;
+            this.clearHiddenSelection();
+            return true;
+        }
+
+        void select(String id) {
+            this.selected = id;
+            this.clearHiddenSelection();
+        }
+
+        private void clearHiddenSelection() {
+            if (this.selected != null && !this.visibleIds().contains(this.selected)) {
+                this.selected = null;
+            }
+        }
+
+        String selectedId() {
+            this.clearHiddenSelection();
+            return this.selected;
+        }
+
+        void delete(String id, boolean confirmed, Predicate<String> blocked) {
+            if (confirmed && id.equals(this.selectedId()) && !blocked.test(id)) {
+                this.customs.remove(id);
+                this.selected = null;
+                this.offset = Math.min(this.offset, this.maxScroll());
+            }
+        }
     }
 
     private int listTop() {
@@ -187,10 +237,6 @@ public final class CustomLinkListScreen extends Screen {
 
     private int visibleRows() {
         return Math.max(1, (this.listBottom() - this.listTop()) / ROW_HEIGHT);
-    }
-
-    private int maxScroll() {
-        return Math.max(0, this.customs.size() - this.visibleRows());
     }
 
     private int rowWidth() {
@@ -216,8 +262,9 @@ public final class CustomLinkListScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_PAGEDOWN) {
             int delta = event.key() == InputConstants.KEY_PAGEUP ? -this.visibleRows() : this.visibleRows();
-            this.scrollOffset = Math.clamp(this.scrollOffset + delta, 0, this.maxScroll());
-            this.rebuildWidgets();
+            if (this.page.scroll(delta)) {
+                this.rebuildWidgets();
+            }
             return true;
         }
         return super.keyPressed(event);
@@ -228,12 +275,9 @@ public final class CustomLinkListScreen extends Screen {
         if (scrollY == 0.0) {
             return false;
         }
-        int next = this.scrollOffset + (scrollY > 0.0 ? -1 : 1);
-        next = Math.max(0, Math.min(this.maxScroll(), next));
-        if (next == this.scrollOffset) {
+        if (!this.page.scroll(scrollY > 0.0 ? -1 : 1)) {
             return false;
         }
-        this.scrollOffset = next;
         this.rebuildWidgets();
         return true;
     }
@@ -253,14 +297,14 @@ public final class CustomLinkListScreen extends Screen {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(this.font, this.title, this.width / 2, 14, TEXT_WHITE);
         graphics.centeredText(this.font,
-                Component.translatable("screen.silentvoicer.custom_links.count", this.customs.size()).getString(),
+                Component.translatable("screen.silentvoicer.custom_links.count", this.customs().size()).getString(),
                 this.width / 2, 60, TEXT_DIM);
-        if (this.customs.isEmpty()) {
+        if (this.customs().isEmpty()) {
             graphics.centeredText(this.font,
                     Component.translatable("screen.silentvoicer.custom_links.empty").getString(),
                     this.width / 2, this.listTop() + 20, TEXT_DIM);
         }
-        if (this.maxScroll() > 0) {
+        if (this.page.maxScroll() > 0) {
             this.drawScrollbar(graphics);
         }
         String footer = this.notice != null
@@ -281,9 +325,9 @@ public final class CustomLinkListScreen extends Screen {
         }
         graphics.fill(x, trackTop, x + 3, trackTop + trackHeight, 0x40000000);
         int thumbHeight = Math.max(10, Math.min(trackHeight,
-                trackHeight * this.visibleRows() / Math.max(1, this.customs.size())));
+                trackHeight * this.visibleRows() / Math.max(1, this.customs().size())));
         int range = trackHeight - thumbHeight;
-        int pos = this.maxScroll() == 0 ? 0 : range * this.scrollOffset / this.maxScroll();
+        int pos = range * this.page.offset / this.page.maxScroll();
         graphics.fill(x, trackTop + pos, x + 3, trackTop + pos + thumbHeight, 0xFFAAAAAA);
     }
 }
