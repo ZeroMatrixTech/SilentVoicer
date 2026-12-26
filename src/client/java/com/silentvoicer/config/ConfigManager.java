@@ -235,6 +235,7 @@ public final class ConfigManager {
             migrateGlobalOpacity(element.getAsJsonObject(), parsed);
         }
         validate(parsed);
+        ExtensionFields.checkNumbers(json);
         ExtensionFields.capture(parsed, element.getAsJsonObject());
         return parsed;
     }

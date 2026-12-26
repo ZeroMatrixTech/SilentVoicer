@@ -115,6 +115,66 @@ class ConfigManagerAtomicSaveTest {
     }
 
     @Test
+    void oversizedBareNumbersNeverTurnIntoStringsOnSave() throws Exception {
+        this.captureState();
+        try {
+            Path file = this.tempDir.resolve("silentvoicer.json");
+            String number = "9".repeat(1024);
+            String json = "{\"meta\":[{\"number\":" + number + "}]}";
+            Files.writeString(file, json);
+            ConfigManager.initialize(file);
+            ConfigManager.setCancelOnDamage(false);
+            assertFalse(Files.readString(file).contains("\"" + number + "\""),
+                    "Saving changed a bare number to a JSON string");
+            assertTrue(ConfigManager.hasLoadFailure());
+            assertEquals(json, Files.readString(file));
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
+    void longQuotedValuesAndLenientConfigSyntaxStillRoundTrip() throws Exception {
+        this.captureState();
+        try {
+            Path file = this.tempDir.resolve("silentvoicer.json");
+            String digits = "7".repeat(1024);
+            String shorter = digits.substring(1);
+            String json = """
+                    { // " %1$s
+                      quoted:"%1$s", single:'%1$s', escaped:"a\\" %1$s",
+                      /* ' %1$s */ %1$s: true, bare:%2$s
+                      # " %1$s
+                    }
+                    """.formatted(digits, shorter);
+            Files.writeString(file, json);
+            ConfigManager.initialize(file);
+            assertFalse(ConfigManager.hasLoadFailure());
+            ConfigManager.setCancelOnDamage(false);
+            JsonObject saved = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+            assertFalse(saved.get("cancelOnDamage").getAsBoolean());
+            assertTrue(saved.getAsJsonPrimitive("quoted").isString());
+            assertEquals(digits, saved.get("quoted").getAsString());
+            assertEquals(digits, saved.get("single").getAsString());
+            assertEquals("a\" " + digits, saved.get("escaped").getAsString());
+            assertTrue(saved.get(digits).getAsBoolean());
+            assertTrue(saved.getAsJsonPrimitive("bare").isNumber());
+            assertEquals(shorter, saved.get("bare").getAsString());
+
+            for (String number : List.of("-" + shorter, "0." + digits, "1e+" + digits)) {
+                String invalid = "{meta: [" + number + " /* comment */ ]}";
+                Files.writeString(file, invalid);
+                assertThrows(IOException.class, ConfigManager::reloadFromDisk);
+                assertTrue(ConfigManager.hasReloadFailure());
+                ConfigManager.setShowCategoryTooltips(false);
+                assertEquals(invalid, Files.readString(file));
+            }
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
     void extensionsRoundTripThroughSettingsAndLegacyMigrations() throws Exception {
         this.captureState();
         try {

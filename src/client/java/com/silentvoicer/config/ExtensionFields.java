@@ -7,9 +7,11 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Uninterpreted v1 fields, owned by a specific config object for its entire lifetime. */
 final class ExtensionFields {
@@ -31,6 +33,50 @@ final class ExtensionFields {
     private static final Set<String> WHEELS = Set.of("world", "inventory");
     private static final Set<String> PHRASE = Set.of("displayName", "icon", "template", "category", "customs");
     private static final Set<String> ACTION = Set.of("name", "text", "hover");
+
+    // Gson 2.14's lenient JsonReader reports bare numbers filling its entire buffer as STRING.
+    private static final int NUMBER_LIMIT = 1024;
+    private static final Pattern NUMBER = Pattern.compile("-?(?:0|[1-9][0-9]*+)(?:\\.[0-9]++)?(?:[eE][+-]?[0-9]++)?");
+
+    /** Inspect whole bare tokens only. Keep Gson's support for comments, unquoted keys and single quotes. */
+    static void checkNumbers(String json) throws IOException {
+        if (json.length() < NUMBER_LIMIT) {
+            return;
+        }
+        boolean longNumber = false;
+        for (int i = 0; i < json.length();) {
+            char c = json.charAt(i++);
+            if (c == '#' || json.startsWith("//", i - 1)) {
+                while (i < json.length() && json.charAt(i) != '\n' && json.charAt(i) != '\r') {
+                    i++;
+                }
+            } else if (json.startsWith("/*", i - 1)) {
+                int end = json.indexOf("*/", i + 1);
+                if (end < 0) {
+                    throw new IOException("Unterminated comment.");
+                }
+                i = end + 2;
+            } else if (c == ':' || c == '=') {
+                longNumber = false; // An unquoted object key is already a string.
+            } else if (" \t\n\r\f".indexOf(c) >= 0) {
+                continue;
+            } else if (longNumber) {
+                throw new IOException("Cannot preserve a JSON number of 1024 or more characters. Shorten it or quote it.");
+            } else if (c == '"' || c == '\'') {
+                while (i < json.length()) {
+                    char next = json.charAt(i++);
+                    if (next == c) break;
+                    if (next == '\\') i++;
+                }
+            } else if (",;[]{}\\/".indexOf(c) < 0) {
+                int start = i - 1;
+                while (i < json.length() && " \t\n\r\f,;:=[]{}\\/#".indexOf(json.charAt(i)) < 0) {
+                    i++;
+                }
+                longNumber = i - start >= NUMBER_LIMIT && NUMBER.matcher(json).region(start, i).matches();
+            }
+        }
+    }
 
     private final JsonObject fields;
 
