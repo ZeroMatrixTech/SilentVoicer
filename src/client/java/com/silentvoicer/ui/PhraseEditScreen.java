@@ -44,11 +44,12 @@ public final class PhraseEditScreen extends Screen {
     private EditBox nameBox;
     private EditBox templateBox;
     private EditBox iconBox;
-    private int formTop;
+    private Layout layout;
     private int fieldLeft;
     private int fieldWidth;
     private String errorMessage;
-    private boolean focusTemplate;
+    private enum Field { NAME, TEMPLATE, ICON }
+    private Field returnFocus;
     private String warning;
     private Map<String, String> previewVariables = Map.of();
 
@@ -65,77 +66,114 @@ public final class PhraseEditScreen extends Screen {
                 : new LinkedHashMap<>();
     }
 
+    /** Compact screens put the preview above the buttons, with a separate three-line status area. */
+    record Layout(int top, int step, int category, int buttons, int preview, int previewBottom, int status) {
+        static Layout at(int height) {
+            if (height < 350) {
+                int top = Math.clamp(height - 236, 4, 30);
+                return new Layout(top, 35, top + 105, height - 58, top + 141, height - 60, height - 34);
+            }
+            int top = height / 2 - 120;
+            return new Layout(top, 42, top + 138, top + 192, top + 222, height - 40, height - 34);
+        }
+    }
+
+    record Input(String text, int cursor) {
+        static Input capture(EditBox box, String initial) {
+            return box == null ? new Input(initial, initial.length()) : new Input(box.getValue(), box.getCursorPosition());
+        }
+
+        void restore(EditBox box, int limit) {
+            box.setMaxLength(Math.max(limit, text.length()));
+            box.setValue(text);
+            box.moveCursorTo(cursor, false);
+        }
+
+        Input insert(String token) {
+            return new Input(text.substring(0, cursor) + token + text.substring(cursor), cursor + token.length());
+        }
+    }
+
     @Override
     protected void init() {
         super.init();
         this.previewVariables = PhrasePreview.variables(this.minecraft);
         this.fieldWidth = Math.min(420, this.width - 40);
         this.fieldLeft = (this.width - this.fieldWidth) / 2;
-        this.formTop = Math.max(2, Math.min(this.height / 2 - 120, this.height - 244));
-        String nameValue = this.nameBox != null ? this.nameBox.getValue()
-                : (this.original != null ? this.original.displayName() : "");
-        String templateValue = this.templateBox != null ? this.templateBox.getValue()
-                : (this.original != null ? this.original.template() : "");
-        String iconValue = this.iconBox != null ? this.iconBox.getValue()
-                : (this.original != null ? this.original.icon() : "minecraft:paper");
-
-        int cursor = this.templateBox != null ? this.templateBox.getCursorPosition() : templateValue.length();
+        this.layout = Layout.at(this.height);
+        Input name = Input.capture(this.nameBox, this.original == null ? "" : this.original.displayName());
+        Input template = Input.capture(this.templateBox, this.original == null ? "" : this.original.template());
+        Input icon = Input.capture(this.iconBox, this.original == null ? "minecraft:paper" : this.original.icon());
+        int templateY = this.layout.top() + this.layout.step() + 12;
+        int iconY = templateY + this.layout.step();
         int pickerWidth = Math.min(108, this.fieldWidth / 3);
         int pickerX = this.fieldLeft + this.fieldWidth - pickerWidth;
 
-        this.nameBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 12,
+        this.nameBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.layout.top() + 12,
                 this.fieldWidth, 20, Component.translatable("screen.silentvoicer.phrase_edit.name")));
-        this.nameBox.setMaxLength(Math.max(128, nameValue.length()));
-        this.nameBox.setValue(nameValue);
+        name.restore(this.nameBox, 128);
 
-        this.templateBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 54,
+        this.templateBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, templateY,
                 this.fieldWidth - pickerWidth - 5, 20, Component.translatable("screen.silentvoicer.phrase_edit.template")));
-        this.templateBox.setMaxLength(Math.max(TEMPLATE_LIMIT, templateValue.length()));
-        this.templateBox.setValue(templateValue);
-        this.templateBox.moveCursorTo(cursor, false);
+        template.restore(this.templateBox, TEMPLATE_LIMIT);
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.picker.variables"),
-                button -> this.minecraft.gui.setScreen(new PhrasePickerScreen(this, false,
-                        PhraseChoices.variables(this.previewVariables.keySet(), this.wheelContext(), this.category))))
-                .bounds(pickerX, this.formTop + 54, pickerWidth, 20).build());
+                button -> this.openPicker(false))
+                .bounds(pickerX, templateY, pickerWidth, 20).build());
 
-        this.iconBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 96,
+        this.iconBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, iconY,
                 this.fieldWidth - pickerWidth - 5, 20, Component.translatable("screen.silentvoicer.phrase_edit.icon")));
-        this.iconBox.setMaxLength(Math.max(128, iconValue.length()));
-        this.iconBox.setValue(iconValue);
+        icon.restore(this.iconBox, 128);
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.picker.icons"),
-                button -> this.minecraft.gui.setScreen(new PhrasePickerScreen(this, true, PhraseChoices.icons())))
-                .bounds(pickerX, this.formTop + 96, pickerWidth, 20).build());
-        this.nameBox.setResponder(value -> updateWarning());
-        this.templateBox.setResponder(value -> updateWarning());
-        this.iconBox.setResponder(value -> updateWarning());
+                button -> this.openPicker(true))
+                .bounds(pickerX, iconY, pickerWidth, 20).build());
+        this.nameBox.setResponder(value -> this.edited());
+        this.templateBox.setResponder(value -> this.edited());
+        this.iconBox.setResponder(value -> this.edited());
         updateWarning();
 
         int categoryWidth = (this.fieldWidth - 6) / 2;
         this.addRenderableWidget(Button.builder(this.categoryLabel(), button -> {
             this.category = nextCategory(this.category);
-            this.updateWarning();
+            this.edited();
             button.setMessage(this.categoryLabel());
-        }).bounds(this.fieldLeft, this.formTop + 138, categoryWidth, 20).build());
+        }).bounds(this.fieldLeft, this.layout.category(), categoryWidth, 20).build());
         this.addRenderableWidget(Button.builder(
                 Component.translatable("screen.silentvoicer.phrase_edit.custom_links", this.customsDraft.size()),
                 button -> this.minecraft.gui.setScreen(new CustomLinkListScreen(this, this.customsDraft)))
-                .bounds(this.fieldLeft + categoryWidth + 6, this.formTop + 138,
+                .bounds(this.fieldLeft + categoryWidth + 6, this.layout.category(),
                         this.fieldWidth - categoryWidth - 6, 20).build());
 
         int buttonWidth = 120;
         int gap = 8;
         int buttonX = this.width / 2 - (buttonWidth * 2 + gap) / 2;
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.phrase_edit.save"),
-                button -> this.save()).bounds(buttonX, this.formTop + 192, buttonWidth, 20).build());
+                button -> this.save()).bounds(buttonX, this.layout.buttons(), buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.cancel"),
-                button -> this.minecraft.gui.setScreen(this.parent)).bounds(buttonX + buttonWidth + gap, this.formTop + 192,
+                button -> this.onClose()).bounds(buttonX + buttonWidth + gap, this.layout.buttons(),
                 buttonWidth, 20).build());
+    }
+
+    private void openPicker(boolean icons) {
+        this.returnFocus = icons ? Field.ICON : Field.TEMPLATE;
+        this.minecraft.gui.setScreen(new PhrasePickerScreen(this, icons, icons ? PhraseChoices.icons()
+                : PhraseChoices.variables(this.previewVariables.keySet(), this.wheelContext(), this.category)));
+    }
+
+    @Override
+    protected void repositionElements() {
+        // Screen clears the focused widget before calling init on a resize or return.
+        if (this.returnFocus == null) {
+            this.returnFocus = this.getFocused() == this.templateBox ? Field.TEMPLATE
+                    : this.getFocused() == this.iconBox ? Field.ICON : Field.NAME;
+        }
+        super.repositionElements();
     }
 
     @Override
     protected void setInitialFocus() {
-        this.setInitialFocus(this.focusTemplate ? this.templateBox : this.nameBox);
-        this.focusTemplate = false;
+        this.setInitialFocus(this.returnFocus == Field.TEMPLATE ? this.templateBox
+                : this.returnFocus == Field.ICON ? this.iconBox : this.nameBox);
+        this.returnFocus = null;
     }
 
     void chooseIcon(String id) {
@@ -153,14 +191,17 @@ public final class PhraseEditScreen extends Screen {
         if (value.length() + token.length() > TEMPLATE_LIMIT) {
             return Component.translatable("screen.silentvoicer.picker.full", TEMPLATE_LIMIT).getString();
         }
-        this.templateBox.setValue(value.substring(0, cursor) + token + value.substring(cursor));
-        this.templateBox.moveCursorTo(cursor + token.length(), false);
-        this.focusTemplate = true;
+        new Input(value, cursor).insert(token).restore(this.templateBox, TEMPLATE_LIMIT);
+        this.returnFocus = Field.TEMPLATE;
         return null;
     }
 
-    private void updateWarning() {
+    private void edited() {
         this.errorMessage = null;
+        this.updateWarning();
+    }
+
+    private void updateWarning() {
         Identifier icon = Identifier.tryParse(this.iconBox.getValue().trim());
         String unknown = TemplatePlaceholders.firstUnknown(this.templateBox.getValue(),
                 this.previewVariables.keySet(), this.customsDraft.keySet());
@@ -300,30 +341,38 @@ public final class PhraseEditScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        if (this.formTop >= 20) {
+        if (this.layout.top() >= 26) {
             graphics.centeredText(this.font, this.title, this.width / 2, 14, TEXT_WHITE);
         }
-        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.name", this.formTop);
-        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.template", this.formTop + 42);
-        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.icon", this.formTop + 84);
-        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.category", this.formTop + 126);
+        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.name", this.layout.top());
+        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.template", this.layout.top() + this.layout.step());
+        this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.icon", this.layout.top() + 2 * this.layout.step());
+        if (this.layout.step() == 42) {
+            this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.category", this.layout.category() - 12);
+        }
         graphics.text(this.font,
                 this.shorten(Component.translatable(this.category.descriptionKey(this.wheelContext())).getString(), this.fieldWidth),
-                this.fieldLeft, this.formTop + 164, TEXT_DIM);
+                this.fieldLeft, this.layout.category() + 24, TEXT_DIM);
         this.drawSamplePreview(graphics);
         boolean loadFailed = ConfigManager.hasLoadFailure();
         if (this.errorMessage != null) {
-            graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
-                    this.width / 2, this.height - 24, TEXT_ERROR);
-        } else if (this.warning != null && !loadFailed) {
-            graphics.centeredText(this.font, this.shorten(this.warning, this.width - 24),
-                    this.width / 2, this.height - 16, TEXT_WARNING);
+            this.drawStatus(graphics, Component.literal(this.errorMessage), TEXT_ERROR);
+        } else if (loadFailed) {
+            this.drawStatus(graphics, Component.translatable("screen.silentvoicer.load_failed.session_only"), TEXT_ERROR);
+        } else if (this.warning != null) {
+            this.drawStatus(graphics, Component.literal(this.warning), TEXT_WARNING);
         } else {
-            graphics.centeredText(this.font,
-                    Component.translatable(loadFailed
-                            ? "screen.silentvoicer.load_failed.session_only"
-                            : "screen.silentvoicer.phrase_edit.hint").getString(),
-                    this.width / 2, this.height - 16, loadFailed ? TEXT_ERROR : TEXT_DIM);
+            this.drawStatus(graphics, Component.translatable("screen.silentvoicer.phrase_edit.hint"), TEXT_DIM);
+        }
+    }
+
+    private void drawStatus(GuiGraphicsExtractor graphics, Component message, int color) {
+        var lines = this.font.split(message, this.width - 24);
+        int count = Math.min(3, lines.size());
+        int y = this.layout.status() + (3 - count) * 5;
+        for (int i = 0; i < count; i++) {
+            var line = lines.get(i);
+            graphics.text(this.font, line, (this.width - this.font.width(line)) / 2, y + i * 10, color);
         }
     }
 
@@ -338,8 +387,8 @@ public final class PhraseEditScreen extends Screen {
         return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 9)) + "...";
     }
     private void drawSamplePreview(GuiGraphicsExtractor graphics) {
-        int top = this.formTop + 222;
-        int bottom = this.height - 40;
+        int top = this.layout.preview();
+        int bottom = this.layout.previewBottom();
         if (top + 24 > bottom) {
             return;
         }

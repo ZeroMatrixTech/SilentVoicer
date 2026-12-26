@@ -41,12 +41,11 @@ final class PhrasePickerScreen extends Screen {
     protected void init() {
         int width = Math.min(500, this.width - 24);
         left = (this.width - width) / 2;
-        String oldQuery = search == null ? "" : search.getValue();
+        var queryDraft = PhraseEditScreen.Input.capture(search, "");
         Component hint = Component.translatable(PREFIX + (icons ? "icon_hint" : "variable_hint"));
         search = addRenderableWidget(new EditBox(font, left, 30, width, 20, hint));
-        search.setMaxLength(100);
         search.setHint(hint);
-        search.setValue(oldQuery);
+        queryDraft.restore(search, 100);
         search.setResponder(query -> {
             matches = PhraseChoices.search(catalog, query);
             showPage(0);
