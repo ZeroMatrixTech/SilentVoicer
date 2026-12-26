@@ -16,8 +16,11 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -25,6 +28,7 @@ import java.util.Map;
 
 /** Draft editor for one phrase; only Save writes to the live config. */
 public final class PhraseEditScreen extends Screen {
+    private static final int TEMPLATE_LIMIT = 4096;
     private static final int TEXT_WHITE = 0xFFFFFFFF;
     private static final int TEXT_DIM = 0xFFB0B0B0;
     private static final int TEXT_ERROR = 0xFFFF5555;
@@ -44,7 +48,8 @@ public final class PhraseEditScreen extends Screen {
     private int fieldLeft;
     private int fieldWidth;
     private String errorMessage;
-    private int pendingTemplateCursor = -1;
+    private boolean focusTemplate;
+    private String warning;
     private Map<String, String> previewVariables = Map.of();
 
     public PhraseEditScreen(PhraseManagerScreen parent, int index, Phrase original) {
@@ -55,9 +60,6 @@ public final class PhraseEditScreen extends Screen {
         this.index = index;
         this.original = original;
         this.category = original != null ? original.category() : PhraseCategory.ALWAYS;
-        if (original == null && this.wheelContext() == WheelContext.INVENTORY) {
-            this.category = PhraseCategory.ALWAYS;
-        }
         this.customsDraft = original != null
                 ? new LinkedHashMap<>(original.customs())
                 : new LinkedHashMap<>();
@@ -77,24 +79,41 @@ public final class PhraseEditScreen extends Screen {
         String iconValue = this.iconBox != null ? this.iconBox.getValue()
                 : (this.original != null ? this.original.icon() : "minecraft:paper");
 
+        int cursor = this.templateBox != null ? this.templateBox.getCursorPosition() : templateValue.length();
+        int pickerWidth = Math.min(108, this.fieldWidth / 3);
+        int pickerX = this.fieldLeft + this.fieldWidth - pickerWidth;
+
         this.nameBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 12,
                 this.fieldWidth, 20, Component.translatable("screen.silentvoicer.phrase_edit.name")));
-        this.nameBox.setMaxLength(128);
+        this.nameBox.setMaxLength(Math.max(128, nameValue.length()));
         this.nameBox.setValue(nameValue);
 
         this.templateBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 54,
-                this.fieldWidth, 20, Component.translatable("screen.silentvoicer.phrase_edit.template")));
-        this.templateBox.setMaxLength(4096);
+                this.fieldWidth - pickerWidth - 5, 20, Component.translatable("screen.silentvoicer.phrase_edit.template")));
+        this.templateBox.setMaxLength(Math.max(TEMPLATE_LIMIT, templateValue.length()));
         this.templateBox.setValue(templateValue);
+        this.templateBox.moveCursorTo(cursor, false);
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.picker.variables"),
+                button -> this.minecraft.gui.setScreen(new PhrasePickerScreen(this, false,
+                        PhraseChoices.variables(this.previewVariables.keySet(), this.wheelContext(), this.category))))
+                .bounds(pickerX, this.formTop + 54, pickerWidth, 20).build());
 
         this.iconBox = this.addRenderableWidget(new EditBox(this.font, this.fieldLeft, this.formTop + 96,
-                this.fieldWidth, 20, Component.translatable("screen.silentvoicer.phrase_edit.icon")));
-        this.iconBox.setMaxLength(128);
+                this.fieldWidth - pickerWidth - 5, 20, Component.translatable("screen.silentvoicer.phrase_edit.icon")));
+        this.iconBox.setMaxLength(Math.max(128, iconValue.length()));
         this.iconBox.setValue(iconValue);
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.picker.icons"),
+                button -> this.minecraft.gui.setScreen(new PhrasePickerScreen(this, true, PhraseChoices.icons())))
+                .bounds(pickerX, this.formTop + 96, pickerWidth, 20).build());
+        this.nameBox.setResponder(value -> updateWarning());
+        this.templateBox.setResponder(value -> updateWarning());
+        this.iconBox.setResponder(value -> updateWarning());
+        updateWarning();
 
         int categoryWidth = (this.fieldWidth - 6) / 2;
         this.addRenderableWidget(Button.builder(this.categoryLabel(), button -> {
             this.category = nextCategory(this.category);
+            this.updateWarning();
             button.setMessage(this.categoryLabel());
         }).bounds(this.fieldLeft, this.formTop + 138, categoryWidth, 20).build());
         this.addRenderableWidget(Button.builder(
@@ -109,38 +128,51 @@ public final class PhraseEditScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.phrase_edit.save"),
                 button -> this.save()).bounds(buttonX, this.formTop + 192, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.cancel"),
-                button -> this.onClose()).bounds(buttonX + buttonWidth + gap, this.formTop + 192,
+                button -> this.minecraft.gui.setScreen(this.parent)).bounds(buttonX + buttonWidth + gap, this.formTop + 192,
                 buttonWidth, 20).build());
-        if (this.pendingTemplateCursor >= 0) {
-            this.templateBox.setCursorPosition(Math.min(this.pendingTemplateCursor, templateValue.length()));
-            this.pendingTemplateCursor = -1;
-            this.setInitialFocus(this.templateBox);
-        } else {
-            this.setInitialFocus(this.nameBox);
-        }
     }
 
-
-    LinkedHashMap<String, CustomAction> customsDraft() {
-        return this.customsDraft;
+    @Override
+    protected void setInitialFocus() {
+        this.setInitialFocus(this.focusTemplate ? this.templateBox : this.nameBox);
+        this.focusTemplate = false;
     }
 
-    /** Inserts {variableName} at the current cursor unless an existing placeholder would be split. */
-    boolean insertCustomPlaceholder(String variableName) {
-        if (this.templateBox == null) {
-            return false;
-        }
+    void chooseIcon(String id) {
+        this.iconBox.setValue(id);
+    }
+
+    /** Return a localized error instead of splitting an existing token or truncating the suffix. */
+    String insertPlaceholder(String variableName) {
         String token = "{" + variableName + "}";
         String value = this.templateBox.getValue();
-        int cursor = Math.max(0, Math.min(this.templateBox.getCursorPosition(), value.length()));
+        int cursor = this.templateBox.getCursorPosition();
         if (TemplatePlaceholders.isCaretInsidePlaceholder(value, cursor)) {
-            return false;
+            return Component.translatable("screen.silentvoicer.custom_links.insert_blocked").getString();
+        }
+        if (value.length() + token.length() > TEMPLATE_LIMIT) {
+            return Component.translatable("screen.silentvoicer.picker.full", TEMPLATE_LIMIT).getString();
         }
         this.templateBox.setValue(value.substring(0, cursor) + token + value.substring(cursor));
-        int nextCursor = cursor + token.length();
-        this.templateBox.setCursorPosition(nextCursor);
-        this.pendingTemplateCursor = nextCursor;
-        return true;
+        this.templateBox.moveCursorTo(cursor + token.length(), false);
+        this.focusTemplate = true;
+        return null;
+    }
+
+    private void updateWarning() {
+        this.errorMessage = null;
+        Identifier icon = Identifier.tryParse(this.iconBox.getValue().trim());
+        String unknown = TemplatePlaceholders.firstUnknown(this.templateBox.getValue(),
+                this.previewVariables.keySet(), this.customsDraft.keySet());
+        if (unknown != null) {
+            this.warning = Component.translatable("screen.silentvoicer.phrase_edit.unknown", unknown).getString();
+        } else if (icon == null || !BuiltInRegistries.ITEM.containsKey(icon)) {
+            this.warning = Component.translatable("screen.silentvoicer.phrase_edit.invalid_icon").getString();
+        } else if (this.parent.hasOtherName(this.index, this.nameBox.getValue().trim())) {
+            this.warning = Component.translatable("screen.silentvoicer.phrase_edit.duplicate").getString();
+        } else {
+            this.warning = null;
+        }
     }
 
     WheelContext wheelContext() {
@@ -243,7 +275,19 @@ public final class PhraseEditScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.minecraft.gui.setScreen(this.parent);
+        Phrase initial = this.original == null ? new Phrase("", "minecraft:paper", "") : this.original;
+        Phrase current = new Phrase(this.nameBox.getValue(), this.iconBox.getValue(),
+                this.templateBox.getValue(), this.category, this.customsDraft);
+        if (current.equals(initial)) {
+            this.minecraft.gui.setScreen(this.parent);
+            return;
+        }
+        this.minecraft.gui.setScreen(new ConfirmScreen(discard ->
+                this.minecraft.gui.setScreen(discard ? this.parent : this),
+                Component.translatable("screen.silentvoicer.phrase_edit.discard_title"),
+                Component.translatable("screen.silentvoicer.phrase_edit.discard_message"),
+                Component.translatable("screen.silentvoicer.phrase_edit.discard"),
+                Component.translatable("screen.silentvoicer.phrase_edit.continue")));
     }
 
     @Override
@@ -262,13 +306,16 @@ public final class PhraseEditScreen extends Screen {
         this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.icon", this.formTop + 84);
         this.drawLabel(graphics, "screen.silentvoicer.phrase_edit.category", this.formTop + 126);
         graphics.text(this.font,
-                Component.translatable(this.category.descriptionKey(this.wheelContext())).getString(),
+                this.shorten(Component.translatable(this.category.descriptionKey(this.wheelContext())).getString(), this.fieldWidth),
                 this.fieldLeft, this.formTop + 164, TEXT_DIM);
         this.drawSamplePreview(graphics);
         boolean loadFailed = ConfigManager.hasLoadFailure();
         if (this.errorMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
                     this.width / 2, this.height - 24, TEXT_ERROR);
+        } else if (this.warning != null && !loadFailed) {
+            graphics.centeredText(this.font, this.shorten(this.warning, this.width - 24),
+                    this.width / 2, this.height - 16, TEXT_WARNING);
         } else {
             graphics.centeredText(this.font,
                     Component.translatable(loadFailed

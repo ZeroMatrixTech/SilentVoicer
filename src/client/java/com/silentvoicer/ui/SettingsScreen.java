@@ -7,6 +7,7 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
@@ -76,8 +77,12 @@ public final class SettingsScreen extends Screen {
                 }).bounds(x, top + this.rowStep * 6, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.reload_config"),
                         button -> this.requestReload()).bounds(x, top + this.rowStep * 7, buttonWidth, 20).build());
+        int halfWidth = (buttonWidth - 4) / 2;
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.key_bindings"),
+                button -> this.minecraft.gui.setScreen(new KeyBindsScreen(this, this.minecraft.options)))
+                .bounds(x, top + this.rowStep * 8, halfWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x, top + this.rowStep * 8, buttonWidth, 20).build());
+                .bounds(x + halfWidth + 4, top + this.rowStep * 8, halfWidth, 20).build());
     }
 
     private Component cancelOnDamageLabel() {

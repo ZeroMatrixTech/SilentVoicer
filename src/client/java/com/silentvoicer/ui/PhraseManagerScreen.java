@@ -1,5 +1,6 @@
 package com.silentvoicer.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.WheelContext;
@@ -7,13 +8,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Minimal in-game editor: list, add, edit, delete, reorder and immediate save. */
+/** Manages the ordered list for each wheel. Copies go through the draft editor before saving. */
 public final class PhraseManagerScreen extends Screen {
     private static final int ROW_HEIGHT = 24;
     private static final int TEXT_WHITE = 0xFFFFFFFF;
@@ -85,8 +87,8 @@ public final class PhraseManagerScreen extends Screen {
 
     private void buildActions(List<Phrase> phrases) {
         int gap = 4;
-        int actionWidth = Math.min(84, Math.max(40, (this.rowWidth() - 5 * gap) / 6));
-        int total = actionWidth * 6 + gap * 5;
+        int actionWidth = (this.rowWidth() - 6 * gap) / 7;
+        int total = actionWidth * 7 + gap * 6;
         int x = (this.width - total) / 2;
         int y = this.actionY();
 
@@ -96,18 +98,22 @@ public final class PhraseManagerScreen extends Screen {
                         Component.translatable("screen.silentvoicer.manager.edit"),
                         button -> this.openEditor(this.selectedIndex))
                 .bounds(x + actionWidth + gap, y, actionWidth, 20).build());
+        Button copy = this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.manager.copy"),
+                        button -> this.copySelected())
+                .bounds(x + (actionWidth + gap) * 2, y, actionWidth, 20).build());
+        copy.active = this.hasSelection();
         this.deleteButton = this.addRenderableWidget(Button.builder(
                         Component.translatable("screen.silentvoicer.manager.delete"), button -> this.confirmDelete())
-                .bounds(x + (actionWidth + gap) * 2, y, actionWidth, 20).build());
+                .bounds(x + (actionWidth + gap) * 3, y, actionWidth, 20).build());
         this.moveUpButton = this.addRenderableWidget(Button.builder(
                         Component.translatable("screen.silentvoicer.manager.up"), button -> this.moveSelected(-1))
-                .bounds(x + (actionWidth + gap) * 3, y, actionWidth, 20).build());
+                .bounds(x + (actionWidth + gap) * 4, y, actionWidth, 20).build());
         this.moveDownButton = this.addRenderableWidget(Button.builder(
                         Component.translatable("screen.silentvoicer.manager.down"), button -> this.moveSelected(1))
-                .bounds(x + (actionWidth + gap) * 4, y, actionWidth, 20).build());
+                .bounds(x + (actionWidth + gap) * 5, y, actionWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.back"),
                         button -> this.onClose())
-                .bounds(x + (actionWidth + gap) * 5, y, actionWidth, 20).build());
+                .bounds(x + (actionWidth + gap) * 6, y, actionWidth, 20).build());
 
         boolean selected = this.hasSelection();
         this.editButton.active = selected;
@@ -142,6 +148,25 @@ public final class PhraseManagerScreen extends Screen {
         } else if (index < this.phrases().size()) {
             this.minecraft.gui.setScreen(new PhraseEditScreen(this, index, this.phrases().get(index)));
         }
+    }
+
+    private void copySelected() {
+        if (this.hasSelection()) {
+            Phrase source = this.phrases().get(this.selectedIndex);
+            String name = Component.translatable("screen.silentvoicer.manager.copy_name", source.displayName()).getString();
+            Phrase draft = new Phrase(name, source.icon(), source.template(), source.category(), source.customs());
+            this.minecraft.gui.setScreen(new PhraseEditScreen(this, -1, draft));
+        }
+    }
+
+    boolean hasOtherName(int index, String name) {
+        List<Phrase> phrases = this.phrases();
+        for (int i = 0; i < phrases.size(); i++) {
+            if (i != index && phrases.get(i).displayName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Called by PhraseEditScreen after its draft has passed the same checks as config loading. */
@@ -291,6 +316,17 @@ public final class PhraseManagerScreen extends Screen {
     }
 
     @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_PAGEDOWN) {
+            int delta = event.key() == InputConstants.KEY_PAGEUP ? -this.visibleRows() : this.visibleRows();
+            this.scrollOffset = Math.clamp(this.scrollOffset + delta, 0, this.maxScroll());
+            this.rebuildWidgets();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY == 0.0) {
             return false;
@@ -339,7 +375,7 @@ public final class PhraseManagerScreen extends Screen {
         } else {
             footer = this.notice != null
                     ? this.shorten(this.notice, this.width - 24)
-                    : Component.translatable("screen.silentvoicer.manager.hint").getString();
+                    : this.shorten(Component.translatable("screen.silentvoicer.manager.hint").getString(), this.width - 24);
             footerColor = this.notice != null && this.noticeIsError ? TEXT_ERROR : TEXT_DIM;
         }
         graphics.centeredText(this.font, footer, this.width / 2, this.actionY() - 14, footerColor);

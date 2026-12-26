@@ -1,8 +1,28 @@
 package com.silentvoicer.template;
 
-/** Small caret helpers for editing brace-delimited template placeholders. */
+import java.util.Set;
+import java.util.regex.Matcher;
+
+/** Helpers for editing brace-delimited template placeholders. */
 public final class TemplatePlaceholders {
     private TemplatePlaceholders() {
+    }
+
+    /** Match the renderer's syntax. Unknown tokens remain literal and can still be saved. */
+    public static String firstUnknown(String template, Set<String> variables, Set<String> customIds) {
+        Matcher matcher = TemplateRenderer.PLACEHOLDER.matcher(template);
+        while (matcher.find()) {
+            String key = template.substring(matcher.start() + 1, matcher.end() - 1);
+            if (variables.contains(key)) {
+                continue;
+            }
+            if ((key.startsWith("player.custom.") || key.startsWith("target.custom.")
+                    || key.startsWith("item.custom.")) && customIds.contains(key.substring(key.lastIndexOf('.') + 1))) {
+                continue;
+            }
+            return matcher.group();
+        }
+        return null;
     }
 
     /** True when the caret is strictly inside an (even malformed or nested) brace pair. */

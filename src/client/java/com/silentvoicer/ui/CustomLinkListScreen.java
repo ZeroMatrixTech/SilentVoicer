@@ -1,10 +1,12 @@
 package com.silentvoicer.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.silentvoicer.config.CustomAction;
 import com.silentvoicer.config.WheelContext;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -163,8 +165,8 @@ public final class CustomLinkListScreen extends Screen {
         if (!this.hasSelection()) {
             return;
         }
-        if (!this.parent.insertCustomPlaceholder(prefix + this.ids().get(this.selectedIndex))) {
-            this.notice = Component.translatable("screen.silentvoicer.custom_links.insert_blocked").getString();
+        this.notice = this.parent.insertPlaceholder(prefix + this.ids().get(this.selectedIndex));
+        if (this.notice != null) {
             this.noticeIsError = true;
             return;
         }
@@ -208,6 +210,17 @@ public final class CustomLinkListScreen extends Screen {
             return text;
         }
         return this.font.plainSubstrByWidth(text, Math.max(0, maxWidth - 9)) + "...";
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_PAGEDOWN) {
+            int delta = event.key() == InputConstants.KEY_PAGEUP ? -this.visibleRows() : this.visibleRows();
+            this.scrollOffset = Math.clamp(this.scrollOffset + delta, 0, this.maxScroll());
+            this.rebuildWidgets();
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override

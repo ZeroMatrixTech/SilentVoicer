@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 /** Replaces known {name} placeholders in a phrase template with snapshot values. */
 public final class TemplateRenderer {
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z][a-z0-9_.]*)(?::([0-9]{1,3}))?\\}");
+    static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z][a-z0-9_.]*)(?::([0-9]{1,3}))?\\}");
 
     private TemplateRenderer() {
     }

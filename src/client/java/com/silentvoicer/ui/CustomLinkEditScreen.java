@@ -79,6 +79,10 @@ public final class CustomLinkEditScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.cancel"),
                 button -> this.onClose()).bounds(buttonX + buttonWidth + gap, this.formTop + 180,
                 buttonWidth, 20).build());
+    }
+
+    @Override
+    protected void setInitialFocus() {
         this.setInitialFocus(this.idBox);
     }
 
