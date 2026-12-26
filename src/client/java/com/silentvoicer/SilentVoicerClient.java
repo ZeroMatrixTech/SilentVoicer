@@ -9,6 +9,8 @@ import com.silentvoicer.ui.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -24,6 +26,7 @@ public final class SilentVoicerClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static KeyMapping openWheelKey;
     public static KeyMapping openSettingsKey;
+    public static KeyMapping worldWheelKey;
     private static boolean loadFailureNoticeShown;
 
     @Override
@@ -37,6 +40,22 @@ public final class SilentVoicerClient implements ClientModInitializer {
         openSettingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.silentvoicer.open_settings", InputConstants.KEY_K, category));
 
+        worldWheelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.silentvoicer.world_wheel", InputConstants.UNKNOWN.getValue(), category));
+
+        // The inventory remains the active screen while its wheel owns keyboard input.
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (WheelController.isSupportedInventoryScreen(screen)) {
+                ScreenKeyboardEvents.allowKeyRelease(screen).register((owner, event) -> {
+                    var wheel = WheelController.getInventoryOverlay(owner);
+                    if (wheel == null) {
+                        return true;
+                    }
+                    wheel.keyReleased(event);
+                    return false;
+                });
+            }
+        });
         ClientTickEvents.END_CLIENT_TICK.register(SilentVoicerClient::onEndTick);
         ChatLinkEvents.register();
         CompanionClient.register();
@@ -47,6 +66,11 @@ public final class SilentVoicerClient implements ClientModInitializer {
         while (openSettingsKey.consumeClick()) {
             if (client.gui.screen() == null && client.player != null) {
                 client.gui.setScreen(new SettingsScreen(null));
+            }
+        }
+        while (worldWheelKey.consumeClick()) {
+            if (client.gui.screen() == null && client.gui.overlay() == null && client.isWindowActive()) {
+                WheelController.openFromWorld(client);
             }
         }
         WheelController.tickInventoryOverlay(client);

@@ -77,12 +77,15 @@ public final class SettingsScreen extends Screen {
                 }).bounds(x, top + this.rowStep * 6, buttonWidth, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.reload_config"),
                         button -> this.requestReload()).bounds(x, top + this.rowStep * 7, buttonWidth, 20).build());
-        int halfWidth = (buttonWidth - 4) / 2;
+        int third = (buttonWidth - 8) / 3;
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.key_bindings"),
                 button -> this.minecraft.gui.setScreen(new KeyBindsScreen(this, this.minecraft.options)))
-                .bounds(x, top + this.rowStep * 8, halfWidth, 20).build());
+                .bounds(x, top + this.rowStep * 8, third, 20).build());
+        this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.guide"),
+                button -> this.minecraft.gui.setScreen(new GuideScreen(this)))
+                .bounds(x + third + 4, top + this.rowStep * 8, third, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(x + halfWidth + 4, top + this.rowStep * 8, halfWidth, 20).build());
+                .bounds(x + 2 * (third + 4), top + this.rowStep * 8, buttonWidth - 2 * (third + 4), 20).build());
     }
 
     private Component cancelOnDamageLabel() {
@@ -106,7 +109,7 @@ public final class SettingsScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         if (!ConfigManager.hasLoadFailure() || this.formTop >= 80) {
-            graphics.centeredText(this.font, this.title, this.width / 2, 20, 0xFFFFFFFF);
+            graphics.centeredText(this.font, this.title, this.width / 2, Math.min(20, this.formTop - 15), 0xFFFFFFFF);
         }
         this.drawLoadFailureWarning(graphics);
         graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.settings_hint").getString(),

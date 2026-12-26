@@ -67,13 +67,6 @@ public abstract class CreativeModeInventoryScreenMixin {
         }
     }
 
-    @Inject(method = "keyReleased", at = @At("HEAD"), cancellable = true)
-    private void silentvoicer$keyReleased(KeyEvent event, CallbackInfoReturnable<Boolean> cir) {
-        if (this.silentvoicer$overlay() != null) {
-            cir.setReturnValue(true);
-        }
-    }
-
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
     private void silentvoicer$charTyped(CharacterEvent event, CallbackInfoReturnable<Boolean> cir) {
         if (this.silentvoicer$overlay() != null) {
