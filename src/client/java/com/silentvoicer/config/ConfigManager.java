@@ -47,6 +47,7 @@ public final class ConfigManager {
             .create();
     private static final String FILE_NAME = "silentvoicer.json";
     private static final String DEFAULT_RESOURCE = "/assets/silentvoicer/default_config.json";
+    private static final String ENGLISH_RESOURCE = "/assets/silentvoicer/default_config_en_us.json";
     private static final Pattern CUSTOM_ID = Pattern.compile("[a-z0-9_]{1,32}");
     private static final Pattern BRACED_TOKEN = Pattern.compile("\\{([^{}]*)}");
 
@@ -60,15 +61,24 @@ public final class ConfigManager {
     }
 
     public static void initialize() {
-        initialize(FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME));
+        initialize("zh_cn");
+    }
+
+    /** Language only chooses the initial file. Once created, every phrase belongs to the player. */
+    public static void initialize(String languageCode) {
+        initialize(FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME), languageCode);
     }
 
     static void initialize(Path path) {
+        initialize(path, null);
+    }
+
+    static void initialize(Path path, String languageCode) {
         configPath = path;
         try {
             if (Files.notExists(configPath)) {
                 Files.createDirectories(configPath.getParent());
-                copyDefaultFile();
+                copyDefaultFile("en_us".equalsIgnoreCase(languageCode) ? ENGLISH_RESOURCE : DEFAULT_RESOURCE);
                 SilentVoicerClient.LOGGER.info("Created default config at {}", configPath);
             }
             config = readAndValidate(configPath);
@@ -218,10 +228,10 @@ public final class ConfigManager {
         }
     }
 
-    private static void copyDefaultFile() throws IOException {
-        try (InputStream in = ConfigManager.class.getResourceAsStream(DEFAULT_RESOURCE)) {
+    private static void copyDefaultFile(String resource) throws IOException {
+        try (InputStream in = ConfigManager.class.getResourceAsStream(resource)) {
             if (in == null) {
-                throw new IOException("Missing default config resource: " + DEFAULT_RESOURCE);
+                throw new IOException("Missing default config resource: " + resource);
             }
             Files.copy(in, configPath);
         }

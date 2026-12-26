@@ -2,6 +2,7 @@ package com.silentvoicer.config;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.silentvoicer.template.PhraseRenderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -12,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -54,6 +57,92 @@ class ConfigManagerAtomicSaveTest {
         this.pathField().set(null, this.oldPath);
         this.configField().set(null, this.oldConfig);
         this.loadField().set(null, this.oldLoadFailure);
+    }
+
+    @Test
+    void englishDefaultsOnlyTranslateTheLabelsAndTemplateText() throws Exception {
+        this.captureState();
+        try {
+            Path zh = tempDir.resolve("zh.json");
+            Path en = tempDir.resolve("en.json");
+            ConfigManager.initialize(zh, "zh_cn");
+            assertFalse(ConfigManager.hasLoadFailure());
+            ConfigManager.initialize(en, "en_us");
+            assertFalse(ConfigManager.hasLoadFailure());
+            var config = ConfigManager.get();
+            assertEquals(8, config.wheels.world.size());
+            assertEquals(9, config.wheels.inventory.size());
+            assertEquals("I'm here.", config.wheels.world.getFirst().template());
+            var recipe = config.wheels.inventory.getFirst();
+            assertEquals("I need Oak Slab × 4. Missing Oak Planksx2.", PhraseRenderer.render(recipe, Map.of(
+                    "recipe.result.name", "Oak Slab", "recipe.wanted", "4", "recipe.missing", "Missing Oak Planksx2")));
+
+            JsonObject chinese = JsonParser.parseString(Files.readString(zh)).getAsJsonObject();
+            JsonObject english = JsonParser.parseString(Files.readString(en)).getAsJsonObject();
+            Pattern token = Pattern.compile("\\{[^{}]+}");
+            for (String wheel : List.of("world", "inventory")) {
+                var original = chinese.getAsJsonObject("wheels").getAsJsonArray(wheel);
+                var localized = english.getAsJsonObject("wheels").getAsJsonArray(wheel);
+                assertEquals(original.size(), localized.size());
+                for (int i = 0; i < original.size(); i++) {
+                    var first = original.get(i).getAsJsonObject();
+                    var second = localized.get(i).getAsJsonObject();
+                    assertFalse(first.remove("displayName").equals(second.remove("displayName")));
+                    String template = first.remove("template").getAsString();
+                    String translated = second.remove("template").getAsString();
+                    assertFalse(template.equals(translated));
+                    assertEquals(token.matcher(template).results().map(MatchResult::group).toList(),
+                            token.matcher(translated).results().map(MatchResult::group).toList());
+                }
+            }
+            assertEquals(chinese, english);
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
+    void languageSwitchNeverReplacesExistingTextOrRepairsABrokenFile() throws Exception {
+        this.captureState();
+        try {
+            Path file = tempDir.resolve("silentvoicer.json");
+            ConfigManager.initialize(file, "en_us");
+            String english = Files.readString(file);
+            ConfigManager.initialize(file, "zh_cn");
+            assertEquals(english, Files.readString(file));
+            assertEquals("I'm here.", ConfigManager.get().wheels.world.getFirst().template());
+            String edited = english.replace("I'm here.", "My own message.");
+            Files.writeString(file, edited);
+            ConfigManager.initialize(file, "en_us");
+            assertEquals("My own message.", ConfigManager.get().wheels.world.getFirst().template());
+            assertEquals(edited, Files.readString(file));
+
+            Files.writeString(file, "{broken");
+            ConfigManager.initialize(file, "en_us");
+            assertTrue(ConfigManager.hasLoadFailure());
+            ConfigManager.setCancelOnDamage(false);
+            assertEquals("{broken", Files.readString(file));
+        } finally {
+            this.restoreState();
+        }
+    }
+
+    @Test
+    void unknownAndMissingLanguagesUseTheOriginalChineseResource() throws Exception {
+        this.captureState();
+        try {
+            Path legacy = tempDir.resolve("legacy.json");
+            ConfigManager.initialize(legacy);
+            assertEquals("我在这里。", ConfigManager.get().wheels.world.getFirst().template());
+            for (String language : new String[]{null, "", "de_de", "en_gb", "zh_cn"}) {
+                Path file = tempDir.resolve("defaults-" + language + ".json");
+                ConfigManager.initialize(file, language);
+                assertFalse(ConfigManager.hasLoadFailure());
+                assertEquals(Files.readString(legacy), Files.readString(file));
+            }
+        } finally {
+            this.restoreState();
+        }
     }
 
     @Test

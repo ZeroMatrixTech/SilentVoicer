@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "cancelOnDamage": true,
+  "showCategoryTooltips": true,
+  "worldBackdropOpacity": 30,
+  "inventoryBackdropOpacity": 30,
+  "worldSurfaceOpacity": 65,
+  "inventorySurfaceOpacity": 65,
+  "wheels": {
+    "world": [
+      {
+        "displayName": "I'm here",
+        "icon": "minecraft:compass",
+        "template": "I'm here.",
+        "category": "always"
+      },
+      {
+        "displayName": "Need help",
+        "icon": "minecraft:bell",
+        "template": "I need help!",
+        "category": "always"
+      },
+      {
+        "displayName": "Wait",
+        "icon": "minecraft:clock",
+        "template": "Wait a second.",
+        "category": "always"
+      },
+      {
+        "displayName": "On my way",
+        "icon": "minecraft:feather",
+        "template": "I'm on my way.",
+        "category": "always"
+      },
+      {
+        "displayName": "Follow me",
+        "icon": "minecraft:lead",
+        "template": "Follow me.",
+        "category": "always"
+      },
+      {
+        "displayName": "Watch out",
+        "icon": "minecraft:shield",
+        "template": "Watch out!",
+        "category": "always"
+      },
+      {
+        "displayName": "Group up",
+        "icon": "minecraft:spyglass",
+        "template": "Let's meet here.",
+        "category": "always"
+      },
+      {
+        "displayName": "Thanks",
+        "icon": "minecraft:emerald",
+        "template": "Thanks!",
+        "category": "always"
+      }
+    ],
+    "inventory": [
+      {
+        "displayName": "Ingredients",
+        "icon": "minecraft:crafting_table",
+        "template": "I need {recipe.result.name} × {recipe.wanted}. {recipe.missing}.",
+        "category": "recipe"
+      },
+      {
+        "displayName": "I have it",
+        "icon": "minecraft:chest",
+        "template": "I have this.",
+        "category": "always"
+      },
+      {
+        "displayName": "Need more",
+        "icon": "minecraft:hopper",
+        "template": "I need more.",
+        "category": "always"
+      },
+      {
+        "displayName": "Enough?",
+        "icon": "minecraft:oak_sign",
+        "template": "Is this enough?",
+        "category": "always"
+      },
+      {
+        "displayName": "For you",
+        "icon": "minecraft:emerald",
+        "template": "These are for you.",
+        "category": "always"
+      },
+      {
+        "displayName": "No space",
+        "icon": "minecraft:shulker_box",
+        "template": "My inventory is full.",
+        "category": "always"
+      },
+      {
+        "displayName": "Took it",
+        "icon": "minecraft:shears",
+        "template": "I took it.",
+        "category": "always"
+      },
+      {
+        "displayName": "Left here",
+        "icon": "minecraft:barrel",
+        "template": "I left it here.",
+        "category": "always"
+      },
+      {
+        "displayName": "Ready",
+        "icon": "minecraft:clock",
+        "template": "I'm ready.",
+        "category": "always"
+      }
+    ]
+  }
+}
