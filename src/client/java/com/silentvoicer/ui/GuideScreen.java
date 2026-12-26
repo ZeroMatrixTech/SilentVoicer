@@ -1,6 +1,7 @@
 package com.silentvoicer.ui;
 
 import com.silentvoicer.SilentVoicerClient;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -16,7 +17,18 @@ final class GuideScreen extends Screen {
     private static final String PREFIX = "screen.silentvoicer.guide.";
     private final Screen parent;
     private final List<List<FormattedCharSequence>> paragraphs = new ArrayList<>();
-    private boolean examples;
+    private enum Page {
+        CONTROLS("controls"), EXAMPLES("examples"), MODS("mods");
+
+        final String key;
+
+        Page(String key) {
+            this.key = key;
+        }
+    }
+
+    private final boolean jade = FabricLoader.getInstance().isModLoaded("jade");
+    private Page page = Page.CONTROLS;
     private int left;
     private int top;
     private int lineStep;
@@ -31,7 +43,15 @@ final class GuideScreen extends Screen {
         int textWidth = Math.min(360, this.width - 32);
         this.left = (this.width - textWidth) / 2;
         this.paragraphs.clear();
-        if (this.examples) {
+        if (this.page == Page.MODS) {
+            if (SilentVoicerClient.jeiRecipeKey != null) {
+                addBinding(textWidth, "jei", SilentVoicerClient.jeiRecipeKey);
+                addText(textWidth, "jei_scope");
+            }
+            if (this.jade) {
+                addText(textWidth, "jade");
+            }
+        } else if (this.page == Page.EXAMPLES) {
             addText(textWidth, "edit");
             addText(textWidth, "target");
             addText(textWidth, "item");
@@ -48,9 +68,14 @@ final class GuideScreen extends Screen {
         this.lineStep = Math.min(13, (this.height - 84) / lines);
         this.top = (this.height - lines * this.lineStep - 24) / 2;
         int y = Math.min(this.height - 30, this.top + lines * this.lineStep + 38);
-        this.addRenderableWidget(Button.builder(Component.translatable(PREFIX + (this.examples ? "controls" : "examples")),
+        Page next = switch (this.page) {
+            case CONTROLS -> Page.EXAMPLES;
+            case EXAMPLES -> this.jade || SilentVoicerClient.jeiRecipeKey != null ? Page.MODS : Page.CONTROLS;
+            case MODS -> Page.CONTROLS;
+        };
+        this.addRenderableWidget(Button.builder(Component.translatable(PREFIX + next.key),
                 button -> {
-                    this.examples = !this.examples;
+                    this.page = next;
                     this.rebuildWidgets();
                 }).bounds(this.width / 2 - 122, y, 120, 20).build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> this.onClose())
@@ -72,7 +97,7 @@ final class GuideScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(this.font, Component.translatable(PREFIX + (this.examples ? "examples" : "controls")),
+        graphics.centeredText(this.font, Component.translatable(PREFIX + this.page.key),
                 this.width / 2, this.top - 20, 0xFFFFDD77);
         int y = this.top;
         for (var paragraph : this.paragraphs) {

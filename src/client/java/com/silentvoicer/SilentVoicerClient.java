@@ -7,10 +7,12 @@ import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.ui.SettingsScreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -27,11 +29,13 @@ public final class SilentVoicerClient implements ClientModInitializer {
     public static KeyMapping openWheelKey;
     public static KeyMapping openSettingsKey;
     public static KeyMapping worldWheelKey;
+    public static KeyMapping jeiRecipeKey;
     private static boolean loadFailureNoticeShown;
 
     @Override
     public void onInitializeClient() {
-        ConfigManager.initialize();
+        ClientLifecycleEvents.CLIENT_STARTED.register(client ->
+                ConfigManager.initialize(client.options.languageCode));
 
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(MOD_ID, "controls"));
@@ -42,6 +46,11 @@ public final class SilentVoicerClient implements ClientModInitializer {
 
         worldWheelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.silentvoicer.world_wheel", InputConstants.UNKNOWN.getValue(), category));
+
+        if (FabricLoader.getInstance().isModLoaded("jei")) {
+            jeiRecipeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                    "key.silentvoicer.jei_recipe", InputConstants.UNKNOWN.getValue(), category));
+        }
 
         // The inventory remains the active screen while its wheel owns keyboard input.
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {

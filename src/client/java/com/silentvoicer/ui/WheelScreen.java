@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.silentvoicer.companion.CompanionClient;
 import com.silentvoicer.companion.PresetBook;
 import com.silentvoicer.companion.ServerPhrases;
+import com.silentvoicer.compat.jade.JadeTargetIcon;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
@@ -67,6 +68,7 @@ public final class WheelScreen extends Screen {
 
     private final Screen parentScreen;
     private final WheelContext context;
+    private final ItemStack targetIcon;
     private final List<Phrase> phrases;
     private final TemplateVariables variables;
     private final float initialHealth;
@@ -111,6 +113,7 @@ public final class WheelScreen extends Screen {
         super(environment.client(), environment.font(), Component.translatable("screen.silentvoicer.wheel"));
         this.parentScreen = parentScreen;
         this.context = context;
+        this.targetIcon = context == WheelContext.WORLD ? JadeTargetIcon.capture(environment.client()) : ItemStack.EMPTY;
         this.phrases = phrases;
         this.variables = variables;
         this.initialHealth = environment.health();
@@ -539,6 +542,9 @@ public final class WheelScreen extends Screen {
         Component nameText = Component.literal(shownName)
                 .withStyle(ChatFormatting.YELLOW, ChatFormatting.UNDERLINE);
         graphics.centeredText(this.font, nameText, cx, nameTop, TEXT_WHITE);
+        if (!this.targetIcon.isEmpty()) {
+            graphics.item(this.targetIcon, cx - 8, cy + 3);
+        }
         Rect nameRect = new Rect(cx - nameWidth / 2, nameTop, nameWidth, this.font.lineHeight);
         if (nameRect.contains(mouseX, mouseY)) {
             if (inventory) {
@@ -646,7 +652,7 @@ public final class WheelScreen extends Screen {
         int textY = cy + (int) Math.round(Math.sin(angle) * textRadius) - this.font.lineHeight / 2;
         if (hovered && this.focus != null) {
             graphics.outline(textX - 9, textY - 18, 18, 18, FOCUS_COLOR);
-            graphics.centeredText(this.font, this.shorten(label, this.width - 24),
+            FooterText.draw(graphics, this.font, this.shorten(label, this.width - 24),
                     cx, this.height - 29, FOCUS_COLOR);
         }
         graphics.item(icon, textX - 8, textY - 17);
@@ -745,19 +751,19 @@ public final class WheelScreen extends Screen {
 
     private void drawFooterMessage(GuiGraphicsExtractor graphics) {
         if (this.errorMessage != null) {
-            graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
+            FooterText.draw(graphics, this.font, this.shorten(this.errorMessage, this.width - 24),
                     this.width / 2, this.height - 16, TEXT_ERROR);
         } else if (!this.showingAll && this.phrases.isEmpty() && this.serverMenu.options.isEmpty()) {
-            graphics.centeredText(this.font,
+            FooterText.draw(graphics, this.font,
                     Component.translatable("screen.silentvoicer.no_available_phrases").getString(),
                     this.width / 2, this.height - 16, TEXT_DIM);
         } else {
             if (this.showingAll && this.maxScroll() > 0) {
-                graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.scroll_hint").getString(),
+                FooterText.draw(graphics, this.font, Component.translatable("screen.silentvoicer.scroll_hint").getString(),
                         this.width / 2, this.height - 29, TEXT_DIM);
             }
             String hint = Component.translatable("screen.silentvoicer.wheel.keys").getString();
-            graphics.centeredText(this.font, this.shorten(hint, this.width - 24),
+            FooterText.draw(graphics, this.font, this.shorten(hint, this.width - 24),
                     this.width / 2, this.height - 16, TEXT_DIM);
         }
     }

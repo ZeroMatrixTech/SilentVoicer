@@ -1,10 +1,12 @@
 package com.silentvoicer.mixin;
 
 import com.silentvoicer.SilentVoicerClient;
+import com.silentvoicer.compat.jei.JeiRecipeLookup;
 import com.silentvoicer.input.WheelController;
 import com.silentvoicer.recipe.RecipeSearchScreen;
 import com.silentvoicer.ui.WheelScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
@@ -99,6 +101,30 @@ public abstract class AbstractContainerScreenMixin {
         WheelScreen overlay = this.silentvoicer$overlay();
         if (overlay != null) {
             overlay.keyPressed(event);
+            cir.setReturnValue(true);
+            return;
+        }
+        // Run after the inventory's own recipe book / creative search handling.
+        // Never reinterpret clicks on JEI entries as clicks on actual inventory slots.
+        var key = SilentVoicerClient.jeiRecipeKey;
+        if (key == null || key.isUnbound() || !key.matches(event)) {
+            return;
+        }
+        Screen screen = (Screen) (Object) this;
+        Minecraft client = Minecraft.getInstance();
+        if (!WheelController.isSupportedInventoryScreen(screen) || client.gui.screen() != screen
+                || client.player == null || client.level == null || !this.menu.getCarried().isEmpty()
+                || screen.getFocused() instanceof EditBox) {
+            return;
+        }
+        double x = client.mouseHandler.getScaledXPos(client.getWindow());
+        double y = client.mouseHandler.getScaledYPos(client.getWindow());
+        if (this.silentvoicer$getHoveredSlot(x, y) != null) {
+            return;
+        }
+        var result = JeiRecipeLookup.hoveredItemId();
+        if (result.isPresent()) {
+            client.gui.setScreen(new RecipeSearchScreen(screen, result.get()));
             cir.setReturnValue(true);
         }
     }

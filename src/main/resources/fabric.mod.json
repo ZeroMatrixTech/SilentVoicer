@@ -13,6 +13,9 @@
   "entrypoints": {
     "main": ["com.silentvoicer.companion.CompanionProtocol"],
     "server": ["com.silentvoicer.companion.CompanionServer"],
+    "jei_mod_plugin": ["com.silentvoicer.compat.jei.SilentVoicerJeiPlugin"],
+    "jade": ["com.silentvoicer.compat.jade.SilentVoicerJadePlugin"],
+    "silentvoicer_jade_client": ["com.silentvoicer.compat.jade.JadeClientPlugin"],
     "client": [
       "com.silentvoicer.SilentVoicerClient"
     ]
@@ -23,6 +26,10 @@
       "environment": "client"
     }
   ],
+  "suggests": {
+    "jei": "*",
+    "jade": "*"
+  },
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",

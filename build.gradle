@@ -5,11 +5,14 @@ plugins {
 
 repositories {
 	mavenCentral()
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
-	// for more information about repositories.
+	exclusiveContent {
+		forRepository { maven { url = "https://maven.blamejared.com" } }
+		filter { includeGroup "mezz.jei" }
+	}
+	exclusiveContent {
+		forRepository { maven { url = "https://api.modrinth.com/maven" } }
+		filter { includeGroup "maven.modrinth" }
+	}
 }
 
 loom {
@@ -30,6 +33,14 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional integrations. Neither mod is packaged or required at runtime.
+	def jeiApi = "mezz.jei:jei-26.3-common-api:31.25.0.136"
+	def jade = "maven.modrinth:nvQzSEkH:71CTWqdE" // Jade 26.3.5 Fabric
+	clientCompileOnly(jeiApi) { transitive = false }
+	testImplementation(jeiApi) { transitive = false }
+	compileOnly(jade) { transitive = false }
+	clientCompileOnly(jade) { transitive = false }
 
 	testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher"

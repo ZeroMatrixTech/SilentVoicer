@@ -7,6 +7,7 @@ import net.minecraft.client.StringSplitter;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
@@ -46,6 +47,25 @@ class RecipeScreenTest {
         }
         assertTrue(RecipeSearchScreen.computeMatches(catalog, "unknown").isEmpty());
         assertTrue(RecipeSearchScreen.computeMatches(null, "").isEmpty());
+    }
+
+    @Test
+    void viewerLookupRequiresTheExactDisplayedResultAndNeverChoosesOneRecipe() {
+        var id = Identifier.parse("example:oak_slab");
+        var exact = new RecipeCandidate(2, "Slab", id.toString(), 6, "A", List.of(), List.of("oak slab"));
+        var alternate = new RecipeCandidate(1, "Slab", id.toString(), 2, "B", null, List.of("oak slab"));
+        var otherMod = new RecipeCandidate(3, "Slab", "other:oak_slab", 6, "C", List.of(), List.of("oak slab"));
+        var punctuation = new RecipeCandidate(4, "Slab", "example:oak-slab", 6, "D", List.of(),
+                List.of("example:oak-slab"));
+        var alias = new RecipeCandidate(5, "Alias", "example:alias", 6, "E", List.of(), List.of(id.toString()));
+        var catalog = List.of(exact, alternate, otherMod, punctuation, alias);
+        assertEquals(List.of(alternate, exact), RecipeSearchScreen.computeMatches(catalog, id.toString(), id));
+        assertTrue(RecipeSearchScreen.computeMatches(List.of(otherMod, punctuation, alias), id.toString(), id).isEmpty());
+        assertTrue(RecipeSearchScreen.computeMatches(null, id.toString(), id).isEmpty());
+        assertEquals(catalog.size(), RecipeSearchScreen.computeMatches(catalog, "", id).size());
+        assertEquals(RecipeSearchScreen.computeMatches(catalog, "oak slab"),
+                RecipeSearchScreen.computeMatches(catalog, "oak slab", id));
+        assertTrue(RecipeSearchScreen.computeMatches(catalog, id.toString()).contains(punctuation));
     }
 
     @Test

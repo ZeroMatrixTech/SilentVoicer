@@ -112,10 +112,10 @@ public final class SettingsScreen extends Screen {
             graphics.centeredText(this.font, this.title, this.width / 2, Math.min(20, this.formTop - 15), 0xFFFFFFFF);
         }
         this.drawLoadFailureWarning(graphics);
-        graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.settings_hint").getString(),
+        FooterText.draw(graphics, this.font, Component.translatable("screen.silentvoicer.settings_hint").getString(),
                 this.width / 2, this.height - 12, 0xFFA0A0A0);
         if (this.statusMessage != null) {
-            graphics.centeredText(this.font, this.shorten(this.statusMessage, this.width - 24),
+            FooterText.draw(graphics, this.font, this.shorten(this.statusMessage, this.width - 24),
                     this.width / 2, this.height - 24, this.statusMessageIsError ? 0xFFFF5555 : 0xFFA0FFA0);
         }
     }
