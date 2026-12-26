@@ -17,7 +17,7 @@ import java.util.List;
 /** A player-opened reference. Going back keeps the settings screen and its pending sliders. */
 final class GuideScreen extends Screen {
     private static final String PREFIX = "screen.silentvoicer.guide.";
-    private static final URI GITHUB_GUIDE = URI.create("https://github.com/Ankarnassia/SilentVoicer/blob/main/README.md");
+    private static final URI GITHUB_GUIDE = URI.create("https://github.com/ZeroMatrixTech/SilentVoicer/blob/main/README.md");
     private final Screen parent;
     private final List<List<FormattedCharSequence>> paragraphs = new ArrayList<>();
     private enum Page {
