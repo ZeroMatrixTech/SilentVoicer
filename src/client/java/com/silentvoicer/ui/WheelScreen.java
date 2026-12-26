@@ -1,6 +1,7 @@
 package com.silentvoicer.ui;
 
 import com.silentvoicer.companion.CompanionClient;
+import com.silentvoicer.companion.ServerPhrases;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
 import com.silentvoicer.config.PhraseCategory;
@@ -27,7 +28,9 @@ import org.lwjgl.sdl.SDLMouse;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public final class WheelScreen extends Screen {
     private static final int ROW_HEIGHT = 24;
@@ -57,6 +60,7 @@ public final class WheelScreen extends Screen {
     private final boolean overlayMode;
 
     private final Consumer<String> sender;
+    final ServerMenu serverMenu;
     private boolean submitted;
     private boolean showingAll;
     private int scrollOffset;
@@ -89,6 +93,7 @@ public final class WheelScreen extends Screen {
         this.initialHealth = environment.health();
         this.sender = environment.sender();
         this.overlayMode = overlayMode;
+        this.serverMenu = new ServerMenu();
     }
 
     @Override
@@ -167,7 +172,9 @@ public final class WheelScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.isEscape()) {
-            if (this.showingAll) {
+            if (this.serverMenu.open) {
+                this.serverMenu.back();
+            } else if (this.showingAll) {
                 this.showingAll = false;
                 this.scrollOffset = 0;
                 this.errorMessage = null;
@@ -197,6 +204,9 @@ public final class WheelScreen extends Screen {
             }
             return true;
         }
+        if (this.serverMenu.click(event.x(), event.y())) {
+            return true;
+        }
         int slot = this.slotAt(event.x(), event.y());
         if (slot == CANCEL_SLOT) {
             this.closeToParent();
@@ -221,6 +231,10 @@ public final class WheelScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (this.serverMenu.open && scrollY != 0.0) {
+            this.serverMenu.turnPage(scrollY > 0.0 ? -1 : 1);
+            return true;
+        }
         if (!this.showingAll || scrollY == 0.0) {
             return false;
         }
@@ -238,6 +252,10 @@ public final class WheelScreen extends Screen {
                     String.valueOf(e.getMessage())).getString();
             return;
         }
+        this.submit(text, null);
+    }
+
+    private void submit(String text, ServerPhrases.Snapshot source) {
         if (text.chars().anyMatch(Character::isISOControl)) {
             this.errorMessage = Component.translatable("screen.silentvoicer.companion.invalid").getString();
             return;
@@ -252,13 +270,20 @@ public final class WheelScreen extends Screen {
                     "screen.silentvoicer.too_long", message.length(), SharedConstants.MAX_CHAT_LENGTH).getString();
             return;
         }
+        if (source != null && (!source.isCurrent() || text.stripLeading().startsWith("/")
+                || !text.equals(message.wire()) || text.toUpperCase(Locale.ROOT).contains("[SV"))) {
+            this.errorMessage = Component.translatable("screen.silentvoicer.presets.invalid").getString();
+            return;
+        }
         this.submitted = true;
         if (this.overlayMode) {
             WheelController.clearInventoryOverlay(this);
         } else {
             this.minecraft.gui.setScreen(null);
         }
-        this.sender.accept(message.wire());
+        if (source == null || source.isCurrent()) {
+            this.sender.accept(message.wire());
+        }
     }
 
     @Override
@@ -279,10 +304,13 @@ public final class WheelScreen extends Screen {
     }
 
     private void drawOverlayContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        if (this.showingAll) {
+        if (this.serverMenu.open) {
+            this.serverMenu.draw(graphics, mouseX, mouseY);
+        } else if (this.showingAll) {
             this.drawAllPhrases(graphics, mouseX, mouseY);
         } else {
             this.drawWheel(graphics, mouseX, mouseY);
+            this.serverMenu.drawEntry(graphics, mouseX, mouseY);
         }
         this.drawFooterMessage(graphics);
     }
@@ -549,7 +577,7 @@ public final class WheelScreen extends Screen {
         if (this.errorMessage != null) {
             graphics.centeredText(this.font, this.shorten(this.errorMessage, this.width - 24),
                     this.width / 2, this.height - 16, TEXT_ERROR);
-        } else if (!this.showingAll && this.phrases.isEmpty()) {
+        } else if (!this.showingAll && this.phrases.isEmpty() && this.serverMenu.options.isEmpty()) {
             graphics.centeredText(this.font,
                     Component.translatable("screen.silentvoicer.no_available_phrases").getString(),
                     this.width / 2, this.height - 16, TEXT_DIM);
@@ -765,6 +793,175 @@ public final class WheelScreen extends Screen {
             }
         }
         return -1;
+    }
+
+    /** Separate from local sectors and the local all-phrases list, including in inventory overlays. */
+    final class ServerMenu {
+        private static final Rect ENTRY = new Rect(8, 8, 118, 20);
+        private static final int ACCENT = 0xFF81E1F7;
+        private final ServerPhrases.Snapshot snapshot = ServerPhrases.snapshot();
+        private final List<ServerPhrases.Option> options = this.snapshot.forWheel(context);
+        private boolean open;
+        private int page;
+        private ServerPhrases.Option selection;
+        private Rect renderedSend;
+
+        private Rect action(int offset, int buttonWidth) {
+            return new Rect(width / 2 + offset - buttonWidth / 2, height - 40, buttonWidth, 20);
+        }
+
+        private int rows() {
+            return Math.max(1, (height - 46 - listTop()) / ROW_HEIGHT);
+        }
+
+        private int lastPage() {
+            return (this.options.size() - 1) / this.rows();
+        }
+
+        private void turnPage(int delta) {
+            if (this.selection == null && this.snapshot.isCurrent()) {
+                this.page = Math.clamp(this.page + delta, 0, this.lastPage());
+            }
+        }
+
+        private void back() {
+            this.open = this.selection != null && this.snapshot.isCurrent();
+            this.selection = null;
+            this.renderedSend = null;
+            errorMessage = null;
+            if (!this.open) {
+                this.page = 0;
+            }
+        }
+
+        private boolean click(double x, double y) {
+            if (!this.open) {
+                this.open = !this.options.isEmpty() && ENTRY.contains(x, y);
+                return this.open;
+            }
+            if (this.action(-60, 100).contains(x, y)) {
+                this.back();
+                return true;
+            }
+            if (!this.snapshot.isCurrent()) {
+                return true;
+            }
+            if (this.selection != null) {
+                if (this.renderedSend != null && this.renderedSend.equals(this.action(60, 100))
+                        && this.renderedSend.contains(x, y)) {
+                    submit(this.selection.text(), this.snapshot);
+                }
+            } else if (this.action(26, 60).contains(x, y)) {
+                this.turnPage(-1);
+            } else if (this.action(94, 60).contains(x, y)) {
+                this.turnPage(1);
+            } else {
+                for (int row = 0; row < this.rows(); row++) {
+                    int index = this.page * this.rows() + row;
+                    if (index < this.options.size() && rowRect(row).contains(x, y)) {
+                        this.selection = this.options.get(index);
+                        break;
+                    }
+                }
+            }
+            return true;
+        }
+
+        private void button(GuiGraphicsExtractor graphics, int mouseX, int mouseY, Rect rect, String label) {
+            drawPlate(graphics, rect, rect.contains(mouseX, mouseY));
+            graphics.centeredText(font, label, rect.x() + rect.w() / 2,
+                    rect.y() + (rect.h() - font.lineHeight) / 2, ACCENT);
+        }
+
+        private String title() {
+            return Component.translatable("screen.silentvoicer.presets.title", this.options.size()).getString();
+        }
+
+        private void drawEntry(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+            if (!this.options.isEmpty()) {
+                this.button(graphics, mouseX, mouseY, ENTRY, this.title());
+                String local = Component.translatable("screen.silentvoicer.presets.local", phrases.size()).getString();
+                graphics.text(font, local, width - font.width(local) - 10, 14, TEXT_WHITE);
+            }
+        }
+
+        private void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+            graphics.fill(0, 0, width, height, 0xCB101820);
+            this.button(graphics, mouseX, mouseY, this.action(-60, 100),
+                    Component.translatable("screen.silentvoicer.back").getString());
+            if (!this.snapshot.isCurrent()) {
+                graphics.centeredText(font, Component.translatable("screen.silentvoicer.presets.changed").getString(),
+                        width / 2, height / 2, TEXT_ERROR);
+            } else if (this.selection == null) {
+                this.drawList(graphics, mouseX, mouseY);
+            } else {
+                this.drawConfirmation(graphics, mouseX, mouseY);
+            }
+        }
+
+        private void drawList(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+            this.page = Math.min(this.page, this.lastPage());
+            graphics.centeredText(font, this.title(), width / 2, 14, ACCENT);
+            graphics.centeredText(font, Component.translatable(context.translationKey()).getString()
+                    + "   " + (this.page + 1) + " / " + (this.lastPage() + 1), width / 2, 32, TEXT_DIM);
+            if (this.page > 0) {
+                this.button(graphics, mouseX, mouseY, this.action(26, 60),
+                        Component.translatable("screen.silentvoicer.picker.previous").getString());
+            }
+            if (this.page < this.lastPage()) {
+                this.button(graphics, mouseX, mouseY, this.action(94, 60),
+                        Component.translatable("screen.silentvoicer.picker.next").getString());
+            }
+            for (int row = 0; row < this.rows(); row++) {
+                int index = this.page * this.rows() + row;
+                if (index >= this.options.size()) {
+                    break;
+                }
+                var option = this.options.get(index);
+                Rect rect = rowRect(row);
+                drawPlate(graphics, rect, rect.contains(mouseX, mouseY));
+                int y = rect.y() + (rect.h() - font.lineHeight) / 2;
+                int labelWidth = rect.w() / 3;
+                graphics.text(font, shorten(option.name(), labelWidth - 10), rect.x() + 6, y, ACCENT);
+                graphics.text(font, shorten(option.text(), rect.w() - labelWidth - 6),
+                        rect.x() + labelWidth, y, TEXT_WHITE);
+            }
+        }
+
+        // A click queued before the full preview was drawn must never count as confirmation.
+        boolean preview(Predicate<String> drawFully) {
+            this.renderedSend = null;
+            if (this.selection == null || !this.snapshot.isCurrent() || !drawFully.test(this.selection.text())) {
+                return false;
+            }
+            this.renderedSend = this.action(60, 100);
+            return true;
+        }
+
+        private void drawConfirmation(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+            graphics.centeredText(font, Component.translatable("screen.silentvoicer.presets.confirm").getString(),
+                    width / 2, 14, ACCENT);
+            graphics.centeredText(font, shorten(this.selection.name(), rowWidth()), width / 2, 32, TEXT_DIM);
+            if (this.preview(text -> {
+                var lines = font.split(Component.literal(text), rowWidth());
+                int spacing = font.lineHeight + 1;
+                if (listTop() + lines.size() * spacing > height - 46) {
+                    return false;
+                }
+                int y = listTop();
+                for (var line : lines) {
+                    graphics.text(font, line, rowLeft(), y, TEXT_WHITE);
+                    y += spacing;
+                }
+                return true;
+            })) {
+                this.button(graphics, mouseX, mouseY, this.renderedSend,
+                        Component.translatable("screen.silentvoicer.presets.send").getString());
+            } else {
+                graphics.centeredText(font, Component.translatable("screen.silentvoicer.presets.resize").getString(),
+                        width / 2, height / 2, TEXT_ERROR);
+            }
+        }
     }
 
     private record Rect(int x, int y, int w, int h) {
