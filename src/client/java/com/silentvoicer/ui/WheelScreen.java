@@ -1,5 +1,6 @@
 package com.silentvoicer.ui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.silentvoicer.companion.CompanionClient;
 import com.silentvoicer.companion.PresetBook;
 import com.silentvoicer.companion.ServerPhrases;
@@ -27,8 +28,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.lwjgl.sdl.SDLMouse;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -36,6 +40,7 @@ public final class WheelScreen extends Screen {
     private static final int ROW_HEIGHT = 24;
     private static final int ROW_CONTENT_HEIGHT = 22;
     private static final int TEXT_WHITE = 0xFFFFFFFF;
+    private static final int FOCUS_COLOR = 0xFFFFDF66;
     private static final int TEXT_DIM = 0xFFB0B0B0;
     private static final int TEXT_ERROR = 0xFFFF5555;
     private static final int PLATE_BORDER = 0xFF4A4A4A;
@@ -52,6 +57,14 @@ public final class WheelScreen extends Screen {
     private static final int[] PHRASE_SLOTS_NO_ALL = {1, 2, 3, 4, 5, 6, 7};
     private static final int[] PHRASE_SLOTS_WITH_ALL = {1, 2, 3, 4, 5, 6};
 
+    private enum Control { SECTOR, LOCAL_ROW, SERVER_ENTRY, SERVER_ROW, BACK, PREVIOUS, NEXT, SEND }
+
+    private record Focus(Control control, int index) {
+        Focus(Control control) {
+            this(control, -1);
+        }
+    }
+
     private final Screen parentScreen;
     private final WheelContext context;
     private final List<Phrase> phrases;
@@ -61,6 +74,10 @@ public final class WheelScreen extends Screen {
 
     private final Consumer<String> sender;
     final ServerMenu serverMenu;
+    private final Set<Integer> heldSelectionKeys = new HashSet<>();
+    private Focus focus;
+    private int pointerX = Integer.MIN_VALUE;
+    private int pointerY;
     private boolean submitted;
     private boolean showingAll;
     private int scrollOffset;
@@ -73,6 +90,12 @@ public final class WheelScreen extends Screen {
     public WheelScreen(Screen parentScreen, WheelContext context, List<Phrase> phrases,
                        TemplateVariables variables, boolean overlayMode) {
         this(parentScreen, context, phrases, variables, overlayMode, Environment.current());
+        // Space may already be held to jump, or one of these keys may be the wheel hotkey.
+        for (int key : new int[]{InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE}) {
+            if (InputConstants.isKeyDown(key)) {
+                this.heldSelectionKeys.add(key);
+            }
+        }
     }
 
     record Environment(Minecraft client, Font font, float health, Consumer<String> sender) {
@@ -99,6 +122,7 @@ public final class WheelScreen extends Screen {
     @Override
     protected void init() {
         super.init();
+        this.resetLayoutFocus();
         if (!this.overlayMode) {
             this.warpPointerToCenter();
         }
@@ -116,8 +140,18 @@ public final class WheelScreen extends Screen {
     }
 
     public void updateOverlaySize(int width, int height) {
-        this.width = width;
-        this.height = height;
+        if (this.width != width || this.height != height) {
+            this.width = width;
+            this.height = height;
+            this.resetLayoutFocus();
+        }
+    }
+
+    private void resetLayoutFocus() {
+        this.focus = null;
+        this.serverMenu.renderedSend = null;
+        this.serverMenu.page = Math.min(this.serverMenu.page, this.serverMenu.lastPage());
+        this.scrollOffset = Math.min(this.scrollOffset, this.maxScroll());
     }
 
     @Override
@@ -169,17 +203,50 @@ public final class WheelScreen extends Screen {
         }
     }
 
+    private void back() {
+        this.focus = null;
+        if (this.serverMenu.open) {
+            this.serverMenu.back();
+        } else if (this.showingAll) {
+            this.showingAll = false;
+            this.scrollOffset = 0;
+            this.errorMessage = null;
+        } else {
+            this.closeToParent();
+        }
+    }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (this.submitted) {
+            return true;
+        }
         if (event.isEscape()) {
+            this.back();
+            return true;
+        }
+        if (event.isSelection()) {
+            // KeyEvent does not distinguish an initial press from an OS repeat. Keep this latch
+            // across page changes and wait for every activation key to be released.
+            boolean fresh = this.heldSelectionKeys.isEmpty();
+            this.heldSelectionKeys.add(event.key());
+            if (fresh && this.focus != null && this.controls().contains(this.focus)) {
+                this.activate(this.focus);
+            }
+            return true;
+        }
+        if (event.isCycleFocus() || event.isUp() || event.isDown() || event.isLeft() || event.isRight()) {
+            boolean reverse = event.isUp() || event.isLeft() || (event.isCycleFocus() && event.hasShiftDown());
+            this.moveFocus(reverse);
+            return true;
+        }
+        if (event.key() == InputConstants.KEY_PAGEUP || event.key() == InputConstants.KEY_PAGEDOWN) {
+            int delta = event.key() == InputConstants.KEY_PAGEUP ? -1 : 1;
+            this.focus = null;
             if (this.serverMenu.open) {
-                this.serverMenu.back();
+                this.serverMenu.turnPage(delta);
             } else if (this.showingAll) {
-                this.showingAll = false;
-                this.scrollOffset = 0;
-                this.errorMessage = null;
-            } else {
-                this.closeToParent();
+                this.scrollOffset = Math.clamp(this.scrollOffset + delta * this.visibleRows(), 0, this.maxScroll());
             }
             return true;
         }
@@ -187,15 +254,72 @@ public final class WheelScreen extends Screen {
     }
 
     @Override
+    public boolean keyReleased(KeyEvent event) {
+        if (event.isSelection()) {
+            this.heldSelectionKeys.remove(event.key());
+            return true;
+        }
+        return super.keyReleased(event);
+    }
+
+    private List<Focus> controls() {
+        List<Focus> result = new ArrayList<>();
+        if (this.serverMenu.open) {
+            this.serverMenu.addControls(result);
+        } else if (this.showingAll) {
+            int end = Math.min(this.phrases.size(), this.scrollOffset + this.visibleRows());
+            for (int index = this.scrollOffset; index < end; index++) {
+                result.add(new Focus(Control.LOCAL_ROW, index));
+            }
+            result.add(new Focus(Control.BACK));
+        } else {
+            for (int sector = 1; sector <= ALL_PHRASES_SLOT; sector++) {
+                if (this.phraseIndexForSector(sector) >= 0 || (sector == ALL_PHRASES_SLOT && this.hasAllSlot())) {
+                    result.add(new Focus(Control.SECTOR, sector));
+                }
+            }
+            result.add(new Focus(Control.SECTOR, CANCEL_SLOT));
+            if (!this.serverMenu.options.isEmpty()) {
+                result.add(new Focus(Control.SERVER_ENTRY));
+            }
+        }
+        return result;
+    }
+
+    private void moveFocus(boolean reverse) {
+        List<Focus> controls = this.controls();
+        int current = controls.indexOf(this.focus);
+        int next = current < 0 ? (reverse ? controls.size() - 1 : 0)
+                : Math.floorMod(current + (reverse ? -1 : 1), controls.size());
+        this.focus = controls.get(next);
+        this.errorMessage = null;
+    }
+
+    private void activate(Focus target) {
+        this.focus = null;
+        this.errorMessage = null;
+        switch (target.control()) {
+            case SECTOR -> this.chooseSlot(target.index());
+            case LOCAL_ROW -> this.usePhrase(this.phrases.get(target.index()));
+            case BACK -> this.back();
+            case SERVER_ENTRY -> this.serverMenu.open = true;
+            case SERVER_ROW -> this.serverMenu.selection = this.serverMenu.options.get(target.index());
+            case PREVIOUS -> this.serverMenu.turnPage(-1);
+            case NEXT -> this.serverMenu.turnPage(1);
+            case SEND -> this.serverMenu.confirm();
+        }
+    }
+
+    @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (this.submitted || event.button() != 1) {
             return true;
         }
+        this.focus = null;
         this.errorMessage = null;
         if (this.showingAll) {
             if (this.backRect().contains(event.x(), event.y())) {
-                this.showingAll = false;
-                this.scrollOffset = 0;
+                this.back();
                 return true;
             }
             int index = this.rowIndexAt(event.x(), event.y());
@@ -207,21 +331,24 @@ public final class WheelScreen extends Screen {
         if (this.serverMenu.click(event.x(), event.y())) {
             return true;
         }
-        int slot = this.slotAt(event.x(), event.y());
+        this.chooseSlot(this.slotAt(event.x(), event.y()));
+        return true;
+    }
+
+    private void chooseSlot(int slot) {
         if (slot == CANCEL_SLOT) {
             this.closeToParent();
-            return true;
+            return;
         }
         if (slot == ALL_PHRASES_SLOT && this.hasAllSlot()) {
             this.showingAll = true;
             this.scrollOffset = 0;
-            return true;
+            return;
         }
         int phraseIndex = this.phraseIndexForSector(slot);
         if (phraseIndex >= 0) {
             this.usePhrase(this.phrases.get(phraseIndex));
         }
-        return true;
     }
 
     @Override
@@ -231,6 +358,9 @@ public final class WheelScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (scrollY != 0.0) {
+            this.focus = null;
+        }
         if (this.serverMenu.open && scrollY != 0.0) {
             this.serverMenu.turnPage(scrollY > 0.0 ? -1 : 1);
             return true;
@@ -304,6 +434,19 @@ public final class WheelScreen extends Screen {
     }
 
     private void drawOverlayContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        if (this.pointerX != Integer.MIN_VALUE && (this.pointerX != mouseX || this.pointerY != mouseY)) {
+            this.focus = null;
+        }
+        this.pointerX = mouseX;
+        this.pointerY = mouseY;
+        if (this.serverMenu.open && !this.serverMenu.snapshot.isCurrent()
+                && this.focus != null && this.focus.control() != Control.BACK) {
+            this.focus = null;
+        }
+        // While navigating, a stationary pointer must not highlight a different action or show its tooltip.
+        if (this.focus != null) {
+            mouseX = mouseY = -10000;
+        }
         if (this.serverMenu.open) {
             this.serverMenu.draw(graphics, mouseX, mouseY);
         } else if (this.showingAll) {
@@ -312,7 +455,28 @@ public final class WheelScreen extends Screen {
             this.drawWheel(graphics, mouseX, mouseY);
             this.serverMenu.drawEntry(graphics, mouseX, mouseY);
         }
+        this.drawFocus(graphics);
         this.drawFooterMessage(graphics);
+    }
+
+    private void drawFocus(GuiGraphicsExtractor graphics) {
+        if (this.focus == null) {
+            return;
+        }
+        Rect rect = switch (this.focus.control()) {
+            case LOCAL_ROW -> this.rowRect(this.focus.index() - this.scrollOffset);
+            case SERVER_ENTRY -> ServerMenu.ENTRY;
+            case SERVER_ROW -> this.rowRect(this.focus.index() - this.serverMenu.page * this.serverMenu.rows());
+            case PREVIOUS -> this.serverMenu.action(26, 60);
+            case NEXT -> this.serverMenu.action(94, 60);
+            case BACK -> this.showingAll ? this.backRect() : this.serverMenu.action(-60, 100);
+            case SEND -> this.serverMenu.renderedSend;
+            case SECTOR -> null; // Highlighted inside drawWheel.
+        };
+        if (rect != null) {
+            graphics.outline(rect.x() - 1, rect.y() - 1, rect.w() + 2, rect.h() + 2, FOCUS_COLOR);
+            graphics.outline(rect.x(), rect.y(), rect.w(), rect.h(), FOCUS_COLOR);
+        }
     }
 
     private void drawWheel(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -320,7 +484,8 @@ public final class WheelScreen extends Screen {
         int cy = this.height / 2;
         int cr = this.centerRadius();
         int radius = this.wheelRadius();
-        int hovered = this.slotAt(mouseX, mouseY);
+        int hovered = this.focus != null && this.focus.control() == Control.SECTOR
+                ? this.focus.index() : this.slotAt(mouseX, mouseY);
 
         this.drawSectorFills(graphics, hovered, radius);
         this.drawSectorLines(graphics, radius);
@@ -479,6 +644,11 @@ public final class WheelScreen extends Screen {
         int textRadius = Math.round(radius * 0.72F);
         int textX = cx + (int) Math.round(Math.cos(angle) * textRadius);
         int textY = cy + (int) Math.round(Math.sin(angle) * textRadius) - this.font.lineHeight / 2;
+        if (hovered && this.focus != null) {
+            graphics.outline(textX - 9, textY - 18, 18, 18, FOCUS_COLOR);
+            graphics.centeredText(this.font, this.shorten(label, this.width - 24),
+                    cx, this.height - 29, FOCUS_COLOR);
+        }
         graphics.item(icon, textX - 8, textY - 17);
         int maxWidth = this.sectorLabelMaxWidth(angle, textRadius, radius);
         graphics.centeredText(this.font, this.shorten(label, maxWidth), textX, textY, hovered ? TEXT_WHITE : 0xFFE4E8ED);
@@ -581,9 +751,13 @@ public final class WheelScreen extends Screen {
             graphics.centeredText(this.font,
                     Component.translatable("screen.silentvoicer.no_available_phrases").getString(),
                     this.width / 2, this.height - 16, TEXT_DIM);
-        } else if (this.showingAll && this.maxScroll() > 0) {
-            graphics.centeredText(this.font,
-                    Component.translatable("screen.silentvoicer.scroll_hint").getString(),
+        } else {
+            if (this.showingAll && this.maxScroll() > 0) {
+                graphics.centeredText(this.font, Component.translatable("screen.silentvoicer.scroll_hint").getString(),
+                        this.width / 2, this.height - 29, TEXT_DIM);
+            }
+            String hint = Component.translatable("screen.silentvoicer.wheel.keys").getString();
+            graphics.centeredText(this.font, this.shorten(hint, this.width - 24),
                     this.width / 2, this.height - 16, TEXT_DIM);
         }
     }
@@ -818,6 +992,35 @@ public final class WheelScreen extends Screen {
             return (this.options.size() - 1) / this.rows();
         }
 
+        private void addControls(List<Focus> controls) {
+            if (this.selection == null && this.snapshot.isCurrent()) {
+                int end = Math.min(this.options.size(), (this.page + 1) * this.rows());
+                for (int index = this.page * this.rows(); index < end; index++) {
+                    controls.add(new Focus(Control.SERVER_ROW, index));
+                }
+                if (this.page > 0) {
+                    controls.add(new Focus(Control.PREVIOUS));
+                }
+                if (this.page < this.lastPage()) {
+                    controls.add(new Focus(Control.NEXT));
+                }
+            }
+            controls.add(new Focus(Control.BACK));
+            if (this.canConfirm()) {
+                controls.add(new Focus(Control.SEND));
+            }
+        }
+
+        private boolean canConfirm() {
+            return this.selection != null && this.snapshot.isCurrent() && this.action(60, 100).equals(this.renderedSend);
+        }
+
+        private void confirm() {
+            if (this.canConfirm()) {
+                submit(this.selection.text(), this.snapshot);
+            }
+        }
+
         private void turnPage(int delta) {
             if (this.selection == null && this.snapshot.isCurrent()) {
                 this.page = Math.clamp(this.page + delta, 0, this.lastPage());
@@ -847,9 +1050,8 @@ public final class WheelScreen extends Screen {
                 return true;
             }
             if (this.selection != null) {
-                if (this.renderedSend != null && this.renderedSend.equals(this.action(60, 100))
-                        && this.renderedSend.contains(x, y)) {
-                    submit(this.selection.text(), this.snapshot);
+                if (this.renderedSend != null && this.renderedSend.contains(x, y)) {
+                    this.confirm();
                 }
             } else if (this.action(26, 60).contains(x, y)) {
                 this.turnPage(-1);
@@ -932,6 +1134,9 @@ public final class WheelScreen extends Screen {
         boolean preview(Predicate<String> drawFully) {
             this.renderedSend = null;
             if (this.selection == null || !this.snapshot.isCurrent() || !drawFully.test(this.selection.text())) {
+                if (focus != null && focus.control() == Control.SEND) {
+                    focus = null;
+                }
                 return false;
             }
             this.renderedSend = this.action(60, 100);
