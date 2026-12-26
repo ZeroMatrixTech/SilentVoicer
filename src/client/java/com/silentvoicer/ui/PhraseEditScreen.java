@@ -236,8 +236,7 @@ public final class PhraseEditScreen extends Screen {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.icon").getString();
             return;
         }
-        Phrase candidate = new Phrase(name, icon, template, this.category,
-                new LinkedHashMap<>(this.customsDraft));
+        Phrase candidate = this.draft(name, icon, template);
         if (candidate.category() == PhraseCategory.ALWAYS && candidate.usesTargetVariables()) {
             this.errorMessage = Component.translatable("screen.silentvoicer.phrase_edit.error.always_target").getString();
             return;
@@ -273,11 +272,14 @@ public final class PhraseEditScreen extends Screen {
         this.minecraft.gui.setScreen(this.parent);
     }
 
+    private Phrase draft(String name, String icon, String template) {
+        return new Phrase(name, icon, template, this.category, this.customsDraft).withExtensionsFrom(this.original);
+    }
+
     @Override
     public void onClose() {
         Phrase initial = this.original == null ? new Phrase("", "minecraft:paper", "") : this.original;
-        Phrase current = new Phrase(this.nameBox.getValue(), this.iconBox.getValue(),
-                this.templateBox.getValue(), this.category, this.customsDraft);
+        Phrase current = this.draft(this.nameBox.getValue(), this.iconBox.getValue(), this.templateBox.getValue());
         if (current.equals(initial)) {
             this.minecraft.gui.setScreen(this.parent);
             return;

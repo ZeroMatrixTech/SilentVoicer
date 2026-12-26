@@ -158,7 +158,8 @@ public final class CustomLinkEditScreen extends Screen {
             this.errorMessage = Component.translatable("screen.silentvoicer.custom_link_edit.error.target_always").getString();
             return;
         }
-        CustomAction action = new CustomAction(name, text, hoverText.isEmpty() ? null : hoverText);
+        CustomAction action = new CustomAction(name, text, hoverText.isEmpty() ? null : hoverText)
+                .withExtensionsFrom(this.originalId == null ? null : this.parent.customs().get(this.originalId));
         PhraseEditScreen editor = this.parent.parent();
         if (action.usesRecipeVariables() && editor.categoryForCustomValidation() != PhraseCategory.RECIPE
                 && (editor.templateReferencesCustomId(id)

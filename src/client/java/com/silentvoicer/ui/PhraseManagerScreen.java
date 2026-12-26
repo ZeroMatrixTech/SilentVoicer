@@ -43,11 +43,7 @@ public final class PhraseManagerScreen extends Screen {
         super.init();
         List<Phrase> phrases = this.phrases();
         this.scrollOffset = Math.max(0, Math.min(this.maxScroll(), this.scrollOffset));
-        if (phrases.isEmpty()) {
-            this.selectedIndex = -1;
-        } else if (this.selectedIndex >= phrases.size()) {
-            this.selectedIndex = phrases.size() - 1;
-        }
+        this.selectedIndex = visibleSelection(this.selectedIndex, this.scrollOffset, this.visibleRows(), phrases.size());
         this.buildTabs();
         this.buildRows(phrases);
         this.buildActions(phrases);
@@ -93,10 +89,11 @@ public final class PhraseManagerScreen extends Screen {
         int y = this.actionY();
 
         this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.manager.new"),
-                button -> this.openEditor(-1)).bounds(x, y, actionWidth, 20).build());
+                button -> this.minecraft.gui.setScreen(new PhraseEditScreen(this, -1, null)))
+                .bounds(x, y, actionWidth, 20).build());
         this.editButton = this.addRenderableWidget(Button.builder(
                         Component.translatable("screen.silentvoicer.manager.edit"),
-                        button -> this.openEditor(this.selectedIndex))
+                        button -> this.editSelected())
                 .bounds(x + actionWidth + gap, y, actionWidth, 20).build());
         Button copy = this.addRenderableWidget(Button.builder(Component.translatable("screen.silentvoicer.manager.copy"),
                         button -> this.copySelected())
@@ -142,11 +139,10 @@ public final class PhraseManagerScreen extends Screen {
         this.rebuildWidgets();
     }
 
-    private void openEditor(int index) {
-        if (index < 0) {
-            this.minecraft.gui.setScreen(new PhraseEditScreen(this, -1, null));
-        } else if (index < this.phrases().size()) {
-            this.minecraft.gui.setScreen(new PhraseEditScreen(this, index, this.phrases().get(index)));
+    private void editSelected() {
+        if (this.hasSelection()) {
+            this.minecraft.gui.setScreen(new PhraseEditScreen(this, this.selectedIndex,
+                    this.phrases().get(this.selectedIndex)));
         }
     }
 
@@ -154,7 +150,8 @@ public final class PhraseManagerScreen extends Screen {
         if (this.hasSelection()) {
             Phrase source = this.phrases().get(this.selectedIndex);
             String name = Component.translatable("screen.silentvoicer.manager.copy_name", source.displayName()).getString();
-            Phrase draft = new Phrase(name, source.icon(), source.template(), source.category(), source.customs());
+            Phrase draft = new Phrase(name, source.icon(), source.template(), source.category(), source.customs())
+                    .withExtensionsFrom(source);
             this.minecraft.gui.setScreen(new PhraseEditScreen(this, -1, draft));
         }
     }
@@ -258,8 +255,12 @@ public final class PhraseManagerScreen extends Screen {
         this.noticeIsError = true;
     }
 
+    static int visibleSelection(int index, int offset, int rows, int size) {
+        return index >= offset && index < offset + rows && index < size ? index : -1;
+    }
+
     private boolean hasSelection() {
-        return this.selectedIndex >= 0 && this.selectedIndex < this.phrases().size();
+        return visibleSelection(this.selectedIndex, this.scrollOffset, this.visibleRows(), this.phrases().size()) >= 0;
     }
 
     private void ensureSelectedVisible() {
