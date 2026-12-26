@@ -42,10 +42,14 @@ public record PresetBook(long revision, List<Entry> entries) {
         }
     }
 
+    public static boolean containsMarker(String text) {
+        return MARKER.matcher(text).find();
+    }
+
     private static void requireLiteral(String value, String field, int maxLength) {
         if (value == null || value.length() > maxLength || blankOrCommand(value)
                 || value.codePoints().anyMatch(PresetBook::forbidden)
-                || MARKER.matcher(value).find() || !ColorCodes.translateAmpersand(value).equals(value)) {
+                || containsMarker(value) || !ColorCodes.translateAmpersand(value).equals(value)) {
             throw new IllegalArgumentException("Preset " + field + " must be 1-" + maxLength
                     + " plain characters without commands, SV markers, variables or formatting.");
         }

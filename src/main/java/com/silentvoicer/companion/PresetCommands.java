@@ -53,7 +53,7 @@ public final class PresetCommands {
     private static int list(CommandSourceStack source, PresetStore store) {
         PresetBook book = store.current();
         source.sendSuccess(() -> Component.literal("Shared presets, revision " + book.revision()
-                + (store.readOnly() ? " (read only, see server log)" : "")), false);
+                + (store.readOnly() ? " (read only, check server log and restart after review)" : "")), false);
         int position = 0;
         for (PresetBook.Entry entry : book.entries()) {
             String line = ++position + ". [" + entry.wheel() + "] " + entry.id()
@@ -84,7 +84,8 @@ public final class PresetCommands {
             return 0;
         } catch (IOException ex) {
             LOGGER.error("Cannot save shared presets.", ex);
-            source.sendFailure(Component.literal("Cannot save shared presets. Check the server log."));
+            source.sendFailure(Component.literal("Cannot save shared presets. Check the server log. "
+                    + "If the file changed on disk, review it and restart."));
             return 0;
         }
         publish.accept(source.getServer(), book);

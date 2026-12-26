@@ -123,6 +123,7 @@ public final class PresetStore {
                 channel.force(true);
             }
             if (!java.util.Objects.equals(original, readFile())) {
+                readOnly = true;
                 throw new IOException("Preset file changed on disk. Restart to load the new version.");
             }
             Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);

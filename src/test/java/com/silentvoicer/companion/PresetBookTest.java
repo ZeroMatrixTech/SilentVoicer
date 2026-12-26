@@ -44,6 +44,8 @@ class PresetBookTest {
 
     @Test
     void onlyPlainSingleLineLiterals() {
+        assertFalse(PresetBook.containsMarker("示例[ſv]"));
+        assertTrue(PresetBook.containsMarker("示例[sv]"));
         for (String bad : List.of("", " ", "\u00a0", "/op", "  /op", "\u3000 /op", "\u00a0/op",
                 "a\nb", "a\rb", "a\tb", "a\u007fb", "a\u200fb", "a\u2028b", "a\u2029b", "\ud800",
                 "§a", "&A", "&#ff00aa", "&&", "{player.name}", "{unclosed", "x[SV:1:abc]", "[SV", "abc[svX",

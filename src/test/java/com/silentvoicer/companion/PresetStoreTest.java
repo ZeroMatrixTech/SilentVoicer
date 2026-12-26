@@ -83,6 +83,8 @@ class PresetStoreTest {
         Files.writeString(file, "external edit");
         assertThrows(IOException.class, () -> store.add(1, SECOND));
         assertSame(original, store.current());
+        assertTrue(store.readOnly());
+        assertThrows(IllegalArgumentException.class, () -> store.delete(1, FIRST.id()));
         assertEquals("external edit", Files.readString(file));
         try (var files = Files.list(temp)) {
             assertEquals(List.of(file), files.toList());

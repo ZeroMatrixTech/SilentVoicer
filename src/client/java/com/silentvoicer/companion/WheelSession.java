@@ -11,7 +11,7 @@ import static com.silentvoicer.companion.CompanionProtocol.*;
 
 /** One play connection, driven on the client thread. Replies can only release local, pending text. */
 final class WheelSession {
-    private enum State { VANILLA, HELLO, READY, BLOCKED, CLOSED }
+    private enum State { VANILLA, ADVERTISED, HELLO, READY, BLOCKED, CLOSED }
 
     private final LongSupplier clock;
     private final BooleanSupplier canChat;
@@ -34,9 +34,14 @@ final class WheelSession {
     }
 
     void advertise(String modVersion, boolean interactive) {
-        if (interactive && state == State.VANILLA) {
+        if (state == State.VANILLA) {
+            // Remember support even while loading. Losing these channels must never enable fallback.
+            state = State.ADVERTISED;
+        }
+        if (interactive && state == State.ADVERTISED) {
             state = State.HELLO;
-            deadline = clock.getAsLong() + 1000;
+            // Cold startup can delay the render thread even after the loading screen disappears.
+            deadline = clock.getAsLong() + 5000;
             sendPacket.accept(new Hello(VERSION, modVersion));
         }
     }
@@ -79,7 +84,7 @@ final class WheelSession {
             notice.accept("denied");
         } else if (state == State.VANILLA) {
             sendChat.accept(text);
-        } else if (state == State.BLOCKED) {
+        } else if (state == State.BLOCKED || state == State.ADVERTISED) {
             notice.accept("unavailable");
         } else if (pending != null) {
             notice.accept("busy");
@@ -87,6 +92,9 @@ final class WheelSession {
             pending = text;
             if (state == State.READY) {
                 requestPermit();
+            } else {
+                // A background handshake may take longer, but a selection waits at most one second for it.
+                deadline = Math.min(deadline, clock.getAsLong() + 1000);
             }
         }
     }
@@ -131,7 +139,7 @@ final class WheelSession {
     }
 
     void channelLost() {
-        if (state == State.READY || state == State.HELLO) {
+        if (state == State.READY || state == State.HELLO || state == State.ADVERTISED) {
             block("unavailable");
         }
     }

@@ -256,6 +256,55 @@ class CompanionTest {
     }
 
     @Test
+    void losingAdvertisedChannelsDuringLoadingNeverFallsBackToVanilla() {
+        client.advertise("0.1.0", false);
+        client.channelLost();
+        client.advertise("0.1.0", true);
+        client.select("before play");
+        assertTrue(packets.isEmpty());
+        assertTrue(chat.isEmpty());
+        assertEquals(List.of("unavailable", "unavailable"), notices);
+    }
+
+    @Test
+    void pendingSelectionKeepsTheExactConfirmedTextAcrossUpdates() {
+        connect();
+        client.sync(new PresetBook(1, List.of(new PresetBook.Entry("a", "world", "A", "集合"))));
+        client.select(ServerPhrases.snapshot().world().getFirst().text());
+        var grant = decide(true);
+        client.sync(new PresetBook(2, List.of(new PresetBook.Entry("a", "world", "A", "改道"))));
+        assertTrue(chat.isEmpty());
+        client.reply(grant);
+        client.reply(grant);
+        assertEquals(List.of("集合"), chat);
+        client.close();
+    }
+
+    @Test
+    void delayedBackgroundAckDoesNotReleaseAnyText() {
+        client.advertise("0.1.0", true);
+        now = 3100;
+        client.acknowledge(server.hello(connection, (Hello) packets.removeFirst()));
+        assertTrue(packets.isEmpty());
+        assertTrue(chat.isEmpty());
+        client.select("only after a click");
+        client.reply(decide(true));
+        assertEquals(List.of("only after a click"), chat);
+    }
+
+    @Test
+    void selectionDoesNotExtendBackgroundHandshakeDeadline() {
+        client.advertise("0.1.0", true);
+        now = 4800;
+        client.select("pending");
+        now = 5000;
+        client.acknowledge(new Ack(VERSION, 1000, 10));
+        assertEquals(List.of("unavailable"), notices);
+        assertEquals(1, packets.size());
+        assertTrue(chat.isEmpty());
+    }
+
+    @Test
     void handshakeTimeoutBlocksLateAckAndSelection() {
         client.advertise("0.1.0", true);
         client.select("pending");

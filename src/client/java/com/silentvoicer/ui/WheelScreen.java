@@ -1,6 +1,7 @@
 package com.silentvoicer.ui;
 
 import com.silentvoicer.companion.CompanionClient;
+import com.silentvoicer.companion.PresetBook;
 import com.silentvoicer.companion.ServerPhrases;
 import com.silentvoicer.config.ConfigManager;
 import com.silentvoicer.config.Phrase;
@@ -28,7 +29,6 @@ import org.lwjgl.sdl.SDLMouse;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -271,7 +271,7 @@ public final class WheelScreen extends Screen {
             return;
         }
         if (source != null && (!source.isCurrent() || text.stripLeading().startsWith("/")
-                || !text.equals(message.wire()) || text.toUpperCase(Locale.ROOT).contains("[SV"))) {
+                || !text.equals(message.wire()) || PresetBook.containsMarker(text))) {
             this.errorMessage = Component.translatable("screen.silentvoicer.presets.invalid").getString();
             return;
         }
