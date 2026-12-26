@@ -8,7 +8,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** v1 authorizes wheel selections. Neither direction carries chat text. */
+/** v1 authorizes wheel selections. Only the optional server-to-client preset list carries static phrases. */
 public final class CompanionProtocol implements ModInitializer {
     public static final int VERSION = 1;
     public static final int COOLDOWN_MS = 1000;
@@ -29,6 +29,21 @@ public final class CompanionProtocol implements ModInitializer {
                 ByteBufCodecs.VAR_INT, Ack::perMinute, Ack::new);
 
         @Override public Type<Ack> type() { return TYPE; }
+    }
+
+    public record Presets(PresetBook book) implements CustomPacketPayload {
+        public static final Type<Presets> TYPE = new Type<>(id("presets"));
+        private static final StreamCodec<ByteBuf, PresetBook.Entry> ENTRY = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(PresetBook.MAX_ID), PresetBook.Entry::id,
+                ByteBufCodecs.stringUtf8(9), PresetBook.Entry::wheel,
+                ByteBufCodecs.stringUtf8(PresetBook.MAX_NAME), PresetBook.Entry::name,
+                ByteBufCodecs.stringUtf8(PresetBook.MAX_TEXT), PresetBook.Entry::text, PresetBook.Entry::new);
+        static final StreamCodec<ByteBuf, Presets> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_LONG, PresetBook::revision,
+                ENTRY.apply(ByteBufCodecs.list(PresetBook.MAX_ENTRIES)), PresetBook::entries,
+                PresetBook::new).map(Presets::new, Presets::book);
+
+        @Override public Type<Presets> type() { return TYPE; }
     }
 
     public record Request(long sequence) implements CustomPacketPayload {
@@ -61,6 +76,7 @@ public final class CompanionProtocol implements ModInitializer {
         PayloadTypeRegistry.serverboundPlay().register(Hello.TYPE, Hello.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Ack.TYPE, Ack.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(Presets.TYPE, Presets.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(Reply.TYPE, Reply.CODEC);
     }
 }

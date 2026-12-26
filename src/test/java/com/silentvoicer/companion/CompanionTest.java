@@ -110,7 +110,7 @@ class CompanionTest {
     @Test
     void validatesExpandedTextBeforeRequestingAnything() throws Exception {
         connect();
-        for (String invalid : List.of(" ", "a\nb", "a\u007fb", "a".repeat(255) + "{item.name}")) {
+        for (String invalid : List.of(" ", "&a  ", "a\nb", "a\u007fb", "a".repeat(255) + "{item.name}")) {
             WheelClicks.select(invalid, client::select);
         }
         assertTrue(packets.isEmpty());
@@ -118,6 +118,67 @@ class CompanionTest {
         WheelClicks.select("a".repeat(254) + "{item.name}", client::select);
         client.reply(decide(true));
         assertEquals(256, chat.getFirst().length());
+    }
+
+    @Test
+    void presetsRoundTripAtBoundsAndRejectOversizedListsBeforeReadingEntries() {
+        var entries = java.util.stream.IntStream.range(0, PresetBook.MAX_ENTRIES)
+                .mapToObj(i -> new PresetBook.Entry("entry_" + i, "inventory",
+                        "名".repeat(PresetBook.MAX_NAME), "文".repeat(PresetBook.MAX_TEXT))).toList();
+        transfer(Presets.CODEC, new Presets(new PresetBook(Long.MAX_VALUE, entries)));
+        transfer(Presets.CODEC, new Presets(new PresetBook(0, List.of())));
+        ByteBuf buffer = Unpooled.buffer();
+        try {
+            buffer.writeByte(0).writeByte(PresetBook.MAX_ENTRIES + 1);
+            assertThrows(io.netty.handler.codec.DecoderException.class, () -> Presets.CODEC.decode(buffer));
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void syncIsReadOnlyAndBoundToOneHandshakeAndIncreasingRevisions() {
+        var initial = new PresetBook(0, List.of(
+                new PresetBook.Entry("a", "world", "A", "集合"),
+                new PresetBook.Entry("b", "inventory", "B", "需要铁"),
+                new PresetBook.Entry("c", "world", "C", "小心")));
+        ServerPhrases.clear();
+        var empty = ServerPhrases.snapshot();
+        client.sync(initial);
+        assertTrue(empty.isCurrent());
+        connect();
+        client.sync(transfer(Presets.CODEC, new Presets(initial)).book());
+        var first = ServerPhrases.snapshot();
+        assertEquals(List.of(new ServerPhrases.Option("A", "集合"),
+                new ServerPhrases.Option("C", "小心")), first.world());
+        assertEquals(List.of(new ServerPhrases.Option("B", "需要铁")), first.inventory());
+        client.sync(new PresetBook(0, List.of()));
+        assertTrue(first.isCurrent());
+        client.sync(new PresetBook(2, List.of()));
+        assertFalse(first.isCurrent());
+        client.sync(initial);
+        assertTrue(ServerPhrases.snapshot().world().isEmpty());
+        client.sync(new PresetBook(3, initial.entries()));
+        assertFalse(ServerPhrases.snapshot().inventory().isEmpty());
+        client.channelLost();
+        client.sync(new PresetBook(4, initial.entries()));
+        assertTrue(ServerPhrases.snapshot().inventory().isEmpty());
+        assertTrue(packets.isEmpty());
+        assertTrue(chat.isEmpty());
+    }
+
+    @Test
+    void disconnectDiscardsVisiblePresetsAndLateUpdates() {
+        connect();
+        var entries = List.of(new PresetBook.Entry("a", "world", "A", "集合"));
+        client.sync(new PresetBook(5, entries));
+        var first = ServerPhrases.snapshot();
+        client.close();
+        client.sync(new PresetBook(6, entries));
+        assertFalse(first.isCurrent());
+        assertTrue(ServerPhrases.snapshot().world().isEmpty());
+        assertTrue(chat.isEmpty());
+        assertTrue(packets.isEmpty());
     }
 
     @Test

@@ -48,6 +48,11 @@ public final class CompanionClient {
                 session.acknowledge(ack);
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(Presets.TYPE, (presets, context) -> {
+            if (context.responseSender() == peer && session != null) {
+                session.sync(presets.book());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(Reply.TYPE, (reply, context) -> {
             if (context.responseSender() == peer) {
                 session.reply(reply);

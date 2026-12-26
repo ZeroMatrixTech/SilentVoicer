@@ -2,6 +2,7 @@ package com.silentvoicer.companion;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
+import java.util.ArrayList;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -20,6 +21,7 @@ final class WheelSession {
     private State state = State.VANILLA;
     private long deadline;
     private long sequence;
+    private long presetRevision = -1;
     private String pending;
 
     WheelSession(LongSupplier clock, BooleanSupplier canChat, Consumer<CustomPacketPayload> sendPacket,
@@ -52,6 +54,20 @@ final class WheelSession {
         if (pending != null) {
             requestPermit();
         }
+    }
+
+    void sync(PresetBook book) {
+        if (state != State.READY || book.revision() <= presetRevision) {
+            return;
+        }
+        var world = new ArrayList<ServerPhrases.Option>();
+        var inventory = new ArrayList<ServerPhrases.Option>();
+        for (var entry : book.entries()) {
+            var list = entry.wheel().equals("world") ? world : inventory;
+            list.add(new ServerPhrases.Option(entry.name(), entry.text()));
+        }
+        ServerPhrases.replace(world, inventory);
+        presetRevision = book.revision();
     }
 
     void select(String text) {
@@ -123,11 +139,13 @@ final class WheelSession {
     private void block(String reason) {
         pending = null;
         state = State.BLOCKED;
+        ServerPhrases.clear();
         notice.accept(reason);
     }
 
     void close() {
         pending = null;
         state = State.CLOSED;
+        ServerPhrases.clear();
     }
 }
