@@ -44,6 +44,11 @@ public final class CustomLinkListScreen extends Screen {
         return this.parent;
     }
 
+    void linkSaved(String id) {
+        this.notice = null;
+        this.page.revealOnReturn(id);
+    }
+
     String suggestNewId() {
         for (int i = 1; ; i++) {
             String id = "link" + i;
@@ -173,6 +178,7 @@ public final class CustomLinkListScreen extends Screen {
         private int offset;
         private int rows = 1;
         private String selected;
+        private String savedId;
 
         LinkPage(LinkedHashMap<String, CustomAction> customs) {
             this.customs = customs;
@@ -186,9 +192,22 @@ public final class CustomLinkListScreen extends Screen {
             return Math.max(0, this.customs.size() - this.rows);
         }
 
+        // The window may have changed size while the link editor was open.
+        void revealOnReturn(String id) {
+            this.savedId = id;
+        }
+
         void resize(int rows) {
             this.rows = rows;
             this.offset = Math.min(this.offset, this.maxScroll());
+            if (this.savedId != null) {
+                this.selected = this.savedId;
+                this.savedId = null;
+                int index = List.copyOf(this.customs.keySet()).indexOf(this.selected);
+                if (index >= 0) {
+                    this.offset = Math.clamp(this.offset, Math.max(0, index - rows + 1), index);
+                }
+            }
             this.clearHiddenSelection();
         }
 

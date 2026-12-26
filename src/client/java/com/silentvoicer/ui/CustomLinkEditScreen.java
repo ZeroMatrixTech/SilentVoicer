@@ -183,6 +183,7 @@ public final class CustomLinkEditScreen extends Screen {
         } else {
             customs.put(id, action);
         }
+        this.parent.linkSaved(id);
         this.minecraft.gui.setScreen(this.parent);
     }
 

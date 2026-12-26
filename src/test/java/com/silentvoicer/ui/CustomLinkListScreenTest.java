@@ -74,6 +74,29 @@ class CustomLinkListScreenTest {
     }
 
     @Test
+    void savingANewLinkRevealsItInsteadOfTargetingThePreviousSelection() {
+        this.page.select("a");
+        this.draft.put("new", new CustomAction("new name", "new text"));
+        this.page.revealOnReturn("new");
+        this.page.resize(2);
+        assertEquals(List.of("g", "new"), this.page.visibleIds());
+        assertEquals("new", this.page.selectedId());
+        this.page.scroll(-2);
+        this.page.resize(2);
+        assertNull(this.page.selectedId());
+    }
+
+    @Test
+    void savingWithoutAPriorSelectionAndCancellingAnotherEditKeepTheSavedId() {
+        this.draft.put("new", new CustomAction("new name", "new text"));
+        this.page.revealOnReturn("new");
+        this.page.resize(3);
+        assertEquals("new", this.page.selectedId());
+        this.page.resize(3);
+        assertEquals("new", this.page.selectedId());
+    }
+
+    @Test
     void cancelOrTemplateReferencePreservesDraftAndSelection() {
         this.page.select("c");
         var before = new LinkedHashMap<>(this.draft);
