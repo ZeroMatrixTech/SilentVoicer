@@ -1,3 +1,6 @@
+// Optional Jade integration: Jade by Snownee and contributors, licensed CC BY-NC-SA 4.0.
+// Source and license: https://github.com/Snownee/Jade/blob/26.3-fabric/LICENSE.md
+// This file only calls Jade's published plugin API; Silent Voicer does not bundle Jade code or assets.
 package com.silentvoicer.compat.jade;
 
 import net.minecraft.client.Minecraft;
